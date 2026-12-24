@@ -1,0 +1,105 @@
+# Drum pad and sequencer
+
+Sixteen pads and a Euclidean sequencer that send MIDI from Chrome or Brave on an
+Android phone to the Digitakt II or Digitone II. Plain HTML and JavaScript in
+`public/`, no install or build step.
+
+Open it at https://midi.connorlind.com.
+
+## Set up the box
+
+In Settings > MIDI Config (menu names can vary by OS version):
+
+- **Port Config:** Input From includes USB when the box is on a USB cable (to the
+  phone, or to the H4MIDI WC's USB host port), or MIDI when it is on a MIDI
+  cable. Receive Notes on.
+- **Sync (sequencer only):** Clock Send and Transport Send on, and Output To in
+  Port Config includes the port the phone is on.
+- **Channels:** tracks 1–16 on channels 1–16, the default.
+
+## Connect
+
+- **Wired:** USB-C on the phone to the box's USB port, with the phone as the USB
+  host.
+- **Bluetooth:** the phone reaches the box through a CME H4MIDI WC with the WIDI
+  Core module installed.
+  1. Connect the box to the H4MIDI WC and power it on. Its blue LED blinks
+     slowly while it waits for a phone.
+  2. In the MIDI BLE Connect app, scan, choose WIDI Core and accept pairing.
+     Leave the app running.
+  3. Open the page in Chrome and choose WIDI Core as the device. Chrome only
+     lists Bluetooth devices Android has already connected.
+  4. If the page says a pad was sent but the box is silent, check in CME's
+     HxMIDI Tools that Bluetooth is routed to the box's port.
+
+## Play
+
+Tap Connect MIDI and allow it, then choose the device and channel.
+
+| Pads play           | Notes sent | On the Digitakt II               |
+| ------------------- | ---------- | -------------------------------- |
+| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
+| Notes from middle C | 60–75      | Pads play one sound up the scale |
+
+Notes end when a finger lifts, the page is hidden or the device changes.
+
+## Sequence
+
+On the Sequencer tab, tap Start, then press play on the box. The pattern follows
+the box's tempo, start, stop, continue and song position, and keeps playing while
+the Pads tab is open. If the box was already playing when the page opened, stop
+it and press play again so the page knows where the bar starts.
+
+Each of the four lines spreads a number of hits as evenly as possible over its
+steps, so "5 in 16, shifted 2" is a Euclidean rhythm moved two steps later. Each
+line plays a pad, through the same channel and note settings as the Pads tab.
+New pattern picks new hit counts and shifts.
+
+| Knob      | From 0 to 100                                                    |
+| --------- | ---------------------------------------------------------------- |
+| Density   | One hit per line, through the pattern's own count at 50, to busy |
+| Shift     | Moves lines 2–4 later by different amounts; line 1 stays put     |
+| Polymeter | Shortens lines 2–4 to 15, 13 and 11 steps, so they drift apart   |
+| Drop      | Skips more hits at random, line 1 least                          |
+| Swing     | Delays every second step, from straight to a triplet feel        |
+| Accent    | Every hit equal, to strong beats and quiet off-beats             |
+
+Drag a knob up or down; double-tap returns it to its starting value.
+
+### Timing
+
+Notes are sent early to make up for the connection's delay, so a **Timing trim** of 0
+lands on the grid. The correction is 22 ms, measured on a Digitakt II through a WIDI
+Core, or nothing for a box plugged straight in. If recorded hits show micro timing on
+your setup, trim them earlier or later; the trim is remembered for that device.
+
+The very first step after pressing play is always late by the delay, because the
+phone only hears about the start once it has happened. To record without it, let the
+pattern play through once, then start live recording while it is playing.
+
+## Findings
+
+The live page plays the hardware from a real phone. The table fills in once each
+connection is confirmed separately.
+
+| Check                            | Wired      | Bluetooth                                       |
+| -------------------------------- | ---------- | ----------------------------------------------- |
+| Box plays the notes              | Not tested | Works                                           |
+| Delay feels playable             | Not tested | Not tested                                      |
+| Sequencer follows clock and play | Not tested | Works                                           |
+| Delay with nothing sent early    | Not tested | About 22 ms (1/192 late at 60 BPM, 1/128 at 85) |
+| Screen off or app in background  | Not tested | Not tested                                      |
+| Connection dropped and restored  | Not tested | Not tested                                      |
+
+## Develop
+
+- `npm start` serves the page at `http://localhost:8080`, where Chrome allows MIDI.
+- `npm test` checks the note messages, clock following and patterns.
+- `npm run demo` builds a single-file demo that simulates the box and beeps
+  instead of sending MIDI.
+- `public/engine.js` (patterns), `clock.js` and `sequencer.js` have no page or MIDI
+  access, so other apps can share them.
+- `public/midi-port.js` is the only file that touches Web MIDI, so a native
+  wrapper can replace it.
+- Merging a change in `public/` to `main` publishes it to https://midi.connorlind.com
+  (`.github/workflows/deploy.yaml`).

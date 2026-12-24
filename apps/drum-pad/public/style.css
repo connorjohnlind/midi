@@ -1,0 +1,308 @@
+/* Colors, type and control styling for a dark page with violet accents. */
+@font-face {
+  font-family: "Selawik";
+  src: url("fonts/Selawik-Regular.woff2") format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Selawik";
+  src: url("fonts/Selawik-Semibold.woff2") format("woff2");
+  font-weight: 600;
+}
+:root {
+  color-scheme: dark;
+  --bg: #0d0d0f;
+  --surface: #111113;
+  --surface-hover: #18181c;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-hover: rgba(255, 255, 255, 0.14);
+  --card-border: rgba(255, 255, 255, 0.1);
+  --text-primary: #f4f4f6;
+  --text-secondary: #80808f;
+  --accent: #7c6bf8;
+  --accent-rgb: 124, 107, 248;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  background: var(--bg);
+  color: var(--text-primary);
+  font:
+    14px/1.5 "Selawik",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  display: grid;
+  gap: 20px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+#tabs button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+}
+#tabs button[aria-selected="true"] {
+  background: rgba(var(--accent-rgb), 0.25);
+  color: var(--text-primary);
+}
+#status {
+  min-height: 42px;
+  margin-top: 12px;
+  color: var(--text-secondary);
+}
+#controls {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 14px 12px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+select,
+#connect,
+.row button {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border-hover);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 16px;
+}
+select {
+  appearance: none;
+  padding: 6px 32px 6px 11px;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%2380808f'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  text-overflow: ellipsis;
+}
+option {
+  background: var(--surface);
+}
+#connect,
+#play {
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  font-weight: 600;
+}
+#connect:disabled {
+  opacity: 0.4;
+}
+#pads,
+.card {
+  padding: 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+#pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#pads button {
+  aspect-ratio: 1;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  outline: 1.5px solid var(--border);
+  outline-offset: -1.5px;
+  background: rgba(var(--accent-rgb), 0.25);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.22s ease,
+    transform 0.22s ease;
+}
+#pads.off button {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+#pads button.on {
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.05);
+  transition: none;
+}
+#pads.off button.on {
+  background: #252530;
+}
+#sequencer {
+  display: grid;
+  gap: 14px;
+}
+/* Keeps the knobs on screen while playing; the connection settings move below. */
+main:has(#sequencer:not([hidden])) #controls {
+  order: 1;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.row button {
+  font-weight: 600;
+}
+#new-pattern {
+  background: var(--surface);
+}
+#play[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+#lanes {
+  display: grid;
+  gap: 12px;
+}
+.lane-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.lane-head select {
+  width: 92px;
+  min-height: 36px;
+  padding: 4px 28px 4px 9px;
+  font-size: 14px;
+}
+.lane-head span {
+  flex: 1;
+}
+.lane-head button {
+  min-width: 60px;
+  min-height: 36px;
+  border: 1px solid var(--border-hover);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+}
+.lane-head button[aria-pressed="true"] {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+}
+.steps i {
+  height: 22px;
+  border-radius: 4px;
+  background: var(--surface-hover);
+}
+.steps i.hit {
+  background: rgba(var(--accent-rgb), 0.45);
+}
+.steps i.now {
+  background: #252530;
+}
+.steps i.hit.now {
+  background: var(--accent);
+}
+.muted .steps {
+  opacity: 0.35;
+}
+#macros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 8px;
+}
+.knob {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.knob svg {
+  width: 64px;
+  height: 64px;
+  fill: none;
+  stroke: var(--surface-hover);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.knob .value {
+  stroke: var(--accent);
+}
+.knob text {
+  fill: var(--text-primary);
+  stroke: none;
+  font-size: 12px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #pads button {
+    transition: none;
+    transform: none !important;
+  }
+}

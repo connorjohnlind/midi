@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Drum pad</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d0d0f" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1 class="unseen">Drum pad and sequencer</h1>
+        <div id="tabs" role="tablist">
+          <button id="tab-pads" type="button" role="tab" aria-controls="pads">Pads</button>
+          <button id="tab-sequencer" type="button" role="tab" aria-controls="sequencer">Sequencer</button>
+        </div>
+        <p id="status" role="status">Connect MIDI to start.</p>
+      </header>
+      <button id="connect" type="button">Connect MIDI</button>
+      <div id="controls" hidden>
+        <label class="wide">Device<select id="output"></select></label>
+        <label>Channel<select id="channel"></select></label>
+        <label>
+          Pads play
+          <select id="notes">
+            <option value="0">Tracks 1–16</option>
+            <option value="60">Notes from middle C</option>
+          </select>
+        </label>
+      </div>
+      <div id="pads" class="off" role="tabpanel" aria-labelledby="tab-pads"></div>
+      <section id="sequencer" role="tabpanel" aria-labelledby="tab-sequencer" hidden>
+        <div class="row">
+          <button id="play" type="button" aria-pressed="false">Start</button>
+          <button id="new-pattern" type="button">New pattern</button>
+        </div>
+        <div id="lanes" class="card"></div>
+        <div id="macros" class="card"></div>
+        <label>Timing trim<select id="trim"></select></label>
+      </section>
+    </main>
+    <script type="module" src="main.js"></script>
+    <script>
+      navigator.serviceWorker?.register("sw.js");
+    </script>
+  </body>
+</html>

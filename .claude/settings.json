@@ -1,0 +1,8 @@
+{
+  "extraKnownMarketplaces": {
+    "connorjohnlind": {
+      "source": { "source": "github", "repo": "connorjohnlind/plugin" }
+    }
+  },
+  "enabledPlugins": { "cjl@connorjohnlind": true }
+}
