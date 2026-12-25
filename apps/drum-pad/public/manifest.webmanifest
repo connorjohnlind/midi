@@ -1,6 +1,6 @@
 {
-  "name": "Drum pad",
-  "short_name": "Drum pad",
+  "name": "Sequencer",
+  "short_name": "Sequencer",
   "start_url": "index.html",
   "display": "standalone",
   "background_color": "#0d0d0f",

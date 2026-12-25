@@ -35,7 +35,7 @@ $("connect").addEventListener("click", connect);
 $("pads").append(...Array.from({ length: PAD_COUNT }, (_, i) => createPad(i)));
 $("pads").addEventListener("contextmenu", (event) => event.preventDefault());
 
-show(saved.view === "sequencer" ? "sequencer" : "pads");
+show("sequencer");
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) releaseAll();
@@ -79,7 +79,6 @@ async function connect() {
 
 function show(name) {
   view = name;
-  save("view", name);
   for (const each of ["pads", "sequencer"]) {
     $(each).hidden = each !== name;
     $(`tab-${each}`).setAttribute("aria-selected", String(each === name));
