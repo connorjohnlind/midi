@@ -15,6 +15,7 @@ const FILES = [
   "fonts/Selawik-Regular.woff2",
   "fonts/Selawik-Semibold.woff2",
   "manifest.webmanifest",
+  "favicon.svg",
   "icon.svg",
 ];
 
