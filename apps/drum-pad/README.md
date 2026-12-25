@@ -1,4 +1,4 @@
-# Sequencer and drum pad
+# midi
 
 Sixteen pads and a Euclidean sequencer that send MIDI from Chrome or Brave on an
 Android phone to the Digitakt II or Digitone II. Plain HTML and JavaScript in
