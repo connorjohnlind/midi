@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Drum pad</title>
+    <title>Sequencer</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0d0d0f" />
     <link rel="manifest" href="manifest.webmanifest" />
@@ -12,10 +12,10 @@
   <body>
     <main>
       <header>
-        <h1 class="unseen">Drum pad and sequencer</h1>
+        <h1 class="unseen">Sequencer</h1>
         <div id="tabs" role="tablist">
-          <button id="tab-pads" type="button" role="tab" aria-controls="pads">Pads</button>
           <button id="tab-sequencer" type="button" role="tab" aria-controls="sequencer">Sequencer</button>
+          <button id="tab-pads" type="button" role="tab" aria-controls="pads">Pads</button>
         </div>
         <p id="status" role="status">Connect MIDI to start.</p>
       </header>
@@ -31,8 +31,8 @@
           </select>
         </label>
       </div>
-      <div id="pads" class="off" role="tabpanel" aria-labelledby="tab-pads"></div>
-      <section id="sequencer" role="tabpanel" aria-labelledby="tab-sequencer" hidden>
+      <div id="pads" class="off" role="tabpanel" aria-labelledby="tab-pads" hidden></div>
+      <section id="sequencer" role="tabpanel" aria-labelledby="tab-sequencer">
         <div class="row">
           <button id="play" type="button" aria-pressed="false">Start</button>
           <button id="new-pattern" type="button">New pattern</button>

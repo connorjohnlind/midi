@@ -1,4 +1,4 @@
-# Drum pad and sequencer
+# Sequencer and drum pad
 
 Sixteen pads and a Euclidean sequencer that send MIDI from Chrome or Brave on an
 Android phone to the Digitakt II or Digitone II. Plain HTML and JavaScript in
@@ -45,7 +45,7 @@ Notes end when a finger lifts, the page is hidden or the device changes.
 
 ## Sequence
 
-On the Sequencer tab, tap Start, then press play on the box. The pattern follows
+On the Sequencer tab, which opens first, tap Start, then press play on the box. The pattern follows
 the box's tempo, start, stop, continue and song position, and keeps playing while
 the Pads tab is open. If the box was already playing when the page opened, stop
 it and press play again so the page knows where the bar starts.
