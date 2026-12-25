@@ -29,4 +29,4 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end("Not found");
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`Sequencer: http://localhost:${PORT}`));
+}).listen(PORT, "127.0.0.1", () => console.log(`midi: http://localhost:${PORT}`));
