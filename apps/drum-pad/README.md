@@ -131,8 +131,11 @@ Then, whenever a part is ready:
   Hold **NO** and the track's TRIG key for one loop to erase them, then record.
 - **The box records everything it hears,** so tapped chords, Doors and Start are recorded
   too while live recording is on.
-- **Timing:** a take uses the device's Send notes setting. With quantizing on, small
-  errors don't matter: while holding RECORD, press PLAY twice to turn it on or off.
+- **Timing:** a take uses the device's Send notes setting. At 0, a note leaves the page only
+  after its step's clock has arrived, so it records on its step without quantizing. Setting
+  notes earlier can move them ahead of it.
+- **Swing:** a take includes the page's swing, and with quantizing off the box records it as
+  micro timing. Set swing on the page or in the box's pattern, not both.
 - **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
   box keeps one length for all the notes of a step. After a take, Melodics keeps following
   the chords.

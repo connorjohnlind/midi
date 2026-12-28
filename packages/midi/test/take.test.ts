@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createTake } from "../src/engine/take.ts";
+import { tickOf } from "../src/engine/rhythm.ts";
 import { type Play, Transport } from "../src/engine/transport.ts";
 
 const TICK = 60000 / 120 / 24;
@@ -117,4 +118,35 @@ test("takes over from a player at the top of the loop", () => {
   assert.deepEqual(steps(5), [0, 4, 8, 12]);
   assert.deepEqual(steps(4), [16, 20, 24, 28]);
   assert.equal(sent.filter(({ on }) => on).length, sent.filter(({ on }) => !on).length);
+});
+
+test("a take keeps the swing, and no note leaves before its step", () => {
+  // The box's ticks are exact, and each reaches the page 1 to 4 ms later.
+  const delays = [3, 1, 4, 2, 1, 3, 2, 4];
+  for (const swing of [0, 1]) {
+    let now = 0;
+    const times: number[] = [];
+    const transport = new Transport(([status], time) => status >> 4 === 9 && times.push(Math.max(now, time)), {
+      now: () => now,
+      every: () => () => {},
+    });
+    transport.swing = swing;
+    const take = createTake(transport, {
+      length: () => 16,
+      begin: () => (step, at, notes) => {
+        notes.start({ channel: 1, note: 60, velocity: 100, time: at.time }, at.tick + 1);
+      },
+    });
+    for (let tick = -24; tick < 200; tick++) {
+      now = 1000 + tick * TICK + delays[(tick + 24) % delays.length];
+      if (tick === 0) transport.receive("a", [0xfa], now);
+      transport.receive("a", [0xf8], now);
+      if (tick === -10) take.arm();
+    }
+    assert.equal(times.length, 16);
+    times.forEach((time, step) => {
+      const late = time - (1000 + tickOf(step, swing) * TICK);
+      assert.ok(late > 0 && late < 5, `step ${step} is ${late} ms late`);
+    });
+  }
 });
