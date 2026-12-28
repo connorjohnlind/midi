@@ -8,8 +8,9 @@ export const VOICES = 5;
 export const MAX_CHORDS = 8;
 /** The lengths a chord can have, in 16ths. */
 export const CHORD_LENGTHS = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32];
-const LOWEST = 28;
-const HIGHEST = 88;
+/** The notes a voice can reach. */
+export const LOWEST_NOTE = 28;
+export const HIGHEST_NOTE = 88;
 const BASS_HIGHEST = 52;
 
 const FLATS = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
@@ -220,8 +221,8 @@ export function voice(
   const from = before.slice(1);
   const held = before.map((_, i) => (pinned?.pins[i] ? pinned.notes[i] : null));
   const near = [...from, ...held.slice(1).filter((note) => note !== null)];
-  const low = Math.max(LOWEST + 12, (held[0] ?? 0) + 1, Math.min(...near) - 6);
-  const high = Math.min(HIGHEST, Math.max(...near) + 6);
+  const low = Math.max(LOWEST_NOTE + 12, (held[0] ?? 0) + 1, Math.min(...near) - 6);
+  const high = Math.min(HIGHEST_NOTE, Math.max(...near) + 6);
   let best: number[] | null = null;
   let least = Infinity;
   for (const { upper, cost } of voicings(root, typeOf(typeId), low, high)) {
@@ -234,7 +235,7 @@ export function voice(
 
 function bassNear(root: number, before: number, below: number) {
   const options: number[] = [];
-  for (let note = LOWEST; note <= BASS_HIGHEST && note < below; note++) {
+  for (let note = LOWEST_NOTE; note <= BASS_HIGHEST && note < below; note++) {
     if (pitchClass(note) === pitchClass(root)) options.push(note);
   }
   return options.reduce((best, note) => (Math.abs(note - before) < Math.abs(best - before) ? note : best));
@@ -289,8 +290,8 @@ export function describeMove(from: number[], to: number[]) {
 
 /** Moves one voice by semitones, stopping before it meets its neighbors. */
 export function moveVoice(notes: number[], index: number, by: number) {
-  const low = index ? notes[index - 1] + 1 : LOWEST;
-  const high = index < VOICES - 1 ? notes[index + 1] - 1 : HIGHEST;
+  const low = index ? notes[index - 1] + 1 : LOWEST_NOTE;
+  const high = index < VOICES - 1 ? notes[index + 1] - 1 : HIGHEST_NOTE;
   return notes.map((note, i) => (i === index ? Math.max(low, Math.min(high, note + by)) : note));
 }
 
