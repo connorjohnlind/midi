@@ -41,7 +41,7 @@ Two findings shape how the tools behave:
 The loop is a small score. Time runs left to right, pitch runs upward, and each voice is a colored strand joining its notes from chord to chord. The bass is a separate strand below. You see at a glance which notes hold, which creep and which leap.
 
 - **Tap a chord** to select it and hear it between its neighbors.
-- **Tap a note, then drag anywhere in the column** to move that voice by semitones. The chord's name changes as you go.
+- **Drag a note up or down** to move that voice by semitones, or tap it and use the buttons below. A voice stops before it meets its neighbors, so voices never cross. The chord's name changes as you go.
 - **Press and hold a note** to pin it. Pinned notes stay through every other tool. Drag the pin sideways to hold the note through more chords.
 - **Drag a chord's right edge** to change its length, in 8ths. Add, copy, delete and reorder chords. A loop has one to eight.
 - Notes a semitone apart are marked, so a rub is always a choice.
@@ -50,7 +50,7 @@ The loop is a small score. Time runs left to right, pitch runs upward, and each 
 
 A bar under the strands shows one tool at a time for the selected chord.
 
-- **Doors:** the moves out of the previous chord, grouped by device and ordered from most shared notes to none. Each card has a plain name, the chord, and what moves: "Far mediant. E. All three notes move a semitone." Hold a card to hear previous, new, next. Let go to return, or tap Keep. Color carries over, so the move from Cm9 to its chromatic mediant gives E♭m9.
+- **Doors:** the moves out of the previous chord, grouped by device and ordered from most shared notes to none. Each card has a plain name, the chord, and what moves: "Far mediant. E. All three notes move a semitone." Tap a card to hear previous, new, next, and to see it in the strands. Tap Keep to use it, or tap the card again to go back. Color carries over, so the move from Cm9 to its chromatic mediant gives E♭m9.
 - **Shade:** seven steps from dark to bright around the current root or the key. Only this chord changes.
 - **Color:** the chord types on the current root, from bare fifth to clouded.
 - **Bass:** follow the root, hold through the loop, step by semitones, or any note you pick. Each choice shows the resulting name, such as A♭maj7/G.
@@ -101,15 +101,14 @@ Everything works on the screen alone. With a controller (input as on the Melodic
 
 ```js
 {
-  start: 0, length: 16,       // 16ths
-  voices: [55, 60, 63, 67],   // MIDI notes, low to high
-  bass: 48,                   // MIDI note, or null
-  pins: [false, false, false, true],
+  length: 16,                 // 16ths
+  notes: [36, 55, 60, 63, 67], // MIDI notes, low to high: the bass, then voices 1 to 4
+  pins: [false, false, false, false, true],
   linger: [0, 0, 0, 0],       // 16ths each voice arrives late
 }
 ```
 
-Names, scales and strand colors are worked out from this and never stored.
+Names, scales, start times and strand colors are worked out from this and never stored.
 
 ### Parts
 
@@ -130,15 +129,23 @@ Names, scales and strand colors are worked out from this and never stored.
 
 This shows the tools reach the devices. It says nothing about whether a loop is good. That is the player's call.
 
+## Judging the results
+
+Only an ear can say whether a loop is good. Tests cover notes, names, movement
+and pins. Clips and mocks come before a build when the way something sounds or
+looks is still open, chords are heard alone, and a loop is written by hand with
+the tools, never generated.
+
 ## What the other tabs read
 
 One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It answers for future steps too.
 
 ```js
 {
+  name: "Cm7",          // spelled for the chord, or its notes when no type fits
   root: 0,              // pitch class, 0-11
   tones: [0, 3, 7, 10], // pitch classes, from the root up
-  bass: 0,              // pitch class; the root when there is no bass
+  bass: 0,              // pitch class
   scale: [0, 2, 3, 5, 7, 8, 10], // seven pitch classes that hold the whole chord
   changesAt: 16         // step of the next chord change, or null if there is none
 }
@@ -161,17 +168,25 @@ One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It
 
 ## Steps
 
-Build the writing tools first. The Play page only matters once there is a loop worth playing.
+Drums, Melodics and Chords live in one app, built from one shared set of
+components. Melodics and Chords are built side by side. Build the writing tools
+first: the Play page only matters once there is a loop worth playing.
+
+**First version,** enough to write a loop:
 
 - Chord data, names and `chordAt`, as pure functions with tests
-- Voicing search and path solver, with tests for pins
-- Strands: select, drag, pin, bass, length, and a simple built-in sound
+- Voicing search, with tests for pins
+- Strands: select, drag, pin, bass and length. Add, copy and delete chords. Undo
+- A chord menu, to pick any root and type
 - Doors, with hearing in place and Keep
-- **Stop and write a few loops with it.** Change the design before going on.
-- Color, Shade, Shift, undo, A and B
-- Line and Bridge
-- Output to the hardware, with note ends sent when due
+- A simple built-in sound, so nothing needs to be connected
 - Melodics reads `chordAt`
+
+**Then stop and write a few loops with it,** and change the design before going on:
+
+- Color, Shade, Shift, A and B
+- The path solver, then Line and Bridge
+- Output to the hardware, with note ends sent when due
 - Play page, then Linger and Drift
 - Controller pages
 
