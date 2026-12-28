@@ -1,0 +1,59 @@
+/* The shared look: font, colors and page basics. The same values for inline styles are in src/ui/TOKENS.ts. */
+@font-face {
+  font-family: "Selawik";
+  src: url("./fonts/Selawik-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Selawik";
+  src: url("./fonts/Selawik-Semibold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Selawik";
+  src: url("./fonts/Selawik-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --font-sans: "Selawik", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SFMono-Regular", Menlo, Consolas, Monaco, monospace;
+
+  --bg: #0d0d0f;
+  --surface: #111113;
+  --surface-hover: #18181c;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-hover: rgba(255, 255, 255, 0.14);
+  --layout-border: rgba(255, 255, 255, 0.07);
+  --layout-border-hover: rgba(255, 255, 255, 0.14);
+  --card-border: rgba(255, 255, 255, 0.1);
+  --card-border-hover: rgba(255, 255, 255, 0.16);
+  --text-primary: #f4f4f6;
+  --text-secondary: #80808f;
+  --text-muted: #3a3a4a;
+  --accent: #7c6bf8;
+  --accent-bg: rgba(124, 107, 248, 0.12);
+
+  /* The notch, rounded corners and home indicator; 0 everywhere else. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* iOS zooms the page into a focused field with text under 16px. Overrides
+   inline sizes on touch screens, so pinch zoom can stay on. */
+@media (pointer: coarse) {
+  input,
+  select {
+    font-size: 16px !important;
+  }
+}

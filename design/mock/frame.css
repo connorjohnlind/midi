@@ -1,6 +1,6 @@
-/* Shared frame for the tab mocks: 393 px wide phone. Tokens match apps/drum-pad/public/style.css. */
-@font-face { font-family: "Selawik"; src: url("../../apps/drum-pad/public/fonts/Selawik-Regular.woff2") format("woff2"); font-weight: 400; }
-@font-face { font-family: "Selawik"; src: url("../../apps/drum-pad/public/fonts/Selawik-Semibold.woff2") format("woff2"); font-weight: 600; }
+/* Shared frame for the tab mocks: 393 px wide phone. Tokens match packages/midi/src/ui/TOKENS.ts. */
+@font-face { font-family: "Selawik"; src: url("../../packages/midi/theme/fonts/Selawik-Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Selawik"; src: url("../../packages/midi/theme/fonts/Selawik-Semibold.woff2") format("woff2"); font-weight: 600; }
 :root {
   color-scheme: dark;
   --bg: #0d0d0f; --surface: #111113; --surface-hover: #18181c;
