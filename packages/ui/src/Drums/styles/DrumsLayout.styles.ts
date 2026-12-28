@@ -22,6 +22,7 @@ const ROW_PULSE_ROOM = 24;
 const rowAccordionInner = (open: boolean): CSSProperties => ({
   overflow: open ? "visible" : "hidden",
   clipPath: open ? `inset(-${ROW_PULSE_ROOM}px)` : "inset(0px)",
+  minWidth: 0,
   minHeight: 0,
   opacity: open ? 1 : 0,
   transition: `opacity 0.33s ${ANIMATION.EASING}, clip-path 0.33s ${ANIMATION.EASING}`,
