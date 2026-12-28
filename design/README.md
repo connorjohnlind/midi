@@ -1,8 +1,7 @@
 # Design
 
 Designs for the two tabs that come next, [Melodics](melodics.md) and
-[Chords](chords.md), with the mocks and the code behind the clips on
-https://midi.connorlind.com/preview.html.
+[Chords](chords.md), with their mocks and the code that makes a clip of each idea.
 
 | Folder | Holds |
 | --- | --- |
@@ -10,8 +9,7 @@ https://midi.connorlind.com/preview.html.
 | `melodics/` | The tab's rules, with tests, and the five Melodics clips |
 | `chords/` | The four Chords clips |
 
-The published clips and stills are in `apps/drum-pad/public/preview/`. Both
-scripts write to `local/`, so copy a file over to replace one.
+Both write their clips and stills to `local/`, which is never committed.
 
 ## Melodics clips
 

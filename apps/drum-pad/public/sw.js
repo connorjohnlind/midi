@@ -28,8 +28,6 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  // The preview page and its videos need a connection.
-  if (new URL(event.request.url).pathname.startsWith("/preview")) return;
   event.respondWith(
     // Checks for a newer copy each time, so an update never mixes old and new files.
     fetch(event.request, { cache: "no-cache" })

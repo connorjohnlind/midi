@@ -2,7 +2,7 @@
 
 The **Melodics** tab plays lines that evolve. The app has three tabs: Drums, Melodics and [Chords](chords.md).
 
-The rules are written and tested in [`melodics/lanes.js`](melodics/lanes.js), and [five clips](https://midi.connorlind.com/preview.html) let you hear them. The tab itself isn't built yet.
+The rules are written and tested in [`melodics/lanes.js`](melodics/lanes.js), and [five clips](README.md) demonstrate them. The tab itself isn't built yet.
 
 ## Goal
 
