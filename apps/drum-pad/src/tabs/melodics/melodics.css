@@ -1,0 +1,82 @@
+.lane-list {
+  display: grid;
+  gap: 6px;
+}
+.lane {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.lane small {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+}
+.lane-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.lane-foot b {
+  color: var(--text-primary);
+}
+/* Same columns as a 16-step row, so the lanes line up. */
+.notes-lane {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: clamp(3px, 0.8vw, 4px);
+  margin-bottom: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.notes-lane button {
+  position: relative;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  border-bottom: 10px solid transparent;
+  border-radius: 4px;
+  outline: 1.5px solid var(--border);
+  outline-offset: -1.5px;
+  background: none;
+  cursor: ns-resize;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.notes-lane i {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 10px;
+  border-radius: 4px;
+  background: rgba(124, 107, 248, 0.48);
+}
+.notes-lane .now {
+  background: var(--surface-hover);
+}
+.notes-lane .sounding i {
+  background: var(--text-primary);
+}
+.notes-lane .pinned {
+  outline-color: var(--text-secondary);
+}
+.knob-rows {
+  display: grid;
+  gap: 14px;
+}
+.choice {
+  display: grid;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
