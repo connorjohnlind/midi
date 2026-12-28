@@ -14,15 +14,13 @@ export class Notes {
   background = false;
   /** No note lasts past this tick. */
   lastTick = Infinity;
-  /** Milliseconds added to every note, start and end. */
-  late = 0;
   #send: SendMidi;
   #timeOf: (tick: number) => number;
   #sounding = new Set<SoundingNote>();
 
   /** `timeOf` gives when to send for a tick position. */
   constructor(send: SendMidi, timeOf: (tick: number) => number) {
-    this.#send = (data, time) => send(data, time + this.late);
+    this.#send = send;
     this.#timeOf = timeOf;
   }
 

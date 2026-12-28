@@ -13,7 +13,7 @@ import {
   voice,
   VOICES,
 } from "@connorjohnlind/midi";
-import { device, harmony, takeLate, transport } from "../../services.ts";
+import { device, harmony, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { type ChordOutput, createChordPlay, createChordTakePlay } from "./player.ts";
 
@@ -63,7 +63,6 @@ export const playedLoop = (state: ChordsState): LoopChord[] => fitLoop(shownLoop
 /** Plays the loop once for the box to record. */
 export const chordsTake = createTake(transport, {
   length: () => loopLength(chords.get().loop, chords.get().bars),
-  late: takeLate,
   begin: () => {
     chordsPlayer.stop();
     return createChordTakePlay({ ...chords.get(), loop: playedLoop(chords.get()) });

@@ -1,5 +1,5 @@
 import { createMelodics, createTake, createValue, STEPS } from "@connorjohnlind/midi";
-import { harmony, takeLate, transport } from "../../services.ts";
+import { harmony, transport } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 
 export const melodics = createMelodics(harmony, saved.melodics);
@@ -13,7 +13,6 @@ takeBars.onChange((bars) => save("melodicsTakeBars", bars));
 /** Plays the lines that aren't muted once for the box to record. */
 export const melodicsTake = createTake(transport, {
   length: () => takeBars.get() * STEPS,
-  late: takeLate,
   begin: () => {
     melodicsPlayer.stop();
     return melodics.play;
