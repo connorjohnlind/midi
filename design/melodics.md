@@ -2,7 +2,7 @@
 
 The **Melodics** tab plays lines that evolve. The app has three tabs: Drums, Melodics and [Chords](chords.md).
 
-The rules are written and tested in [`melodics/lanes.js`](melodics/lanes.js), and [five clips](https://midi.connorlind.com/preview.html) let you hear them. The tab itself isn't built yet.
+The rules are in [`lanes.ts`](../packages/midi/src/engine/lanes.ts), and [`melodics.ts`](../packages/midi/src/engine/melodics.ts) plays them. [Five clips](README.md) demonstrate them.
 
 ## Goal
 
@@ -162,34 +162,28 @@ chordAt(step) => {
 - A loop may have no clear home chord, so melodics uses the current chord's root and never the key's.
 - The chords tab can play its own bass. Use that or a low melodics line, not both.
 
-## Fit with the current code
+## How it is built
 
-- **[`lanes.js`](melodics/lanes.js)** moves beside `engine.js` when the tab is built. It is pure functions with no page or MIDI access: `newRow(seed)`, `mutate(row, knobs, tick)` and `noteAt(row, knobs, step, chordAt)`.
-- **Every lane is read from the step count,** so the line is right after a jump in song position. In "every hit" mode the position is the number of hits so far, which can be counted from the gate and mask patterns.
+- **Every lane is read from the step count,** so the line is right after a jump in song position. In "every hit" mode the position is the number of hits so far.
 - **The row is saved state.** The drum pattern is rebuilt from a seed and the knobs. A mutated row can't be, because locking has to keep the version that is playing.
-- **`Sequencer`** schedules drum lanes only. It needs to take several players that share one clock, step counter, swing and send-ahead time.
-- **Note ends** are sent with their starts today, half a step later. Here the end depends on the next hit. A slide ends just after the next note starts. Two notes of the same pitch never overlap, or the first note's end would cut off the second.
-- **`MidiPort`** can already send to any output and names the input each message came from. The page needs to choose a controller input and output beside the box's.
+- **One transport plays every tab.** It follows the box, or its own tempo when no box sends a clock.
+- **Note ends are sent when they are due,** because the tempo or the next hit can change first. A slide ends just after the next note starts. Two notes of the same pitch never overlap, or the first note's end would cut off the second.
 - **Slides depend on the sound.** The page only overlaps the notes. On the Digitone II, set the track's play mode to MONO or MONO LEG. and portamento to LEGATO ONLY.
+- **The app makes no sound.** It sends MIDI, and the box plays it.
 
 ## Checked so far
 
-The tests beside `lanes.js` cover the behavior above: how long each pattern takes to repeat, that a denser setting keeps every note of the sparser one, that every order plays every cell, that no note leaves the chord's scale, and that Mutate changes one cell at a time. The last two Polymeter lengths are calculated, not run.
+The tests in `packages/midi/test/` cover the behavior above: how long each pattern takes to repeat, that a denser setting keeps every note of the sparser one, that every order plays every cell, that no note leaves the chord's scale, and that Mutate changes one cell at a time. The last two Polymeter lengths are calculated, not run.
 
 The clips let you hear Polymeter, Density, Transpose, Mutate, Link and Shift. Swing, pins, "every hit" and "Restart every 8 bars" have not been heard.
 
-## Build order
+## Still to build
 
-- `Sequencer` plays drums and melodics together
-- Melodics tab: lanes view, 16 knobs, New row and Back, using the home chord
-- Tune the starting values and curves on the Digitakt II and Digitone II
-- Link, pins and dragging
-- `chordAt` from the chords tab
+- Tuning the starting values and curves on the Digitakt II and Digitone II
 - Controller input for all tabs
 
 ## Still to settle
 
-- **Where the Pads tab goes.** The app has a Pads tab today and it isn't one of the three. Suggested: open the pads from the drums tab.
 - **Phone, box and controller together.** Not tested. It needs a USB hub, or one of them on Bluetooth.
 - **Slides received from the page.** Confirm on the Digitone II that overlapping notes glide as expected.
 

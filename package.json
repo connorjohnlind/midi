@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "npm run dev -w drum-pad",
     "build": "npm run build -w @connorjohnlind/midi && npm run build -w drum-pad",
-    "demo": "npm run demo -w drum-pad",
     "test": "npm test --workspaces --if-present",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
