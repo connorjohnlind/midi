@@ -6,14 +6,18 @@ const RELEASE_S = 0.35;
 const ROOM_S = 3;
 const PAN = [0, -0.35, 0.3, -0.15, 0.25];
 
-export class ChordSound {
-  #audio;
-  #out;
-  /** The sounding note of each voice. */
-  #voices = [];
+interface Voice {
+  note: number;
+  release(end: number): void;
+}
 
-  /** @param {BaseAudioContext} audio */
-  constructor(audio) {
+export class ChordSound {
+  #audio: BaseAudioContext;
+  #out: GainNode;
+  /** The sounding note of each voice. */
+  #voices: Voice[] = [];
+
+  constructor(audio: BaseAudioContext) {
     this.#audio = audio;
     const limiter = new DynamicsCompressorNode(audio, { threshold: -10, ratio: 8 });
     const room = new ConvolverNode(audio, { buffer: createRoom(audio) });
@@ -30,7 +34,7 @@ export class ChordSound {
    * Holds these notes, one per voice from the bass up, from a time in seconds.
    * A voice whose note doesn't change keeps sounding and isn't struck again.
    */
-  hold(notes, at = this.#audio.currentTime) {
+  hold(notes: number[], at = this.#audio.currentTime) {
     const start = Math.max(at, this.#audio.currentTime);
     notes.forEach((note, i) => {
       if (this.#voices[i]?.note === note) return;
@@ -40,11 +44,11 @@ export class ChordSound {
   }
 
   release(at = this.#audio.currentTime) {
-    for (const voice of this.#voices) voice?.release(Math.max(at, this.#audio.currentTime));
+    for (const voice of this.#voices) voice.release(Math.max(at, this.#audio.currentTime));
     this.#voices = [];
   }
 
-  #strike(note, index, start) {
+  #strike(note: number, index: number, start: number): Voice {
     const audio = this.#audio;
     const frequency = 440 * 2 ** ((note - 69) / 12);
     const amp = new GainNode(audio, { gain: 0 });
@@ -68,7 +72,7 @@ export class ChordSound {
       .connect(this.#out);
     return {
       note,
-      release(end) {
+      release(end: number) {
         amp.gain.cancelScheduledValues(end);
         amp.gain.setTargetAtTime(0, end, RELEASE_S / 3);
         for (const oscillator of oscillators) oscillator.stop(end + RELEASE_S * 4);
@@ -78,7 +82,7 @@ export class ChordSound {
 }
 
 /** A room as decaying noise, darker as it fades. */
-function createRoom(audio) {
+function createRoom(audio: BaseAudioContext) {
   const length = Math.round(audio.sampleRate * ROOM_S);
   const buffer = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: audio.sampleRate });
   for (let channel = 0; channel < 2; channel++) {

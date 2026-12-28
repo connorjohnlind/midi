@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  type Chord,
   chordAt,
   chordIndexAt,
   createChord,
@@ -13,10 +14,10 @@ import {
   scalesFor,
   TYPES,
   voice,
-} from "../public/chords.js";
+} from "../src/engine/chords.ts";
 
-const pc = (note) => note % 12;
-const chord = (notes, length = 16, pins = []) => ({
+const pc = (note: number) => note % 12;
+const chord = (notes: number[], length = 16, pins: number[] = []): Chord => ({
   length,
   notes,
   pins: notes.map((_, i) => pins.includes(i)),
@@ -55,20 +56,20 @@ test("every chord type on every root can be placed and holds only its own notes"
       assert.ok(notes.every((note) => allowed.includes(pc(note))));
       const found = identify(notes);
       assert.equal(found.root, root, `${id} on ${root} was named ${nameOf(notes)}`);
-      assert.equal(found.type.id, id);
+      assert.equal(found.type?.id, id);
     }
   }
 });
 
 test("a pinned note stays, and a chord without it can't be placed", () => {
   const pinned = chord(Cm, 16, [4]);
-  assert.equal(voice(0, "", Cm, { pinned })[4], 67);
+  assert.equal(voice(0, "", Cm, { pinned })?.[4], 67);
   assert.equal(voice(1, "", Cm, { pinned }), null);
 });
 
 test("doors name the relation and share the notes they claim", () => {
   const list = doors(chord(Cm), chord(Cm), null);
-  const named = (name) => list.filter((door) => door.name === name).map(({ notes }) => nameOf(notes));
+  const named = (name: string) => list.filter((door) => door.name === name).map(({ notes }) => nameOf(notes));
   assert.deepEqual(named("Far mediant"), ["E", "A"]);
   assert.deepEqual(named("Slide"), ["B"]);
   assert.deepEqual(named("Flip"), ["C"]);
@@ -78,7 +79,7 @@ test("doors name the relation and share the notes they claim", () => {
     const both = new Set(Cm.map(pc));
     assert.equal(new Set(notes.map(pc).filter((note) => both.has(note))).size, shared, name);
   }
-  const expected = {
+  const expected: Record<string, number> = {
     "Close relative": 2,
     Flip: 2,
     Fifth: 1,
@@ -98,7 +99,7 @@ test("doors name the relation and share the notes they claim", () => {
 });
 
 test("the eeriest door moves every voice a semitone", () => {
-  const far = doors(chord(Cm), chord(Cm), null).find(({ notes }) => nameOf(notes) === "E");
+  const far = doors(chord(Cm), chord(Cm), null).find(({ notes }) => nameOf(notes) === "E")!;
   assert.equal(describeMove(Cm, far.notes), "All four voices move a semitone");
 });
 
