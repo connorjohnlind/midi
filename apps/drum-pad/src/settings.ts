@@ -1,3 +1,4 @@
+import type { ControllerSetup } from "@connorjohnlind/midi/midi";
 import type { Key, Macros, MelodicsState } from "@connorjohnlind/midi/engine";
 
 const SETTINGS_KEY = "drum-pad";
@@ -7,6 +8,9 @@ export type DrumVoice = { pad: number; muted: boolean };
 /** What the page remembers between visits. */
 export type Settings = Partial<{
   tab: string;
+  /** The name of the knob controller, or "" for none. */
+  controller: string;
+  controllerSetup: ControllerSetup;
   output: string;
   trimByDevice: Record<string, number>;
   /** Saved by an earlier version. */

@@ -32,6 +32,9 @@ harmony.key.onChange((key) => save("key", key));
 device.state.onChange(() => (transport.early = device.early()));
 device.onLeave(() => transport.endNotes());
 
+/** Each may take a message, so the clock never sees it. */
+export const controls: ((source: string, data: Uint8Array) => boolean)[] = [];
+
 let wakeLock: WakeLockSentinel | null = null;
 
 export async function connect() {
@@ -49,7 +52,9 @@ export async function connect() {
     });
     return;
   }
-  midi.onMessage((source, data, time) => transport.receive(source, data, time));
+  midi.onMessage((source, data, time) => {
+    if (!controls.some((take) => take(source, data))) transport.receive(source, data, time);
+  });
   device.connect(midi);
   connection.set({ state: "open", message: "" });
   keepScreenOn();

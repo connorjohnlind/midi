@@ -2,7 +2,7 @@
   "name": "@connorjohnlind/midi",
   "version": "0.1.0",
   "description": "MIDI sequencer engine and music interface components for the browser",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/connorjohnlind/midi.git",

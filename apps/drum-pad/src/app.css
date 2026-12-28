@@ -79,6 +79,9 @@ a {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+.learning {
+  align-self: center;
+}
 .lanes {
   display: grid;
   gap: 12px;

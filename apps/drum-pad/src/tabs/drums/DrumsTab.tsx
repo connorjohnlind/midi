@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { useCurrentStep } from "../../hooks.ts";
 import { swing } from "../../services.ts";
+import { setMacro } from "./controls.ts";
 import { changeDrums, drums, drumsPlayer } from "./drums.ts";
 import { PadGrid } from "./PadGrid.tsx";
 
@@ -107,9 +108,7 @@ const DrumSequencer = () => {
               centerLabel={String(Math.round(macros[id] * 100))}
               value={macros[id]}
               start={start}
-              onChange={(value) =>
-                id === "swing" ? swing.set(value) : changeDrums({ macros: { ...drums.get().macros, [id]: value } })
-              }
+              onChange={(value) => setMacro(id, value)}
             />
           ))}
         </KnobGroup>

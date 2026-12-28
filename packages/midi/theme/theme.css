@@ -57,3 +57,14 @@
     font-size: 16px !important;
   }
 }
+
+/* Upright phones: the page's side margins, the space around a section, between
+   its parts, and between a heading and its text. An app can set its own. */
+@media (max-width: 599.98px) {
+  :root {
+    --page-gutter: 16px;
+    --section-space: 16px;
+    --block-space: 12px;
+    --text-space: 8px;
+  }
+}

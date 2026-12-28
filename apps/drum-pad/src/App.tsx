@@ -1,6 +1,7 @@
 import { STEPS } from "@connorjohnlind/midi/engine";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/midi/ui";
 import { useEffect, useState } from "react";
+import { ControllerSettings } from "./ControllerSettings.tsx";
 import { MAX_TRIM_MS } from "./device.ts";
 import { bpm, connect, connection, device, transport } from "./services.ts";
 import { save, saved } from "./settings.ts";
@@ -50,6 +51,7 @@ export const App = () => {
       )}
       <Tab />
       {state === "open" && <DeviceSettings />}
+      {state === "open" && <ControllerSettings />}
     </main>
   );
 };
