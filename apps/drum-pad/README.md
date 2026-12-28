@@ -67,6 +67,35 @@ New pattern picks new hit counts and shifts.
 
 Drag a knob up or down; double-tap returns it to its starting value.
 
+## Open a pattern from a link
+
+A link can carry a drum pattern or a chord loop after its `#`, which the browser never
+sends to the server. The page shows the pattern and waits: it never starts playing by
+itself. Your own pattern stays saved until you tap **Keep**, and **Back to mine**
+returns to it. Changes to a link's pattern are saved only once you keep it.
+
+```
+https://midi.connorlind.com/#drums?bpm=122&BD=1,5,9,13&CP=5:110,13:110&CH=1:60,3,5:60,7
+https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab3,C4,Eb4,G4:16
+```
+
+| Part | In | Meaning |
+| --- | --- | --- |
+| `bpm=122` | Both | A whole number from 30 to 300. Without it, the page keeps its own tempo. A box's clock always wins |
+| `swing=58` | Both | Percent from 50, straight, to 80, as Elektron boxes show it. Above 67, a triplet feel, it plays as 67 |
+| `steps=32` | Drums | The length in 16ths, up to 64. Without it, as many whole bars as the hits need |
+| `BD=1,5:60` | Drums | One drum and its steps, counted from 1. `:60` is a velocity from 1 to 127, or 100 without it |
+| `chord=C2,G3,C4,Eb4,G4:16` | Chords | Five notes from low to high, the bass first, between E1 and E6, where C4 is middle C. `:16` is the length in 16ths, or 16 without it |
+
+- **Drums:** up to 16, each with its own name of up to six letters and one digit, starting
+  with a capital. `src/tabs/drums/pattern.ts` lists the names the page knows and the pad
+  each plays. Change a drum's pad on its line, and later links use it too.
+- **Chords:** one to eight, in order. A length is 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28
+  or 32. Write sharps as flats, `Gb4` for F♯4, or as `F%234`.
+- **Knobs:** Drop, Swing and Accent work on a written pattern. At their starting values
+  it plays exactly as written. After you keep one, New pattern returns to generated rhythms.
+- **A link with a mistake opens nothing,** and the page says what is wrong with it.
+
 ## Melodics
 
 Two lines, A and B, each with its own row of notes, 16 knobs, channel and mute. Short

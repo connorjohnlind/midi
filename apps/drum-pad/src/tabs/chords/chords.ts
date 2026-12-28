@@ -10,7 +10,7 @@ import {
   VOICES,
 } from "@connorjohnlind/midi";
 import { device, harmony, transport } from "../../services.ts";
-import { save, saved } from "../../settings.ts";
+import { latest, save, saved } from "../../settings.ts";
 import { type ChordOutput, createChordPlay } from "./player.ts";
 
 const FIRST_CHANNEL = 4;
@@ -28,7 +28,7 @@ type ChordsState = ChordOutput & {
 };
 
 export const chords = createValue<ChordsState>({
-  loop: [createChord(0, "m")],
+  loop: firstLoop(),
   channel: FIRST_CHANNEL,
   bassChannel: FIRST_CHANNEL,
   strikeAgain: false,
@@ -173,6 +173,25 @@ export function keepDoor() {
   if (!trying) return;
   remember();
   edit({ notes: trying });
+}
+
+/** Shows another loop without playing it. */
+export function openLoop(loop: LoopChord[]) {
+  silence();
+  undoable.set([]);
+  change({ loop, selected: 0, trying: null });
+}
+
+export const savedLoop = () => restore(latest().chords).loop ?? firstLoop();
+
+/** Saves the loop shown. Undo leads back to the one saved before. */
+export function keepLoop() {
+  undoable.set([savedLoop(), ...undoable.get()]);
+  change({});
+}
+
+function firstLoop(): LoopChord[] {
+  return [createChord(0, "m")];
 }
 
 /** What was saved on an earlier visit, if it still makes sense. */

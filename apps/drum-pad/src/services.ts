@@ -1,6 +1,6 @@
 import { createHarmony, createValue, midiPermission, type MidiPort, openMidi, Transport } from "@connorjohnlind/midi";
 import { createDevice } from "./device.ts";
-import { save, saved } from "./settings.ts";
+import { latest, save, saved, type Settings } from "./settings.ts";
 
 const CHECK_MS = 250;
 
@@ -8,9 +8,11 @@ const CHECK_MS = 250;
 export const device = createDevice();
 export const transport = new Transport((data, time) => device.send(data, time));
 export const harmony = createHarmony(saved.key);
-export const swing = createValue(saved.swing ?? saved.macros?.swing ?? 0);
+const tempoIn = ({ swing, macros, bpm }: Settings) => ({ swing: swing ?? macros?.swing ?? 0, bpm: bpm ?? 120 });
+export const savedTempo = () => tempoIn(latest());
+export const swing = createValue(tempoIn(saved).swing);
 /** The tempo while no box sends a clock. */
-export const bpm = createValue(saved.bpm ?? 120);
+export const bpm = createValue(tempoIn(saved).bpm);
 /** `message` replaces the status line until the connection works. */
 export const connection = createValue<{ state: "idle" | "opening" | "open" | "unsupported"; message: string }>({
   state: "idle",

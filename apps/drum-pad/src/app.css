@@ -68,6 +68,10 @@ a {
 .tempo input::-webkit-inner-spin-button {
   display: none;
 }
+.link-note {
+  display: grid;
+  gap: 12px;
+}
 .actions {
   display: grid;
   grid-auto-flow: column;

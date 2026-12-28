@@ -1,4 +1,5 @@
 import type { ControllerSetup, Key, Macros, MelodicsState } from "@connorjohnlind/midi";
+import type { DrumPattern } from "./tabs/drums/pattern.ts";
 
 const SETTINGS_KEY = "drum-pad";
 
@@ -22,6 +23,10 @@ export type Settings = Partial<{
   macros: Macros;
   voices: DrumVoice[];
   seed: number;
+  /** A written drum pattern, played instead of the seed's. */
+  pattern: DrumPattern | null;
+  /** The pad each named drum of a written pattern plays. */
+  drumPads: Record<string, number>;
   melodics: MelodicsState;
   /** The Chords tab decides its shape. */
   chords: unknown;
@@ -29,14 +34,23 @@ export type Settings = Partial<{
 
 export const saved: Settings = load();
 
+let held: (keyof Settings)[] = [];
+/** Leaves these as they are, whatever is saved, until the next call. */
+export const hold = (keys: (keyof Settings)[]) => void (held = keys);
+
+/** Changes one setting, and leaves what another tab of the page saved alone. */
 export function save<K extends keyof Settings>(key: K, value: Settings[K]) {
+  if (held.includes(key)) return;
   saved[key] = value;
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...load(), [key]: value }));
   } catch {
     // Storage can be blocked; the page works without it.
   }
 }
+
+/** What is saved now, by any tab of the page. */
+export const latest = (): Settings => ({ ...saved, ...load() });
 
 function load(): Settings {
   try {

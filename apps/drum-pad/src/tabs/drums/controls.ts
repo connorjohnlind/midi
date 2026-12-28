@@ -2,11 +2,19 @@ import { type MacroId, MACROS } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
 import { changeDrums, drums } from "./drums.ts";
+import { PATTERN_MACROS } from "./pattern.ts";
 
 const CONTROLLER_CHANNEL = 1;
 
-export const setMacro = (id: MacroId, value: number) =>
-  id === "swing" ? swing.set(value) : changeDrums({ macros: { ...drums.get().macros, [id]: value } });
+/** The knobs in use: a written pattern has fewer. */
+export const macrosFor = (pattern: unknown) =>
+  pattern ? MACROS.filter(({ id }) => PATTERN_MACROS.includes(id)) : MACROS;
+
+export function setMacro(id: MacroId, value: number) {
+  const { macros, pattern } = drums.get();
+  if (id === "swing") swing.set(value);
+  else if (macrosFor(pattern).some((macro) => macro.id === id)) changeDrums({ macros: { ...macros, [id]: value } });
+}
 
 setControllerPage(
   CONTROLLER_CHANNEL,
