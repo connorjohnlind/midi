@@ -97,7 +97,7 @@ export const MelodicsTab = () => {
             length={lanes.notes}
             current={cell}
             sounding={note !== null}
-            onChange={(next) => melodics.setRow(id, next)}
+            onChange={(next, isMore) => melodics.setRow(id, next, !isMore)}
           />
         </Lane>
         {lane("Gate", lanes.gate, "normal")}

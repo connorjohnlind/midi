@@ -16,9 +16,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  const { pathname } = new URL(event.request.url);
-  // The preview page and its videos need a connection.
-  if (event.request.method !== "GET" || pathname.startsWith("/preview")) return;
+  if (event.request.method !== "GET") return;
   event.respondWith(
     // Checks for a newer copy each time, so an update never mixes old and new files.
     fetch(event.request, { cache: "no-cache" }).catch(async () => {

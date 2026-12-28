@@ -62,8 +62,10 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
   /** The line whose row a line reads. */
   const ownerOf = (id: LineId): LineId => (state.get().linked ? 0 : id);
   const rowOf = (id: LineId) => state.get().lines[ownerOf(id)].row;
-  const setRow = (id: LineId, row: Row) => {
+  /** Back returns to the row before, unless `remember` is false. */
+  const setRow = (id: LineId, row: Row, remember = true) => {
     const owner = ownerOf(id);
+    if (!remember) return change(owner, { row });
     const { row: before, past } = state.get().lines[owner];
     change(owner, { row, past: [...past, before].slice(-MOST_ROWS) });
   };

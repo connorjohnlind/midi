@@ -13,8 +13,7 @@ const serviceWorker = (): Plugin => ({
   // After the pages are written.
   enforce: "post",
   generateBundle(_, bundle) {
-    const built = Object.keys(bundle).filter((file) => !file.includes("preview"));
-    const files = [...built, ...readdirSync(path("public")).filter((file) => file !== "preview")].sort();
+    const files = [...Object.keys(bundle), ...readdirSync(path("public"))].sort();
     const contents = files.map((file) => {
       const output = bundle[file];
       if (!output) return readFileSync(path(`public/${file}`));
@@ -35,6 +34,5 @@ export default defineConfig({
   plugins: [react(), serviceWorker()],
   base: "./",
   resolve: { conditions: ["source", "module", "browser", "development|production"] },
-  build: { rollupOptions: { input: [path("index.html"), path("preview.html")] } },
   server: { host: true },
 });

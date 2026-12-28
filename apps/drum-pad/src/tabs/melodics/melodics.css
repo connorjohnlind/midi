@@ -43,7 +43,7 @@
   height: 72px;
   padding: 0;
   border: 0;
-  border-bottom: 10px solid transparent;
+  border-top: 10px solid transparent;
   border-radius: 4px;
   outline: 1.5px solid var(--border);
   outline-offset: -1.5px;

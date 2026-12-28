@@ -11,12 +11,13 @@ type NotesLaneProps = {
   /** The cell being read, and whether it sounds. */
   current: number | null;
   sounding: boolean;
-  onChange: (row: Row) => void;
+  /** `isMore` while one drag goes on, so it can be undone as one. */
+  onChange: (row: Row, isMore: boolean) => void;
 };
 
 /** The row of notes. Drag a cell to change its pitch, or tap it to pin it. */
 export const NotesLane = ({ row, knobs, length, current, sounding, onChange }: NotesLaneProps) => {
-  const drag = useRef<{ cell: number; y: number; rank: number; moved: boolean } | null>(null);
+  const drag = useRef<{ cell: number; y: number; rank: number; moved: boolean; changed: boolean } | null>(null);
   const count = pitchCount(knobs);
   // The row's pitches from low to high, as indexes.
   const ranked = Array.from({ length: count }, (_, i) => i).sort((a, b) => row.pitches[a] - row.pitches[b]);
@@ -26,14 +27,16 @@ export const NotesLane = ({ row, knobs, length, current, sounding, onChange }: N
   const setRank = (cell: number, rank: number) => {
     const next = ranked[Math.max(0, Math.min(count - 1, rank))];
     if (next === pitchOf(row.cells[cell], count)) return;
-    onChange({ ...row, cells: row.cells.map((value, i) => (i === cell ? cellFor(next, count) : value)) });
+    const cells = row.cells.map((value, i) => (i === cell ? cellFor(next, count) : value));
+    onChange({ ...row, cells }, drag.current?.changed ?? false);
+    if (drag.current) drag.current.changed = true;
   };
   const togglePin = (cell: number) =>
-    onChange({ ...row, pins: pins.includes(cell) ? pins.filter((pin) => pin !== cell) : [...pins, cell] });
+    onChange({ ...row, pins: pins.includes(cell) ? pins.filter((pin) => pin !== cell) : [...pins, cell] }, false);
 
   const onPointerDown = (event: PointerEvent, cell: number) => {
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { cell, y: event.clientY, rank: rankOf(cell), moved: false };
+    drag.current = { cell, y: event.clientY, rank: rankOf(cell), moved: false, changed: false };
   };
   const onPointerMove = (event: PointerEvent) => {
     if (!drag.current) return;

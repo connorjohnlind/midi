@@ -43,6 +43,11 @@ export class Notes {
     return started;
   }
 
+  /** Whether a note is still held. */
+  isSounding(started: SoundingNote): boolean {
+    return this.#sounding.has(started);
+  }
+
   /** Ends a note at a tick position close to now, unless it ends sooner. */
   end(started: SoundingNote, tick: number) {
     if (this.#sounding.has(started)) this.#finish(started, this.#timeOf(Math.min(tick, started.endTick)));
