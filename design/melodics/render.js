@@ -5,9 +5,18 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { STEPS } from "../../apps/drum-pad/public/engine.js";
 import { BARS, CLIPS, play } from "./clips.js";
-import { allowedNotes, barsPerTick, cycleBars, lanesOf, pitchCount, pitchOf, shiftSteps, strideOf } from "./lanes.js";
+import {
+  allowedNotes,
+  barsPerTick,
+  cycleBars,
+  lanesOf,
+  pitchCount,
+  pitchOf,
+  shiftSteps,
+  strideOf,
+  STEPS,
+} from "../../packages/midi/src/engine/index.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const run = promisify(execFile);
@@ -27,7 +36,12 @@ async function render(clip) {
   const dir = `${OUT}${clip.id}/`;
   await mkdir(dir, { recursive: true });
   const steps = play(clip);
-  await writeFile(`${dir}score.csd`, (await readFile(path("synth.csd"), "utf8")).replace("; render.js writes the notes here", () => scoreOf(clip, steps)));
+  await writeFile(
+    `${dir}score.csd`,
+    (await readFile(path("synth.csd"), "utf8")).replace("; render.js writes the notes here", () =>
+      scoreOf(clip, steps),
+    ),
+  );
   await Promise.all([sound(dir), film(clip, steps, dir)]);
   const video = `[0:v]fps=30,tpad=stop_mode=clone:stop_duration=4,format=yuv420p[v]`;
   await run("ffmpeg", [
@@ -57,7 +71,8 @@ function scoreOf(clip, steps) {
       const start = (note.step * step + LEAD_IN).toFixed(4);
       const length = (lengthOf(note, next, knobs.gate) * step).toFixed(4);
       const accent = accentOf(note, knobs.accent).toFixed(3);
-      if (patch !== "pluck") return `i 1 ${start} ${length} ${voice} ${note.note} ${accent} ${before && slides(before, note) ? 1 : 0}`;
+      if (patch !== "pluck")
+        return `i 1 ${start} ${length} ${voice} ${note.note} ${accent} ${before && slides(before, note) ? 1 : 0}`;
       return `i ${instrument} ${start} ${length} 0 ${note.note} ${accent} 0 ${(0.5 + 0.3 * Math.sin(note.step * 2.1)).toFixed(3)}`;
     });
     return patch === "pluck" ? events : [`i ${instrument} 0 ${end + 0.5} ${voice}`, ...events];
@@ -119,7 +134,9 @@ function frameAt(clip, steps, step) {
     LN: lanes.notes,
     idx: ((step % lanes.notes) * stride) % lanes.notes,
     on: Boolean(note),
-    heights: row.cells.slice(0, lanes.notes).map((cell) => row.pitches[pitchOf(cell, pitchCount(knobs))] * Math.min(1, knobs.range * 2)),
+    heights: row.cells
+      .slice(0, lanes.notes)
+      .map((cell) => row.pitches[pitchOf(cell, pitchCount(knobs))] * Math.min(1, knobs.range * 2)),
     gate: lanes.gate,
     mask: lanes.mask,
     acc: lanes.accent,

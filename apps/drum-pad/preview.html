@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>midi: preview of Melodics and Chords</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d0d0f" />
+    <link rel="icon" href="favicon.svg" />
+    <script type="module" src="/src/preview.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="index.html">Back to the sequencer</a>
+        <h1>Melodics and Chords</h1>
+        <p>
+          <strong>Preview.</strong> These two tabs aren’t built yet. The clips and pictures show how they are meant to
+          sound and look.
+        </p>
+      </header>
+      <section>
+        <h2>Melodics</h2>
+        <p>
+          A few notes loop in lanes of different lengths, and 16 knobs change how the lanes meet. One knob moves at a
+          time in each clip.
+          <a href="https://github.com/connorjohnlind/midi/blob/main/design/melodics.md">Read the design</a>
+        </p>
+        <div class="clips">
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="2064"
+              poster="/preview/melodics-1-polymeter.jpg"
+              src="/preview/melodics-1-polymeter.mp4"
+              aria-label="Polymeter"
+            ></video>
+            <figcaption>
+              <h3>Polymeter</h3>
+              The same few notes, with each lane given a different length. The pattern goes from repeating every bar to
+              every 21 bars.
+            </figcaption>
+          </figure>
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="2064"
+              poster="/preview/melodics-2-density.jpg"
+              src="/preview/melodics-2-density.mp4"
+              aria-label="Density"
+            ></video>
+            <figcaption>
+              <h3>Density</h3>
+              A sparse pluck fills in, then thins out. Notes already playing never change.
+            </figcaption>
+          </figure>
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="2064"
+              poster="/preview/melodics-3-transpose.jpg"
+              src="/preview/melodics-3-transpose.mp4"
+              aria-label="Transpose"
+            ></video>
+            <figcaption>
+              <h3>Transpose</h3>
+              A slow row of four steps moves a fast one.
+            </figcaption>
+          </figure>
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="2064"
+              poster="/preview/melodics-4-mutate.jpg"
+              src="/preview/melodics-4-mutate.mp4"
+              aria-label="Mutate"
+            ></video>
+            <figcaption>
+              <h3>Mutate</h3>
+              An acid line rewrites itself one note at a time, then locks at bar 15.
+            </figcaption>
+          </figure>
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="2064"
+              poster="/preview/melodics-5-link.jpg"
+              src="/preview/melodics-5-link.mp4"
+              aria-label="Link and Shift"
+            ></video>
+            <figcaption>
+              <h3>Link and Shift</h3>
+              A second line reads the first line’s notes at other moments, so the two interlock.
+            </figcaption>
+          </figure>
+        </div>
+        <h3>The whole tab</h3>
+        <div class="stills">
+          <figure>
+            <a href="/preview/melodics-tab.png"
+              ><img
+                src="/preview/melodics-tab.png"
+                width="786"
+                height="2064"
+                loading="lazy"
+                alt="Mock of the Melodics tab"
+            /></a>
+            <figcaption>All 16 knobs</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <h2>Chords</h2>
+        <p>
+          Tools for writing a chord loop one move at a time. Each voice is a colored strand you can hold, bend or pin.
+          <a href="https://github.com/connorjohnlind/midi/blob/main/design/chords.md">Read the design</a>
+        </p>
+        <div class="clips">
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="1540"
+              poster="/preview/chords-1-plain-to-strange.jpg"
+              src="/preview/chords-1-plain-to-strange.mp4"
+              aria-label="Plain to strange"
+            ></video>
+            <figcaption>
+              <h3>Plain to strange</h3>
+              Four plain chords, changed a little on every pass with Shade, Doors, Color, a pinned top note and Bass.
+            </figcaption>
+          </figure>
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="1540"
+              poster="/preview/chords-2-one-held-note.jpg"
+              src="/preview/chords-2-one-held-note.mp4"
+              aria-label="One held note"
+            ></video>
+            <figcaption>
+              <h3>One held note</h3>
+              B stays pinned on top while Doors moves the chords under it by semitones.
+            </figcaption>
+          </figure>
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="1540"
+              poster="/preview/chords-3-one-shape-sliding.jpg"
+              src="/preview/chords-3-one-shape-sliding.mp4"
+              aria-label="One shape sliding"
+            ></video>
+            <figcaption>
+              <h3>One shape sliding</h3>
+              Shift moves one major seventh shape over a bass that never leaves D.
+            </figcaption>
+          </figure>
+          <figure>
+            <video
+              controls
+              playsinline
+              preload="metadata"
+              width="786"
+              height="1540"
+              poster="/preview/chords-4-the-creeping-line.jpg"
+              src="/preview/chords-4-the-creeping-line.mp4"
+              aria-label="The creeping line"
+            ></video>
+            <figcaption>
+              <h3>The creeping line</h3>
+              Line walks the top voice down from C to A♭, with Linger making some voices arrive late.
+            </figcaption>
+          </figure>
+        </div>
+        <h3>The whole tab, with four of its tools</h3>
+        <div class="stills">
+          <figure>
+            <a href="/preview/chords-1-doors.png"
+              ><img
+                src="/preview/chords-1-doors.png"
+                width="786"
+                height="2638"
+                loading="lazy"
+                alt="Mock of the Chords tab with Doors in use"
+            /></a>
+            <figcaption>Doors</figcaption>
+          </figure>
+          <figure>
+            <a href="/preview/chords-2-pin.png"
+              ><img
+                src="/preview/chords-2-pin.png"
+                width="786"
+                height="2638"
+                loading="lazy"
+                alt="Mock of the Chords tab with Pin in use"
+            /></a>
+            <figcaption>Pin</figcaption>
+          </figure>
+          <figure>
+            <a href="/preview/chords-3-shift.png"
+              ><img
+                src="/preview/chords-3-shift.png"
+                width="786"
+                height="2638"
+                loading="lazy"
+                alt="Mock of the Chords tab with Shift in use"
+            /></a>
+            <figcaption>Shift</figcaption>
+          </figure>
+          <figure>
+            <a href="/preview/chords-4-line.png"
+              ><img
+                src="/preview/chords-4-line.png"
+                width="786"
+                height="2638"
+                loading="lazy"
+                alt="Mock of the Chords tab with Line in use"
+            /></a>
+            <figcaption>Line</figcaption>
+          </figure>
+        </div>
+      </section>
+      <footer>
+        Electric piano samples: <a href="https://github.com/sfzinstruments/jlearman.jRhodes3d">jRhodes3d</a> by Jeffrey
+        Learman, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      </footer>
+    </main>
+  </body>
+</html>

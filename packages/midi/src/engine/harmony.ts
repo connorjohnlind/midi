@@ -1,0 +1,55 @@
+import { createValue, type Value } from "./value.ts";
+
+export const NOTE_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
+
+/** Pitch classes run from 0, C, to 11, B. */
+export type Chord = {
+  root: number;
+  /** From the root up. */
+  tones: number[];
+  /** The root when there is no bass. */
+  bass: number;
+  /** Seven notes that hold the whole chord, from the key's root up. */
+  scale: number[];
+  /** The step of the next change, or null if it never changes. */
+  changesAt: number | null;
+  name: string;
+};
+export type Mode = "minor" | "major";
+export type Key = { root: number; mode: Mode };
+
+const MODES: Record<Mode, { suffix: string; tones: number[]; scale: number[] }> = {
+  minor: { suffix: "m7", tones: [0, 3, 7, 10], scale: [0, 2, 3, 5, 7, 8, 10] },
+  major: { suffix: "maj7", tones: [0, 4, 7, 11], scale: [0, 2, 4, 5, 7, 9, 11] },
+};
+
+export type Harmony = {
+  /** Shared by every instrument. */
+  key: Value<Key>;
+  /** Sets where chords come from. A null chord falls back to the key's home chord. */
+  setSource: (chordAt: ((step: number) => Chord | null) | null) => void;
+  /**
+   * The chord at a step, in 16ths from the start of the song. Future steps work
+   * too, but the answer can change, so ask again each time and don't store it.
+   */
+  chordAt: (step: number) => Chord;
+};
+
+/** The chord every instrument plays over. */
+export function createHarmony(first: Key = { root: 0, mode: "minor" }): Harmony {
+  let source: ((step: number) => Chord | null) | null = null;
+  const key = createValue(first);
+  return {
+    key,
+    setSource(chordAt) {
+      source = chordAt;
+    },
+    chordAt: (step) => source?.(step) ?? homeChord(key.get()),
+  };
+}
+
+function homeChord({ root, mode }: Key): Chord {
+  const { tones, scale, suffix } = MODES[mode];
+  const from = (intervals: number[]) => intervals.map((interval) => (root + interval) % 12);
+  return { root, tones: from(tones), bass: root, scale: from(scale), changesAt: null, name: NOTE_NAMES[root] + suffix };
+}
