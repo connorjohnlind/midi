@@ -229,6 +229,7 @@ export const createPianoPlayer = (): PianoPlayer => {
   };
   return {
     load: async () => ctx.resume(),
+    resume: () => void ctx.resume(),
     play: (notes, velocity = 0.7) => {
       stop();
       const start = ctx.currentTime + 0.01;

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { PillProps } from "./types.ts";
 import { useIsNarrow } from "../hooks/index.ts";
+import { Spinner } from "../Spinner/Spinner.tsx";
 import { hoverProps } from "../utils/hover.ts";
 import { styles } from "./styles/Pill.styles.ts";
 
@@ -13,6 +14,7 @@ export const Pill = ({
   badge,
   accentColor,
   disabled,
+  loading = false,
   onClick,
   onHoverChange,
 }: PillProps) => {
@@ -39,8 +41,15 @@ export const Pill = ({
           </span>
         )}
         <span style={styles.label(isActive, accentColor)}>
-          {label}
-          {labelSubscript && <sub style={styles.labelSubscript}>{`(${labelSubscript})`}</sub>}
+          <span style={styles.content(loading)}>
+            {label}
+            {labelSubscript && <sub style={styles.labelSubscript}>{`(${labelSubscript})`}</sub>}
+          </span>
+          {loading && (
+            <span style={styles.loadingOverlay}>
+              <Spinner size={12} accentColor={accentColor} />
+            </span>
+          )}
         </span>
       </div>
       {badge !== undefined && <span style={styles.badge}>{badge}</span>}

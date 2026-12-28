@@ -61,6 +61,8 @@ export type PianoAudioControls = {
 /** Plays the notes of a pill: a sampler, or a MIDI output. Levels run from 0 to 1. */
 export type PianoPlayer = {
   load: () => Promise<void>;
+  /** Called during the press itself, because browsers may refuse to start sound after a wait for `load`. */
+  resume?: () => void;
   play: (notes: string[], velocity?: number) => void;
   stop: () => void;
   dispose: () => void;
