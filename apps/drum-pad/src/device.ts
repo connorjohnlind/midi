@@ -1,5 +1,4 @@
-import { createValue } from "@connorjohnlind/midi/engine";
-import { type MidiDevice, type MidiPort, usualDelay } from "@connorjohnlind/midi/midi";
+import { createValue, type MidiDevice, type MidiPort, usualDelay } from "@connorjohnlind/midi";
 import { save, saved } from "./settings.ts";
 
 export const MAX_TRIM_MS = 40;

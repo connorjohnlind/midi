@@ -1,5 +1,5 @@
-import { CONTROLLER_KNOBS, type TurnMode } from "@connorjohnlind/midi/midi";
-import { Button, Select, useValue } from "@connorjohnlind/midi/ui";
+import { CONTROLLER_KNOBS, type TurnMode } from "@connorjohnlind/midi";
+import { Button, Select, useValue } from "@connorjohnlind/ui";
 import { chooseController, controller, controllerName } from "./controller.ts";
 import { device } from "./services.ts";
 

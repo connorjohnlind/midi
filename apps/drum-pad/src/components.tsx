@@ -1,5 +1,5 @@
-import type { Player } from "@connorjohnlind/midi/engine";
-import { Button, Select } from "@connorjohnlind/midi/ui";
+import type { Player } from "@connorjohnlind/midi";
+import { Button, Select } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { useIsOn } from "./hooks.ts";
 

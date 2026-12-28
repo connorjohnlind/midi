@@ -1,4 +1,4 @@
-import { chordIndexAt, type LoopChord, type Play, type SoundingNote } from "@connorjohnlind/midi/engine";
+import { chordIndexAt, type LoopChord, type Play, type SoundingNote } from "@connorjohnlind/midi";
 
 const VELOCITY = 100;
 

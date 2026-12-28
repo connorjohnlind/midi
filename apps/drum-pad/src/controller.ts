@@ -1,5 +1,4 @@
-import { createValue } from "@connorjohnlind/midi/engine";
-import { type ControllerKnob, createController } from "@connorjohnlind/midi/midi";
+import { type ControllerKnob, createController, createValue } from "@connorjohnlind/midi";
 import { isController } from "./device.ts";
 import { controls, device } from "./services.ts";
 import { save, saved } from "./settings.ts";

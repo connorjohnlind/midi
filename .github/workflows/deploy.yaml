@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - "apps/drum-pad/**"
-      - "packages/midi/**"
+      - "packages/**"
       - "package-lock.json"
       - ".github/workflows/deploy.yaml"
   workflow_dispatch:

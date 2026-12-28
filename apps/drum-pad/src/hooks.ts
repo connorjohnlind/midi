@@ -1,4 +1,4 @@
-import type { Player } from "@connorjohnlind/midi/engine";
+import type { Player } from "@connorjohnlind/midi";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { transport } from "./services.ts";
 

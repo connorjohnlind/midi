@@ -1,4 +1,4 @@
-import { type MacroId, MACROS } from "@connorjohnlind/midi/engine";
+import { type MacroId, MACROS } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
 import { changeDrums, drums } from "./drums.ts";

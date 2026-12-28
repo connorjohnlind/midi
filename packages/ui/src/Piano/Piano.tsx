@@ -23,7 +23,7 @@ import {
   buildScaleDegreeByPitchClass,
   getChordRootPitchClass,
   parseNotePitchClass,
-} from "../../engine/intervals.ts";
+} from "@connorjohnlind/midi";
 import { TEXT } from "./TEXT.ts";
 import { useIsBarCompact, useIsNarrow } from "../hooks/index.ts";
 import { ScrollingKeyboard } from "./components/index.ts";

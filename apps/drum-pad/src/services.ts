@@ -1,5 +1,4 @@
-import { createHarmony, createValue, Transport } from "@connorjohnlind/midi/engine";
-import { type MidiPort, midiPermission, openMidi } from "@connorjohnlind/midi/midi";
+import { createHarmony, createValue, midiPermission, type MidiPort, openMidi, Transport } from "@connorjohnlind/midi";
 import { createDevice } from "./device.ts";
 import { save, saved } from "./settings.ts";
 

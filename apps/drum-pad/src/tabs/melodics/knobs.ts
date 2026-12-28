@@ -10,7 +10,7 @@ import {
   pitchCount,
   shiftSteps,
   strideOf,
-} from "@connorjohnlind/midi/engine";
+} from "@connorjohnlind/midi";
 
 /** The 16 knobs in their four rows, in the order a controller has them. */
 export const KNOB_ROWS: { title: string; knobs: KnobId[] }[] = [

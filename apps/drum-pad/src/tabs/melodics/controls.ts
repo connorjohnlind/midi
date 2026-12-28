@@ -1,4 +1,4 @@
-import { type KnobId, type LineId, START } from "@connorjohnlind/midi/engine";
+import { type KnobId, type LineId, START } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
 import { KNOB_ROWS } from "./knobs.ts";

@@ -6,7 +6,8 @@ sends MIDI. Open it at https://midi.connorlind.com. It makes no sound of its own
 | Folder | Holds |
 | --- | --- |
 | [`apps/drum-pad`](apps/drum-pad/README.md) | The app |
-| [`packages/midi`](packages/midi/README.md) | The sequencer engine, MIDI input and output, and interface components, shared with other apps |
+| [`packages/midi`](packages/midi/README.md) | `@connorjohnlind/midi`: the sequencer engine, music theory, and MIDI input and output |
+| [`packages/ui`](packages/ui/README.md) | `@connorjohnlind/ui`: the theme and interface components |
 | [`design`](design/README.md) | How each tab works and why |
 
 ```sh
