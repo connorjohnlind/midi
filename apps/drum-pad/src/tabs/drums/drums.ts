@@ -1,12 +1,4 @@
-import {
-  buildLanes,
-  createValue,
-  LANE_COUNT,
-  MACROS,
-  type Macros,
-  type Play,
-  velocityAt,
-} from "@connorjohnlind/midi/engine";
+import { buildLanes, createValue, LANE_COUNT, MACROS, type Macros, type Play, velocityAt } from "@connorjohnlind/midi";
 import { swing, transport } from "../../services.ts";
 import { type DrumVoice, save, saved } from "../../settings.ts";
 

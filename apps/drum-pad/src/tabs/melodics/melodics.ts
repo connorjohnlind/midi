@@ -1,4 +1,4 @@
-import { createMelodics } from "@connorjohnlind/midi/engine";
+import { createMelodics } from "@connorjohnlind/midi";
 import { harmony, transport } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 

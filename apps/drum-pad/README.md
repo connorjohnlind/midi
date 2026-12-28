@@ -146,6 +146,6 @@ connection is confirmed separately.
 - `npm run dev` serves the page at `http://localhost:5173`, where Chrome allows MIDI.
 - `src/tabs/` holds one folder for each tab. They share the box, clock, swing and
   harmony in `src/services.ts`, and take the rest from
-  [`packages/midi`](../../packages/midi/README.md).
+  [`packages/midi`](../../packages/midi/README.md) and [`packages/ui`](../../packages/ui/README.md).
 - Merging a change to `main` publishes it to https://midi.connorlind.com
   (`.github/workflows/deploy.yaml`).

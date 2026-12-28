@@ -1,4 +1,4 @@
-import { cellFor, pitchCount, pitchOf, type Knobs, type Row } from "@connorjohnlind/midi/engine";
+import { cellFor, pitchCount, pitchOf, type Knobs, type Row } from "@connorjohnlind/midi";
 import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 
 const PIXELS_PER_PITCH = 10;

@@ -1,5 +1,5 @@
-import { buildLanes, MACROS } from "@connorjohnlind/midi/engine";
-import { Button, Knob, Select, StepRow, Toggle, useValue } from "@connorjohnlind/midi/ui";
+import { buildLanes, MACROS } from "@connorjohnlind/midi";
+import { Button, Knob, Select, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
 import { useState } from "react";
 import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { useCurrentStep } from "../../hooks.ts";

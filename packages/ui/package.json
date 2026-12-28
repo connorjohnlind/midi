@@ -1,0 +1,43 @@
+{
+  "name": "@connorjohnlind/ui",
+  "version": "0.1.0",
+  "description": "React components and theme for music apps",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/connorjohnlind/midi.git",
+    "directory": "packages/ui"
+  },
+  "homepage": "https://midi.connorlind.com",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "theme"
+  ],
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./theme.css": "./theme/theme.css"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "node --conditions=source --test \"test/*.test.ts\""
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "@connorjohnlind/midi": "^0.1.0",
+    "lucide-react": "^1.14.0"
+  }
+}

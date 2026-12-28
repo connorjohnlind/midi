@@ -1,4 +1,4 @@
-import { useValue } from "@connorjohnlind/midi/ui";
+import { useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { device } from "../../services.ts";
 import { noteOf } from "./drums.ts";

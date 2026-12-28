@@ -1,5 +1,5 @@
-import { STEPS } from "@connorjohnlind/midi/engine";
-import { Button, Select, Toggle, useValue } from "@connorjohnlind/midi/ui";
+import { STEPS } from "@connorjohnlind/midi";
+import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { ControllerSettings } from "./ControllerSettings.tsx";
 import { MAX_TRIM_MS } from "./device.ts";

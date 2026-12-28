@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createChord, type LoopChord, moveVoice, Transport } from "@connorjohnlind/midi/engine";
+import { createChord, type LoopChord, moveVoice, Transport } from "@connorjohnlind/midi";
 import {
   addChord,
   chords,

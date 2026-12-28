@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { DrumPage, DrumRow } from "../src/ui/Drums/types.ts";
-import { buildPagePlayback } from "../src/ui/Drums/utils/index.ts";
-import { getMidiFrame } from "../src/ui/Piano/midiFrame.ts";
-import type { MidiNote } from "../src/ui/types.ts";
+import type { DrumPage, DrumRow } from "../src/Drums/types.ts";
+import { buildPagePlayback } from "../src/Drums/utils/index.ts";
+import { getMidiFrame } from "../src/Piano/midiFrame.ts";
+import type { MidiNote } from "../src/types.ts";
 
 const row = (instrument: string, steps: DrumRow["steps"]): DrumRow => ({
   rowKey: instrument,

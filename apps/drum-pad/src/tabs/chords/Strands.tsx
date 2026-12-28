@@ -1,12 +1,4 @@
-import {
-  chordIndexAt,
-  type LoopChord,
-  moveVoice,
-  nameOf,
-  nameParts,
-  noteName,
-  VOICES,
-} from "@connorjohnlind/midi/engine";
+import { chordIndexAt, type LoopChord, moveVoice, nameOf, nameParts, noteName, VOICES } from "@connorjohnlind/midi";
 import { type PointerEvent, useEffect, useRef } from "react";
 import { useCurrentStep } from "../../hooks.ts";
 import { chordsPlayer, remember, selectChord, selectVoice, setNotes, togglePin } from "./chords.ts";

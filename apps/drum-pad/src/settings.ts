@@ -1,5 +1,4 @@
-import type { ControllerSetup } from "@connorjohnlind/midi/midi";
-import type { Key, Macros, MelodicsState } from "@connorjohnlind/midi/engine";
+import type { ControllerSetup, Key, Macros, MelodicsState } from "@connorjohnlind/midi";
 
 const SETTINGS_KEY = "drum-pad";
 

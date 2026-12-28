@@ -11,8 +11,8 @@ import {
   nameOf,
   NOTE_NAMES,
   noteName,
-} from "@connorjohnlind/midi/engine";
-import { Button, Select, Toggle, useValue } from "@connorjohnlind/midi/ui";
+} from "@connorjohnlind/midi";
+import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { ChannelSelect, PlayButton } from "../../components.tsx";
 import { useIsOn } from "../../hooks.ts";

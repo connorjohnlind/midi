@@ -1,7 +1,7 @@
 {
   "name": "@connorjohnlind/midi",
   "version": "0.1.0",
-  "description": "MIDI sequencer engine and music interface components for the browser",
+  "description": "MIDI sequencer engine, music theory and Web MIDI for the browser",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -10,30 +10,16 @@
   },
   "homepage": "https://midi.connorlind.com",
   "type": "module",
-  "sideEffects": [
-    "**/*.css"
-  ],
+  "sideEffects": false,
   "files": [
-    "dist",
-    "theme"
+    "dist"
   ],
   "exports": {
-    "./engine": {
-      "source": "./src/engine/index.ts",
-      "types": "./dist/engine/index.d.ts",
-      "default": "./dist/engine/index.js"
-    },
-    "./midi": {
-      "source": "./src/midi/index.ts",
-      "types": "./dist/midi/index.d.ts",
-      "default": "./dist/midi/index.js"
-    },
-    "./ui": {
-      "source": "./src/ui/index.ts",
-      "types": "./dist/ui/index.d.ts",
-      "default": "./dist/ui/index.js"
-    },
-    "./theme.css": "./theme/theme.css"
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
   "publishConfig": {
     "access": "public"
@@ -42,11 +28,5 @@
     "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "prepack": "npm run build",
     "test": "node --test \"test/*.test.ts\""
-  },
-  "peerDependencies": {
-    "react": ">=18"
-  },
-  "dependencies": {
-    "lucide-react": "^1.14.0"
   }
 }

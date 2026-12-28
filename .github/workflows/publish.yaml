@@ -1,12 +1,12 @@
 name: publish
 
-# Publishes packages/midi to npm when its version changes. npm trusts this
+# Publishes packages/midi and packages/ui to npm when their versions change. npm trusts this
 # workflow by name, so there is no token: rename it on npm if you rename it here.
 on:
   push:
     branches: [main]
     paths:
-      - "packages/midi/package.json"
+      - "packages/*/package.json"
       - ".github/workflows/publish.yaml"
   workflow_dispatch:
 
@@ -30,19 +30,23 @@ jobs:
           node-version: 24
           cache: npm
           registry-url: https://registry.npmjs.org
-      # npm only trusts a workflow for a package that exists, so the first version is published by hand.
+      # npm only trusts a workflow for a package that exists, so first versions are published by hand.
       - id: check
         run: |
-          name=@connorjohnlind/midi
-          version=$(node -p "require('./packages/midi/package.json').version")
-          if ! npm view "$name" version >/dev/null 2>&1; then
-            echo "::notice::$name isn't on npm yet. Publish the first version by hand: packages/midi/README.md"
-          elif [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
-            echo "::notice::$version is already on npm"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
+          for folder in packages/midi packages/ui; do
+            name=$(node -p "require('./$folder/package.json').name")
+            version=$(node -p "require('./$folder/package.json').version")
+            if ! npm view "$name" version >/dev/null 2>&1; then
+              echo "::notice::$name isn't on npm yet. Publish the first version by hand: packages/midi/README.md"
+            elif [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+              echo "::notice::$name $version is already on npm"
+            else
+              publish="$publish -w $folder"
+            fi
+          done
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
       - if: steps.check.outputs.publish
-        run: npm ci && npm test -w packages/midi
+        run: npm ci && npm test && npm run build
+      # npm publishes in this order, so ui never asks for a midi version that isn't there.
       - if: steps.check.outputs.publish
-        run: npm install -g npm@11 && npm publish -w packages/midi
+        run: npm install -g npm@11 && npm publish ${{ steps.check.outputs.publish }}

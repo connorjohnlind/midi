@@ -1,7 +1,7 @@
 import type { Chord, Scale, ScaleName } from "./types.ts";
 import { NOTE_NAMES, SCALE_DEFS } from "./CONSTANTS.ts";
 import type { MidiPart } from "../types.ts";
-import { noteToMidi, parseNotePitchClass } from "../../engine/intervals.ts";
+import { noteToMidi, parseNotePitchClass } from "@connorjohnlind/midi";
 
 export const isScaleName = (item: Chord | Scale | ScaleName): item is ScaleName => typeof item === "string";
 

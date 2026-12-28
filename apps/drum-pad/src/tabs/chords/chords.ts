@@ -8,7 +8,7 @@ import {
   Notes,
   voice,
   VOICES,
-} from "@connorjohnlind/midi/engine";
+} from "@connorjohnlind/midi";
 import { device, harmony, transport } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 import { type ChordOutput, createChordPlay } from "./player.ts";

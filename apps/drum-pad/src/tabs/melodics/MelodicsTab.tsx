@@ -8,8 +8,8 @@ import {
   NOTE_NAMES,
   START,
   STEPS,
-} from "@connorjohnlind/midi/engine";
-import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/midi/ui";
+} from "@connorjohnlind/midi";
+import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
 import { type ReactNode, useState } from "react";
 import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { useCurrentStep } from "../../hooks.ts";
