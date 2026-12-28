@@ -4,7 +4,11 @@ import { save, saved } from "./settings.ts";
 
 export const MAX_TRIM_MS = 40;
 
+/** Whether a device is known to be a knob controller, not a box to play. */
+export const isController = (name: string) => name === saved.controller || /oxi|\be16\b/i.test(name);
+
 type DeviceState = {
+  inputs: MidiDevice[];
   outputs: MidiDevice[];
   /** The box the page sends to, or null when there is none. */
   output: MidiDevice | null;
@@ -14,7 +18,7 @@ type DeviceState = {
 
 /** The box the page sends to, and the timing trim remembered for it. */
 export function createDevice() {
-  const state = createValue<DeviceState>({ outputs: [], output: null, trim: 0 });
+  const state = createValue<DeviceState>({ inputs: [], outputs: [], output: null, trim: 0 });
   const leaving = new Set<() => void>();
   let midi: MidiPort | null = null;
 
@@ -52,15 +56,16 @@ export function createDevice() {
 
   function list() {
     const outputs = midi?.outputs() ?? [];
+    const inputs = midi?.inputs() ?? [];
     const current = state.get().output;
     // Ids can change when a device comes back, so the choice is remembered by name.
     const pick =
       outputs.find(({ name }) => name === saved.output) ??
       outputs.find(({ id }) => id === current?.id) ??
       outputs.find(({ name }) => /digitakt|digitone|elektron|widi/i.test(name)) ??
-      outputs[0] ??
+      outputs.find(({ name }) => !isController(name)) ??
       null;
-    state.set({ ...state.get(), outputs });
+    state.set({ ...state.get(), inputs, outputs });
     choose(pick);
   }
 

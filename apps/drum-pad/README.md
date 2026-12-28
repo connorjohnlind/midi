@@ -79,6 +79,26 @@ new notes. Every knob is explained in [`design/melodics.md`](../../design/melodi
 - **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
   portamento on LEGATO ONLY.
 
+## Play it from a knob controller
+
+A controller with 16 knobs, such as the OXI E16, can turn the page's knobs. It is
+optional. Once one is connected, **Knob controller** at the bottom of the page picks it.
+
+| Channel | Knobs |
+| --- | --- |
+| 1 | Drums: 1 to 6 |
+| 2 | Melodics line A: 1 to 16, in the page's order |
+| 3 | Melodics line B: 1 to 16 |
+
+- **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
+  in order.
+- **Knobs send** says how: positions, or steps up and down. With positions, the page
+  sends its values back so the controller can follow. If it can't, a knob takes over once
+  it reaches the page's value, so nothing jumps.
+- **Learn presses** sets up pressing the knobs: press each one in order. A press resets
+  its knob. Pressing Mutate locks the row, and pressing it again lets it move.
+- **The controller's clock is ignored,** so the page keeps following the box.
+
 ## Timing
 
 Notes are sent early to make up for the connection's delay, so a **Timing trim** of 0

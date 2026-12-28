@@ -1,7 +1,6 @@
 import {
   cellAt,
   cycleBars,
-  type KnobId,
   lanesOf,
   type LineId,
   type Mode,
@@ -15,6 +14,7 @@ import { type ReactNode, useState } from "react";
 import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { useCurrentStep } from "../../hooks.ts";
 import { harmony, swing } from "../../services.ts";
+import { setKnob } from "./controls.ts";
 import { barsText, hintOf, KNOB_ROWS, labelOf } from "./knobs.ts";
 import { melodics, melodicsPlayer } from "./melodics.ts";
 import { NotesLane } from "./NotesLane.tsx";
@@ -63,8 +63,6 @@ export const MelodicsTab = () => {
       />
     </Lane>
   );
-  const setKnob = (knob: KnobId, value: number) =>
-    knob === "swing" ? swing.set(value) : melodics.setKnob(id, knob, value);
 
   return (
     <>
@@ -145,7 +143,7 @@ export const MelodicsTab = () => {
                 hint={hintOf(knob, knobs, chord, followsA)}
                 value={knobs[knob]}
                 start={START[knob]}
-                onChange={(value) => setKnob(knob, value)}
+                onChange={(value) => setKnob(id, knob, value)}
               />
             ))}
           </KnobGroup>

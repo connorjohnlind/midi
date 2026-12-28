@@ -137,7 +137,7 @@ Any controller that sends CC works, such as the OXI E16. The page never needs on
 
 - **One controller page per instrument.** The CC number picks the knob and the channel picks the instrument: channel 1 drums, 2 line A, 3 line B, 4 chords. Channel 5 is the chords tab's second page. Switching pages on the controller switches what you play, whatever the phone shows. CC 102 to 117 are the defaults, and "learn" maps any others.
 - **No jumps.** Relative CC (1 and 127, or 63 and 65) moves the knob from where it is. With absolute CC, the page sends changed values back so the controller's knobs follow. If a controller can't receive them, a knob takes over only once it passes the current value.
-- **Presses** arrive as a CC or a note. Pressing 13 freezes Mutate at 0, and pressing it again lets it move. Pressing any other knob resets it. New row, Back, mute and the two switches can be learned to spare buttons.
+- **Presses** arrive as a CC or a note. Pressing 13 freezes Mutate at 0, and pressing it again lets it move. Pressing any other knob resets it.
 - **The controller's clock is ignored,** so the page keeps following the box.
 
 ## What it needs from the chords tab
@@ -180,7 +180,7 @@ The clips let you hear Polymeter, Density, Transpose, Mutate, Link and Shift. Sw
 ## Still to build
 
 - Tuning the starting values and curves on the Digitakt II and Digitone II
-- Controller input for all tabs
+- Controller pages for Chords, and spare buttons for New row, Back, mute and the two switches
 
 ## Still to settle
 
