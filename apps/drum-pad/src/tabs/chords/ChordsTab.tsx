@@ -18,12 +18,14 @@ import {
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { ChannelSelect, PlayButton } from "../../components.tsx";
-import { useCurrentStep, useIsOn } from "../../hooks.ts";
+import { useIsOn, useSongStep } from "../../hooks.ts";
+import { TakeBar } from "../../TakeBar.tsx";
 import { connection, device } from "../../services.ts";
 import {
   addChord,
   chords,
   chordsPlayer,
+  chordsTake,
   keepDoor,
   LOOP_BARS,
   playedLoop,
@@ -95,6 +97,7 @@ export const ChordsTab = () => {
           Undo
         </Button>
       </div>
+      <TakeBar take={chordsTake} length={loopLength(loop, state.bars)} />
       <div className="card strands-card">
         <LoopBar />
         <Strands loop={shownLoop(state)} played={playedLoop(state)} selected={selected} voice={voice} />
@@ -139,7 +142,8 @@ const NoSynth = () => {
 const LoopBar = () => {
   const { loop, bars } = useValue(chords);
   const isOn = useIsOn(chordsPlayer);
-  const step = useCurrentStep(chordsPlayer);
+  const { phase } = useValue(chordsTake.state);
+  const step = useSongStep(isOn || phase === "recording" || phase === "done");
   const length = loopLength(loop, bars);
   const options: { value: LoopBars; label: string }[] = [
     { value: "auto", label: `Auto, ${barsText(loopLength(loop, "auto"))}` },
@@ -151,9 +155,11 @@ const LoopBar = () => {
   const at = step === null ? null : step % length;
   const place =
     at === null
-      ? isOn
-        ? "Waiting for play"
-        : "Tap Start to play"
+      ? phase === "armed"
+        ? "Armed"
+        : isOn || phase !== "idle"
+          ? "Waiting for play"
+          : "Tap Start to play"
       : `Bar ${Math.floor(at / STEPS) + 1} of ${Math.ceil(length / STEPS)}, beat ${Math.floor((at % STEPS) / 4) + 1}`;
   return (
     <div className="settings loop-bar">

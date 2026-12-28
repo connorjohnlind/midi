@@ -1,4 +1,12 @@
-import { createHarmony, createValue, midiPermission, type MidiPort, openMidi, Transport } from "@connorjohnlind/midi";
+import {
+  createHarmony,
+  createValue,
+  midiPermission,
+  type MidiPort,
+  openMidi,
+  TAKE_LATE_MS,
+  Transport,
+} from "@connorjohnlind/midi";
 import { createDevice } from "./device.ts";
 import { latest, save, saved, type Settings } from "./settings.ts";
 
@@ -32,6 +40,8 @@ bpm.onChange((value) => {
 harmony.key.onChange((key) => save("key", key));
 device.state.onChange(() => (transport.early = device.early()));
 device.onLeave(() => transport.endNotes());
+/** The trim is set by ear, for playing. A take leaves it out, so its notes never reach the box early. */
+export const takeLate = () => TAKE_LATE_MS + device.state.get().trim;
 
 /** Each may take a message, so the clock never sees it. */
 export const controls: ((source: string, data: Uint8Array) => boolean)[] = [];

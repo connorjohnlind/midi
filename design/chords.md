@@ -43,6 +43,7 @@ The loop is a small score. Time runs left to right, pitch runs upward, and each 
 - **Tap a chord** to select it and hear it.
 - **Drag a note up or down** to move that voice by semitones, or tap it and use the buttons below. A voice stops before it meets its neighbors, so voices never cross. The chord's name changes as you go.
 - **Press and hold a note** to pin it. Pinned notes stay through every other tool. Drag the pin sideways to hold the note through more chords.
+- **Record** plays one clean cycle for the box to record, from the top of the loop, then stops.
 - **Drag a chord's right edge** to change its length, in 8ths. Add, copy, delete and reorder chords. A loop has one to eight.
 - Notes a semitone apart are marked, so a rub is always a choice.
 

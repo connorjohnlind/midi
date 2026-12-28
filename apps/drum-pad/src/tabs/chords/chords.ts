@@ -2,18 +2,20 @@ import {
   CHORD_LENGTHS,
   chordAt,
   createChord,
+  createTake,
   createValue,
   fitLoop,
   type LoopBars,
   type LoopChord,
+  loopLength,
   MAX_CHORDS,
   Notes,
   voice,
   VOICES,
 } from "@connorjohnlind/midi";
-import { device, harmony, transport } from "../../services.ts";
+import { device, harmony, takeLate, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
-import { type ChordOutput, createChordPlay } from "./player.ts";
+import { type ChordOutput, createChordPlay, createChordTakePlay } from "./player.ts";
 
 const FIRST_CHANNEL = 4;
 const HEARD_MS = 900;
@@ -58,9 +60,21 @@ export const shownLoop = ({ loop, selected, trying }: ChordsState): LoopChord[] 
 /** The chords that play, with the last one held to the end of the loop. */
 export const playedLoop = (state: ChordsState): LoopChord[] => fitLoop(shownLoop(state), state.bars);
 
+/** Plays the loop once for the box to record. */
+export const chordsTake = createTake(transport, {
+  length: () => loopLength(chords.get().loop, chords.get().bars),
+  late: takeLate,
+  begin: () => {
+    chordsPlayer.stop();
+    return createChordTakePlay({ ...chords.get(), loop: playedLoop(chords.get()) });
+  },
+});
 export const chordsPlayer = transport.add(createChordPlay(() => ({ ...chords.get(), loop: playedLoop(chords.get()) })));
-// The other instruments follow the loop while it plays, and the key's home chord otherwise.
-harmony.setSource((step) => (chordsPlayer.on ? chordAt(playedLoop(chords.get()), step) : null));
+chordsPlayer.onChange(() => chordsPlayer.on && chordsTake.cancel());
+/** Whether the loop is what the box plays now: from here, or from the take it recorded. */
+const isHeard = () => chordsPlayer.on || chordsTake.state.get().phase !== "idle";
+// The other instruments follow the loop while it plays, from here or from the box, and the key's home chord otherwise.
+harmony.setSource((step) => (isHeard() ? chordAt(playedLoop(chords.get()), step) : null));
 
 // Hearing chords by hand, outside the loop.
 const heard = new Notes(device.send, () => 0);
@@ -69,6 +83,7 @@ export const hearing = createValue<number | null>(null);
 let nextHeard: ReturnType<typeof setTimeout> | undefined;
 device.onLeave(silence);
 chordsPlayer.onChange(silence);
+chordsTake.state.onChange(silence);
 
 export function silence() {
   clearTimeout(nextHeard);
@@ -78,7 +93,7 @@ export function silence() {
 
 /** Plays chords of the loop, by their place in it, one after another. While the loop plays they are heard there instead. */
 function hear([index, ...rest]: number[]) {
-  if (chordsPlayer.on) return;
+  if (chordsPlayer.on || chordsTake.isOn()) return;
   silence();
   const { channel, bassChannel } = chords.get();
   shownLoop(chords.get())[index].notes.forEach((note, i) =>
