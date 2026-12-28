@@ -62,7 +62,7 @@ function mix(from, to, amount) {
 }
 
 /** A repeatable random number from 0 up to 1 for a list of whole numbers. */
-function random(...keys) {
+export function random(...keys) {
   let hash = 0x9e3779b9;
   for (const key of keys) {
     hash = Math.imul(hash ^ key, 0x85ebca6b);

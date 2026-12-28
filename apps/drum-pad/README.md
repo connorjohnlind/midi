@@ -101,5 +101,7 @@ connection is confirmed separately.
   access, so other apps can share them.
 - `public/midi-port.js` is the only file that touches Web MIDI, so a native
   wrapper can replace it.
+- `public/preview.html` shows the clips and mocks of the Melodics and Chords tabs,
+  made in [`design`](../../design/README.md).
 - Merging a change in `public/` to `main` publishes it to https://midi.connorlind.com
   (`.github/workflows/deploy.yaml`).

@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Chords tab mock</title><link rel="stylesheet" href="frame.css">
+<style>
+:root{--v1:#5aa9e6;--v2:#4fc3a1;--v3:#e0b354;--v4:#e98a6b;--v0:#8b8b9a}
+.strands{padding:10px 8px 8px}.strands svg{display:block;width:100%}
+.cn{font:600 13px Selawik;fill:var(--text-secondary);text-anchor:middle}.cn.sel{fill:var(--text-primary)}.cb{font-size:11px}
+.nn{font:600 10px Selawik;fill:#0d0d0f;text-anchor:middle;dominant-baseline:central}
+.tools{display:flex;gap:4px;margin-bottom:10px}
+.tools b{flex:1;padding:9px 0;border-radius:7px;color:var(--text-secondary);font-size:12.5px;text-align:center}.tools .on{background:rgba(var(--accent-rgb),.25);color:var(--text-primary)}
+.panel{height:176px;overflow:hidden}
+.door{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:10px;height:52px;padding:0 10px;margin-bottom:6px;border:1px solid var(--border-hover);border-radius:8px}
+.door.on{background:rgba(var(--accent-rgb),.12);border-color:rgba(var(--accent-rgb),.6)}.door>b{font-size:16px}.door div{line-height:1.25}.door div b{font-size:13px}.door small{display:block;color:var(--text-secondary);font-size:12px}
+.keep{padding:7px 12px;border-radius:7px;background:var(--accent);font-weight:600;font-size:13px}
+.lead{font-size:13px;color:var(--text-secondary);margin-bottom:10px}.lead b{color:var(--text-primary)}
+.big{font-size:22px;font-weight:600;line-height:1.2}
+.steps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:12px 0 4px}.steps i{height:40px;border-radius:7px;background:var(--surface-hover);display:grid;place-items:center;font:600 13px Selawik;color:var(--text-secondary)}.steps .on{background:var(--accent);color:#fff}
+.ends{display:flex;justify-content:space-between;color:var(--text-secondary);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{padding:9px 12px;border-radius:7px;background:var(--surface-hover);font-weight:600;font-size:13px;color:var(--text-secondary)}.chips .on{background:var(--accent);color:#fff}
+.dots{display:flex;gap:6px;margin-bottom:10px;align-items:center}.dots i{width:40px;height:32px;border-radius:7px;display:grid;place-items:center;font:600 13px Selawik;color:#0d0d0f;opacity:.35}.dots .on{opacity:1}.dots span{margin-left:auto;color:var(--text-secondary);font-size:13px}
+.steps.ln i{height:46px;line-height:1.2;text-align:center}
+.sw{display:flex;margin-bottom:10px}.knob text{font-size:11px}
+</style><main>
+<div class="tabs"><button>Drums</button><button>Melodics</button><button class="on">Chords</button></div>
+<div class="status"><span id="st"></span><span>Chord <b id="now"></b></span></div>
+<div class="row"><button class="btn main on" style="flex:1.3">Stop</button><div class="seg" style="flex:1"><button class="on">A</button><button>B</button></div><button class="btn">Undo</button></div>
+<div class="card strands"><svg id="s" viewBox="0 0 343 318"></svg></div>
+<div class="card"><div class="tools" id="tb"></div><div class="panel" id="p"></div></div>
+<div class="card"><div class="sw"><div class="seg"><button class="on">Write</button><button>Play</button></div></div><div class="knobs" id="k"></div></div>
+</main><script src="knob.js"></script><script>
+const F='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' '),S='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ');
+const sharp=n=>/^(E|D|B|A|G|G#|C)(m|maj|$|\/|\()/.test(n)&&!/^(Cm|Dm|G($|m7))/.test(n);
+const pretty=n=>n.replace(/([A-G])b/g,'$1♭').replace(/#/g,'♯'),nn=(m,c)=>(sharp(c[0])?S:F)[m%12],col=['var(--v0)','var(--v1)','var(--v2)','var(--v3)','var(--v4)'];
+let G=null; // geometry, for the playhead
+function strands(L,sel,now,pins=[],lineV=0){
+ const W=343,beats=L.reduce((a,c)=>a+c[3],0),g=4,T=44,all=L.flatMap(c=>c[2]),hi=Math.max(...all),lo=Math.min(...all),B=238,px=Math.min(10,(B-T-24)/(hi-lo)),bs=L.map(c=>c[1]),bh=Math.max(...bs),bl=Math.min(...bs);
+ const y=(m,v)=>v?T+16+(hi-m)*px+(B-T-24-(hi-lo)*px)/2:B+24+(bh-m)*(bh>bl?Math.min(5,44/(bh-bl)):0)+(bh>bl?0:20);
+ let x=0;const X=L.map(c=>{const w=c[3]/beats*W,r=[x,w];x+=w;return r});G={X,L};let o='';
+ X.forEach(([a,w],i)=>{const on=i===sel;o+=`<rect x="${a+1}" y="0" width="${w-2}" height="316" rx="8" fill="${on?'rgba(124,107,248,.14)':i===now?'rgba(255,255,255,.045)':'rgba(255,255,255,.018)'}"/>`;
+  if(on)o+=`<rect x="${a+w-5}" y="150" width="3" height="26" rx="1.5" fill="#7c6bf8"/>`;
+  const[n,b]=pretty(L[i][0]).split('/');const cl=(on||i===now)?'cn sel':'cn',m=n.match(/^([A-G][♭♯]?(?:m(?!aj))?)(.*)$/);
+  const long=n.length>5;o+=long?`<text class="${cl}" x="${a+w/2}" y="17">${m[1]}</text><text class="${cl} cb" x="${a+w/2}" y="31">${m[2].replace(/[()]/g,'')}${b?'/'+b:''}</text>`:`<text class="${cl}" x="${a+w/2}" y="17">${n}</text>${b?`<text class="${cl} cb" x="${a+w/2}" y="31">/${b}</text>`:''}`});
+ o+=`<line x1="6" x2="337" y1="${B}" y2="${B}" stroke="rgba(255,255,255,.08)"/>`;
+ for(let v=0;v<5;v++){const at=i=>v?L[i][2][v-1]:L[i][1];const fade=lineV&&v!==lineV?.4:1;o+=`<g opacity="${fade}">`;
+  for(let i=0;i<L.length-1;i++){const x1=X[i][0]+X[i][1]-g,x2=X[i+1][0]+g,y1=y(at(i),v),y2=y(at(i+1),v);
+   o+=y1===y2?`<rect x="${x1-3}" y="${y1-3}" width="${x2-x1+6}" height="6" fill="${col[v]}"/>`:`<path d="M${x1-2} ${y1}C${x1+7} ${y1} ${x2-7} ${y2} ${x2+2} ${y2}" fill="none" stroke="${col[v]}" stroke-width="2.5"/>`}
+  L.forEach((c,i)=>{const yy=y(at(i),v),[a,w]=X[i];o+=`<rect x="${a+g}" y="${yy-6.5}" width="${w-2*g}" height="13" rx="6.5" fill="${col[v]}" stroke="#111113" stroke-width="1"/><text class="nn" x="${a+w/2}" y="${yy+.5}">${nn(at(i),c)}</text>`;
+   if(pins.includes(v)&&i===0)o+=`<circle cx="${a+g+6.5}" cy="${yy}" r="8.5" fill="#f4f4f6"/><path d="M${a+g+3.5} ${yy-4}h6M${a+g+4.7} ${yy-4}v3.6l-1.7 1.6h7l-1.7-1.6v-3.6M${a+g+6.5} ${yy+1.2}v4" stroke="#0d0d0f" stroke-width="1.3" fill="none"/>`});o+='</g>'}
+ // a rub: two upper notes a semitone apart
+ L.forEach((c,i)=>{for(let v=1;v<4;v++)if(c[2][v]-c[2][v-1]===1){const yy=(y(c[2][v],1)+y(c[2][v-1],1))/2,xx=X[i][0]+X[i][1]-15;o+=`<circle cx="${xx}" cy="${yy}" r="5" fill="#0d0d0f" stroke="#f4f4f6" stroke-width="1.5"/>`}});
+ return o}
+const door=(c,n,t,on)=>`<div class="door ${on?'on':''}"><b>${c}</b><div><b>${n}</b><small>${t}</small></div>${on?'<span class="keep">Keep</span>':''}</div>`;
+const steps=(a,on,k='')=>`<div class="steps ${k}">${a.map((x,i)=>`<i class="${on.includes(i)?'on':''}">${x}</i>`).join('')}</div>`;
+const chips=(a,on)=>`<div class="chips">${a.map(x=>`<span class="${x===on?'on':''}">${x}</span>`).join('')}</div>`;
+const P={
+ shade0:['Shade','<div class="lead">Chord 2, darker or brighter. Only this chord changes.</div><div class="big">F</div>'+steps(['','','','','','',''],[4])+'<div class="ends"><span>Dark</span><span>Bright</span></div>'],
+ shade1:['Shade','<div class="lead">Chord 2, darker or brighter. Only this chord changes.</div><div class="big">Fm</div>'+steps(['','','','','','',''],[2])+'<div class="ends"><span>Dark</span><span>Bright</span></div>'],
+ doors1:['Doors',door('E♭m','Chromatic mediant','One note holds, two move')+door('B','Slide','The middle note holds, two move')+door('E','Far mediant','All three notes move a semitone',1)],
+ color1:['Color','<div class="lead">Chord 2, from bare to clouded. The top C is pinned.</div>'+chips(['F5','Fsus2','Fm','Fm(add9)','Fm7','Fm(maj7)','Fm9','Fm11'],'Fm(maj7)')],
+ doors2:['Doors',door('Em','Close relative','Two notes hold under your B')+door('E','Chromatic mediant','One note holds, B stays on top')+door('G♯m','Far mediant','B holds, two move a semitone',1)],
+ shift:['Shift','<div class="lead">Slide the whole shape. <b>Bass stays on D.</b></div><div class="big">A♭maj7/D</div>'+steps(['−2','−1','0','+1','+2','+3','+4'],[5])+'<div class="ends"><span>Semitones from the first chord</span><span>Bass moves too: off</span></div>'],
+ line:['Line','<div class="dots"><i style="background:var(--v1)">1</i><i style="background:var(--v2)">2</i><i style="background:var(--v3)">3</i><i class="on" style="background:var(--v4)">4</i><span>Down, by semitone</span></div>'+steps(['C','B','B♭','A','A','A♭'],[2],'ln')+'<div class="lead" style="margin:8px 0 6px">Chords that fit B♭</div>'+chips(['Gm','E♭m7','B♭','G♭'],'E♭m7')]};
+// Which tool, selected chord, pinned voices and knob each picture shows
+const VIEW={'1-plain-to-strange':[['shade0',1,[],5],['shade1',1,[],5],['doors1',3,[],9],['color1',1,[4],6],['color1',0,[4],6]],'2-one-held-note':[['doors2',2,[4],9]],'3-one-shape-sliding':[['shift',1,[0],7]],'4-the-creeping-line':[['line',2,[],12,4]]};
+function show(id,D,pass,idx,bar){let v=VIEW[id][Math.min(pass,VIEW[id].length-1)],L=D.passes[pass],hold=L.length===1;
+ if(hold){L=D.passes[pass-1];v=VIEW[id][Math.min(pass-1,VIEW[id].length-1)]}
+ const[pn,sel,pins,mv,lv]=v;s.innerHTML=strands(L,sel,hold?0:idx,pins,lv);now.textContent=pretty(L[hold?0:idx][0]);st.innerHTML=`<b>${D.bpm} BPM</b>, loop ${bar}`;
+ tb.innerHTML=['Doors','Shade','Color','Bass','Line','Bridge','Shift'].map(t=>`<b class="${t===P[pn][0]?'on':''}">${t}</b>`).join('');p.innerHTML=P[pn][1];
+ const c=L[sel],o=m=>nn(m,c)+(Math.floor(m/12)-1);
+ const K=[['Voice 1',o(c[2][0]),.35],['Voice 2',o(c[2][1]),.45],['Voice 3',o(c[2][2]),.55],['Voice 4',o(c[2][3]),.7],['Bass',o(c[1]),.4],['Shade',pn==='shade0'?'5':'3',pn==='shade0'?.62:.3],['Color',pn==='color1'?'6':'3',pn==='color1'?.75:.3],['Shift',pn==='shift'?'+3':'0',pn==='shift'?.75:.5],['Chord',(sel+1)+'/'+L.length,(sel+1)/L.length],['Door',/doors/.test(pn)?'3':'1',/doors/.test(pn)?.6:.15],['Reach',/doors/.test(pn)?'far':'near',/doors/.test(pn)?1:.35],['Register','0',.5],['Line',lv?'down':'off',lv?.3:0],['Spread','40',.4],['Linger',lv?'35':'0',lv?.35:0],['Length',String(c[3]),c[3]/8]];
+ k.innerHTML=K.map(([l,t,x],i)=>(i%4?'':`<div class="group">${['Voices','This chord','Finding','Shape'][i/4]}</div>`)+knobHTML({label:l,value:x,moving:i===mv}).replace(/>\d+<\/text>/,`>${t}</text>`)).join('');
+ const r=s.getBoundingClientRect(),q=r.width/343;return{X:G.X.map(([a,w])=>[r.left+a*q,w*q]),top:r.top,h:r.height}}
+</script></html>
