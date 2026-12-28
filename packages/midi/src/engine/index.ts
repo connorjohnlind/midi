@@ -8,3 +8,4 @@ export * from "./rhythm.ts";
 export * from "./transport.ts";
 export * from "./value.ts";
 export * from "./chords.ts";
+export * from "./intervals.ts";

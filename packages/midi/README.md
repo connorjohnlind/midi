@@ -7,7 +7,7 @@ engine and components report notes, and your app decides what plays them.
 | --- | --- |
 | `@connorjohnlind/midi/engine` | Clock, transport, rhythms, melodic lines, keys and chords. Plain TypeScript with no page or React code |
 | `@connorjohnlind/midi/midi` | Web MIDI input and output, and the usual delay of a connection |
-| `@connorjohnlind/midi/ui` | React components: `Knob`, `StepRow`, `Button`, `Toggle`, `Select`, `Popover`, `ControlBar` |
+| `@connorjohnlind/midi/ui` | React components: `Piano`, `Drums`, `Chords`, `Circle`, `Knob`, `StepRow`, `Button`, `Toggle`, `Select`, `Pill`, `Popover`, `ControlBar`, `Panel` |
 | `@connorjohnlind/midi/theme.css` | The font, colors and page basics |
 
 ```tsx
@@ -22,6 +22,31 @@ import { Knob } from "@connorjohnlind/midi/ui";
 16th, a little before it is due. It follows a box's clock when one is sending, and
 its own tempo otherwise. Notes you start end when they are due, and all of them end on
 a stop, a lost clock or a device change.
+
+## Piano and drums
+
+`Piano` and `Drums` are silent until you give them `createPlayer`, a function that
+returns what plays them: your own sampler, or a MIDI output. `PianoPlayer` and
+`DrumPlayer` are the types to implement. Keep the function the same between renders,
+because a new one makes a new player.
+
+```tsx
+<Drums pages={pages} createPlayer={createMySampler} />
+```
+
+## Publishing
+
+Raise `version` in `package.json` with `npm version <patch|minor|major> -w packages/midi`.
+Merging it to `main` publishes that version through `.github/workflows/publish.yaml`,
+which npm trusts in place of a token.
+
+The first version sets that trust up, once, from the repo's root with npm 11.15 or later:
+
+```sh
+npm login
+npm publish -w packages/midi
+npm trust github @connorjohnlind/midi --repo connorjohnlind/midi --file publish.yaml --allow-publish
+```
 
 ## Rules
 
