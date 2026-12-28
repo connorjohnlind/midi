@@ -1,6 +1,7 @@
 // Synthesized players for Drums and Piano, for pages with no sampler of their own.
 // Nothing else in the package imports this file, so an app that doesn't ask for it stays silent.
 import type { DrumHit, DrumPlayer, Velocity } from "./Drums/index.ts";
+import { noteToMidi } from "./notes/intervals.ts";
 import type { PianoPlayer } from "./Piano/index.ts";
 
 type Tone = [from: number, to: number, fall: number, decay: number, level: number];
@@ -89,6 +90,7 @@ const hitDrum = (ctx: AudioContext, out: AudioNode, hit: DrumHit, at: number) =>
       const source = ctx.createBufferSource();
       const filter = ctx.createBiquadFilter();
       source.buffer = noise;
+      source.loop = true;
       filter.type = type;
       filter.frequency.value = frequency * ratio;
       source.connect(filter).connect(decay(peak, start, clap < (drum.claps ?? 1) - 1 ? 0.02 : length));
@@ -180,6 +182,7 @@ export const createDrumPlayer = (): DrumPlayer => {
       const rows = new Set(rowKeys);
       if (!run || !alignToNextCycle) {
         muted = rows;
+        pendingMutes = null;
         return { performanceTime: performance.now() };
       }
       // Hits up to 0.15 s ahead are already scheduled, so the change lands on a cycle after them.
@@ -191,14 +194,7 @@ export const createDrumPlayer = (): DrumPlayer => {
   };
 };
 
-const PITCHES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-const toFrequency = (note: string) => {
-  const match = /^([A-G])([#b]?)(-?\d+)$/.exec(note);
-  if (!match) throw new Error(`Not a note: ${note}`);
-  const [, letter, accidental, octave] = match;
-  const midi = PITCHES[letter] + (accidental === "#" ? 1 : accidental === "b" ? -1 : 0) + (Number(octave) + 1) * 12;
-  return 440 * 2 ** ((midi - 69) / 12);
-};
+const toFrequency = (note: string) => 440 * 2 ** ((noteToMidi(note) - 69) / 12);
 
 /** A PianoPlayer: a two-operator electric piano with the Piano's six knobs. */
 export const createPianoPlayer = (): PianoPlayer => {
