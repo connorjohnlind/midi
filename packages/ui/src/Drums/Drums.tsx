@@ -19,6 +19,7 @@ export const Drums = ({
   expanded = false,
   playback: canPlayBack = true,
   createPlayer,
+  onPlay,
 }: DrumsProps) => {
   const playback = canPlayBack && !!createPlayer;
   const rootRef = useRef<HTMLDivElement>(null!);
@@ -67,6 +68,7 @@ export const Drums = ({
     useDrumPlayback({
       activeRows,
       createPlayer,
+      onPlay,
       clearMuteVisualApplyTimer,
       clearPlaybackPulses,
       drumPlayerRef,

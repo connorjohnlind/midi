@@ -61,6 +61,8 @@ export type PianoAudioControls = {
 /** Plays the notes of a pill: a sampler, or a MIDI output. Levels run from 0 to 1. */
 export type PianoPlayer = {
   load: () => Promise<void>;
+  /** Called during the press itself, because browsers may refuse to start sound after a wait for `load`. */
+  resume?: () => void;
   play: (notes: string[], velocity?: number) => void;
   stop: () => void;
   dispose: () => void;
@@ -89,6 +91,11 @@ export type PianoProps = {
   accentColor?: string;
   /** Makes what plays the notes. Leave it out for a silent keyboard. */
   createPlayer?: () => PianoPlayer;
+  /**
+   * Called during each press that is about to make sound, before anything loads. `stop` ends the
+   * sound or the wait for it, and is safe to call at any later time.
+   */
+  onPlay?: (stop: () => void) => void;
   borderless?: boolean;
   audioControls?: PianoAudioControls;
   activeChordSelection?: PianoSelection | null;

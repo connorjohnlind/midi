@@ -46,6 +46,11 @@ export type DrumsProps = {
   playback?: boolean;
   /** Makes what plays the hits. Leave it out for a pattern to look at only. */
   createPlayer?: () => DrumPlayer;
+  /**
+   * Called during each press that is about to make sound, before anything loads. `stop` ends the
+   * sound or the wait for it, and is safe to call at any later time.
+   */
+  onPlay?: (stop: () => void) => void;
 };
 
 export type DrumRow = {
@@ -156,6 +161,7 @@ export type DrumsViewProps = {
 export type UseDrumPlaybackParams = {
   activeRows: DrumRow[];
   /** Makes what plays the hits. Leave it out for a pattern to look at only. */
+  onPlay?: (stop: () => void) => void;
   createPlayer?: () => DrumPlayer;
   clearMuteVisualApplyTimer: () => void;
   clearPlaybackPulses: () => void;
