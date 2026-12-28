@@ -1,5 +1,4 @@
 export * from "./clock.ts";
-export * from "./enharmonic.ts";
 export * from "./harmony.ts";
 export * from "./lanes.ts";
 export * from "./melodics.ts";
@@ -8,4 +7,3 @@ export * from "./rhythm.ts";
 export * from "./transport.ts";
 export * from "./value.ts";
 export * from "./chords.ts";
-export * from "./intervals.ts";

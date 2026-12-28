@@ -5,7 +5,7 @@ import {
   getChordRootPitchClass,
   noteToMidi,
   parseNotePitchClass,
-} from "../src/engine/intervals.ts";
+} from "../src/notes/intervals.ts";
 
 test("names of notes become MIDI numbers", () => {
   assert.deepEqual(["C4", "C#4", "Db4", "B3", "Cb4", "A0", "C-1"].map(noteToMidi), [60, 61, 61, 59, 59, 21, 0]);

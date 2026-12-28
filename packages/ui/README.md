@@ -8,6 +8,7 @@ holds samples: the components report notes, and your app decides what plays them
 | Instruments | `Piano`, `Drums`, `Chords` (a chord chart), `Circle` (the circle of fifths), `StepRow` |
 | Controls | `Knob`, `Button`, `Toggle`, `Select`, `Pill` |
 | Layout | `ControlBar`, `Panel`, `Popover` |
+| Music | `noteToMidi`, `chordSide` and other helpers for note names, keys and chord degrees |
 | Look | `TOKENS`, and `theme.css` for the font, colors and page basics |
 
 ```tsx
@@ -28,10 +29,8 @@ because a new one makes a new player.
 
 ## Rules
 
-- Notes, keys and clocks come from [`@connorjohnlind/midi`](../midi/README.md), which
-  never imports from here. Build it first: `npm run build` at the repo's root does.
+- It stands alone: it never imports from outside this folder, except React and icons.
 - Colors, spacing and type sizes live in `src/TOKENS.ts`, and match `theme/theme.css`.
-- Publishing works as in [`midi`](../midi/README.md#publishing).
 
 ## License
 
