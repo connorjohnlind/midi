@@ -26,6 +26,11 @@
       "types": "./dist/browser.d.ts",
       "default": "./dist/browser.js"
     },
+    "./sounds": {
+      "source": "./src/sounds.ts",
+      "types": "./dist/sounds.d.ts",
+      "default": "./dist/sounds.js"
+    },
     "./theme.css": "./theme/theme.css"
   },
   "publishConfig": {

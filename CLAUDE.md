@@ -6,7 +6,9 @@ https://midi.connorlind.com, and the shared packages it is built on:
 UI components belong here. Recordings, sample packs, kit data and personal
 details never go in, in files, commit messages, issues or pull requests.
 
-- **MIDI only.** The app and the packages make no sound and hold no samples.
+- **MIDI only.** The app and the packages make no sound and hold no samples. The one
+  exception is `packages/ui/src/sounds.ts`, optional synthesized players that the app
+  never imports.
 - **Merging to `main` publishes the site.** Nothing new goes live, and no demo or
   preview pages are added, without a yes to that specific change.
 - **Shared code goes in `packages/`,** never copied between apps. `ui` stands
