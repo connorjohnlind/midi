@@ -1,6 +1,6 @@
 # Chords tab
 
-The **Chords** tab is a place to **write** chord loops that are complex, beautiful or haunting, one move at a time. The app has three tabs: Drums, [Melodics](melodics.md) and Chords. [Four clips](https://midi.connorlind.com/preview.html) let you hear and see its tools. The tab itself isn't built yet.
+The **Chords** tab is a place to **write** chord loops that are complex, beautiful or haunting, one move at a time. The app has three tabs: Drums, [Melodics](melodics.md) and Chords. [Four clips](README.md) demonstrate its tools. The tab itself isn't built yet.
 
 This is a set of writing tools, not a generator. You make every choice. The tab's job is to put unusual moves within reach, let you hear each one in place, and handle the voicing.
 

@@ -306,7 +306,3 @@ main:has(#sequencer:not([hidden])) #controls {
     transform: none !important;
   }
 }
-#preview {
-  color: var(--text-secondary);
-  text-align: center;
-}
