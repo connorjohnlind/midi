@@ -4,11 +4,13 @@ import { createChord, type LoopChord, moveVoice, Transport } from "@connorjohnli
 import {
   addChord,
   chords,
+  hearing,
   keepDoor,
   openLoop,
   remember,
   removeChord,
   playedLoop,
+  selectChord,
   setBars,
   setChord,
   setNotes,
@@ -154,4 +156,20 @@ test("the loop fits whole bars, and its length can be set and undone", () => {
   undo();
   undo();
   assert.equal(chords.get().bars, "auto");
+});
+
+test("a tapped chord is heard alone, and a door after the chord before it", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  openLoop([Cm, E, Cm]);
+  const heard: (number | null)[] = [];
+  const stop = hearing.onChange((index) => index !== null && heard.push(index));
+  selectChord(1);
+  t.mock.timers.tick(5000);
+  assert.deepEqual(heard, [1]);
+  tryDoor(moveVoice(E.notes, 4, 1));
+  t.mock.timers.tick(900);
+  t.mock.timers.tick(5000);
+  assert.deepEqual(heard, [1, 0, 1]);
+  assert.equal(hearing.get(), null);
+  stop();
 });

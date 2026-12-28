@@ -148,9 +148,10 @@ page makes no sound itself, and says so when no synth is connected. Set the synt
 track to play chords, and its channel to the tab's, 4 to start with.
 
 - **Strands:** each colored line is one voice, with the bass below. Tap a chord to
-  hear it between its neighbors. Drag a note to move it, or press and hold to pin it.
+  hear it. Drag a note to move it, or press and hold to pin it.
 - **Doors:** the moves out of the chord before, from near, sharing two notes, to
-  farthest, sharing none. Tap one to hear it in place, then Keep, or tap it again to
+  farthest, sharing none. Tap one to hear the chord before, then
+  the new one, then Keep, or tap it again to
   go back. Pinned notes stay.
 - **Chord:** picks any root and type, and sets the length.
 - **Loop length:** in bars of 16 steps, so the loop lines up with the box's pattern. The

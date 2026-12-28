@@ -8,9 +8,10 @@ import {
   STEPS,
   VOICES,
 } from "@connorjohnlind/midi";
+import { useValue } from "@connorjohnlind/ui";
 import { type PointerEvent, useEffect, useRef } from "react";
 import { useCurrentStep } from "../../hooks.ts";
-import { chordsPlayer, remember, selectChord, selectVoice, setNotes, togglePin } from "./chords.ts";
+import { chordsPlayer, hearing, remember, selectChord, selectVoice, setNotes, togglePin } from "./chords.ts";
 
 /** Sizes in the drawing's own units, which are pixels on a 393 px wide phone. */
 const WIDTH = 335;
@@ -73,6 +74,7 @@ export const Strands = ({ loop, played, selected, voice }: StrandsProps) => {
   const frozen = useRef<ReturnType<typeof createScale> | null>(null);
   const scale = frozen.current ?? createScale(loop);
   const step = useCurrentStep(chordsPlayer);
+  const heard = useValue(hearing);
   const drawing = useRef<SVGSVGElement>(null);
 
   // Chrome scrolls the page from a shape inside an SVG even with touch-action: none, so a touch on a note is taken here.
@@ -140,7 +142,7 @@ export const Strands = ({ loop, played, selected, voice }: StrandsProps) => {
           chord={chord}
           span={spans[i]}
           isSelected={i === selected}
-          isPlaying={playing?.index === i}
+          isPlaying={i === (playing?.index ?? heard)}
         />
       ))}
       {barLines(played).map(({ index, done, bar }) => {

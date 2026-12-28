@@ -242,6 +242,7 @@ const Doors = () => {
         uniformWidth
         fullWidth
       />
+      {found.length > 0 && !isPlaying && <p>Tap one to hear {nameOf(before.notes)}, then the new chord.</p>}
       {found.map((door) => (
         <DoorCard key={door.name + nameOf(door.notes)} door={door} before={before.notes} trying={trying} />
       ))}

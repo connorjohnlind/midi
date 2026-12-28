@@ -64,6 +64,8 @@ harmony.setSource((step) => (chordsPlayer.on ? chordAt(playedLoop(chords.get()),
 
 // Hearing chords by hand, outside the loop.
 const heard = new Notes(device.send, () => 0);
+/** The chord heard by hand now, by its place in the loop. */
+export const hearing = createValue<number | null>(null);
 let nextHeard: ReturnType<typeof setTimeout> | undefined;
 device.onLeave(silence);
 chordsPlayer.onChange(silence);
@@ -71,26 +73,25 @@ chordsPlayer.onChange(silence);
 export function silence() {
   clearTimeout(nextHeard);
   heard.endAll();
+  hearing.set(null);
 }
 
-/** Plays chords one after another. While the loop plays they are heard there instead. */
-function hear([first, ...rest]: number[][]) {
+/** Plays chords of the loop, by their place in it, one after another. While the loop plays they are heard there instead. */
+function hear([index, ...rest]: number[]) {
   if (chordsPlayer.on) return;
   silence();
   const { channel, bassChannel } = chords.get();
-  first.forEach((note, i) =>
+  shownLoop(chords.get())[index].notes.forEach((note, i) =>
     heard.start({ channel: i ? channel : bassChannel, note, velocity: 100, time: performance.now() }),
   );
+  hearing.set(index);
   nextHeard = setTimeout(() => (rest.length ? hear(rest) : silence()), HEARD_MS);
 }
 
-/** Plays the selected chord between its neighbors. */
-function hearInPlace() {
-  const { selected } = chords.get();
-  const loop = shownLoop(chords.get()).map(({ notes }) => notes);
-  const { length } = loop;
-  if (length === 1) return hear(loop);
-  hear([loop[(selected - 1 + length) % length], loop[selected], loop[(selected + 1) % length]]);
+/** Plays the chord before the selected one, then the selected one. */
+function hearMove() {
+  const { selected, loop } = chords.get();
+  hear(loop.length > 1 ? [(selected - 1 + loop.length) % loop.length, selected] : [selected]);
 }
 
 export const setOutput = (part: Partial<ChordOutput>) => {
@@ -101,7 +102,7 @@ export const selectVoice = (index: number) => change({ voice: index });
 
 export function selectChord(index: number) {
   change({ selected: index, trying: null });
-  hearInPlace();
+  hear([index]);
 }
 
 /** Remembers the loop, so `undo` can bring it back. Call before a change. */
@@ -118,6 +119,7 @@ export function undo() {
   const before = undoable.get().at(-1);
   if (!before) return;
   undoable.set(undoable.get().slice(0, -1));
+  silence();
   change({ ...before, selected: Math.min(chords.get().selected, before.loop.length - 1), trying: null });
 }
 
@@ -131,7 +133,7 @@ export function setNotes(notes: number[]) {
   const { loop, selected } = chords.get();
   if (notes.every((note, i) => note === loop[selected].notes[i])) return;
   edit({ notes });
-  hear([notes]);
+  hear([selected]);
 }
 
 export function togglePin(index: number) {
@@ -147,7 +149,7 @@ export function setChord(root: number, typeId: string): boolean {
   if (!notes) return false;
   remember();
   edit({ notes });
-  hearInPlace();
+  hear([selected]);
   return true;
 }
 
@@ -171,14 +173,15 @@ export function addChord() {
 export function removeChord() {
   const { loop, selected } = chords.get();
   if (loop.length === 1) return;
+  silence();
   remember();
   change({ loop: loop.toSpliced(selected, 1), selected: Math.max(0, selected - 1), trying: null });
 }
 
-/** Hears a door in place without changing the loop, or goes back when it is null. */
+/** Hears the move through a door without changing the loop, or goes back when it is null. */
 export function tryDoor(notes: number[] | null) {
   change({ trying: notes });
-  if (notes) hearInPlace();
+  if (notes) hearMove();
   else silence();
 }
 

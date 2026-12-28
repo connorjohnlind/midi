@@ -31,7 +31,7 @@ This is a set of writing tools, not a generator. You make every choice. The tab'
 
 Two findings shape how the tools behave:
 
-- **Contrast matters more than the amount of strangeness.** The uncanny moves work best when [plain harmony surrounds them](https://mtosmt.org/issues/mto.17.23.4/mto.17.23.4.forrest.html), and listeners most enjoy a [surprising chord after a predictable stretch](https://www.marcus-pearce.com/assets/papers/CheungEtAl2019.pdf). So the tools change one chord at a time, and always play it between its neighbors.
+- **Contrast matters more than the amount of strangeness.** The uncanny moves work best when [plain harmony surrounds them](https://mtosmt.org/issues/mto.17.23.4/mto.17.23.4.forrest.html), and listeners most enjoy a [surprising chord after a predictable stretch](https://www.marcus-pearce.com/assets/papers/CheungEtAl2019.pdf). So the tools change one chord at a time, and Doors play the chord before, then the new one.
 - **Suggestions make people bolder, if they fit.** In a study of [a tool that suggested chords in context](https://www.eecs.harvard.edu/~kgajos/papers/2016/huang16chordripple.shtml), music students adopted more adventurous chords.
 
 ## The screen
@@ -40,7 +40,7 @@ Two findings shape how the tools behave:
 
 The loop is a small score. Time runs left to right, pitch runs upward, and each voice is a colored strand joining its notes from chord to chord. The bass is a separate strand below. You see at a glance which notes hold, which creep and which leap.
 
-- **Tap a chord** to select it and hear it between its neighbors.
+- **Tap a chord** to select it and hear it.
 - **Drag a note up or down** to move that voice by semitones, or tap it and use the buttons below. A voice stops before it meets its neighbors, so voices never cross. The chord's name changes as you go.
 - **Press and hold a note** to pin it. Pinned notes stay through every other tool. Drag the pin sideways to hold the note through more chords.
 - **Drag a chord's right edge** to change its length, in 8ths. Add, copy, delete and reorder chords. A loop has one to eight.
@@ -50,7 +50,7 @@ The loop is a small score. Time runs left to right, pitch runs upward, and each 
 
 A bar under the strands shows one tool at a time for the selected chord.
 
-- **Doors:** the moves out of the previous chord, grouped by device and ordered from most shared notes to none. Each card has a plain name, the chord, and what moves: "Far mediant. E. All three notes move a semitone." Tap a card to hear previous, new, next, and to see it in the strands. Tap Keep to use it, or tap the card again to go back. Color carries over, so the move from Cm9 to its chromatic mediant gives E♭m9.
+- **Doors:** the moves out of the previous chord, grouped by device and ordered from most shared notes to none. Each card has a plain name, the chord, and what moves: "Far mediant. E. All three notes move a semitone." Tap a card to hear the previous chord, then the new one, and to see it in the strands. Tap Keep to use it, or tap the card again to go back. Color carries over, so the move from Cm9 to its chromatic mediant gives E♭m9.
 - **Shade:** seven steps from dark to bright around the current root or the key. Only this chord changes.
 - **Color:** the chord types on the current root, from bare fifth to clouded.
 - **Bass:** follow the root, hold through the loop, step by semitones, or any note you pick. Each choice shows the resulting name, such as A♭maj7/G.
