@@ -12,13 +12,17 @@ export type SoundingNote = { readonly channel: number; readonly note: number; re
  */
 export class Notes {
   background = false;
+  /** No note lasts past this tick. */
+  lastTick = Infinity;
+  /** Milliseconds added to every note, start and end. */
+  late = 0;
   #send: SendMidi;
   #timeOf: (tick: number) => number;
   #sounding = new Set<SoundingNote>();
 
   /** `timeOf` gives when to send for a tick position. */
   constructor(send: SendMidi, timeOf: (tick: number) => number) {
-    this.#send = send;
+    this.#send = (data, time) => send(data, time + this.late);
     this.#timeOf = timeOf;
   }
 
@@ -28,8 +32,9 @@ export class Notes {
     this.#send([0x80 | (channel - 1), note, 0], time + ms);
   }
 
-  /** Starts a note that ends at `endTick`, or when you end it. Change `endTick` on the returned note to move its end. */
-  start({ channel, note, velocity, time }: NoteStart, endTick = Infinity): SoundingNote {
+  /** Starts a note that ends at the tick `until`, or when you end it. Change `endTick` on the returned note to move its end. */
+  start({ channel, note, velocity, time }: NoteStart, until = Infinity): SoundingNote {
+    const endTick = Math.min(until, this.lastTick);
     for (const other of this.#sounding) {
       if (other.channel === channel && other.note === note) this.#finish(other, time - 1);
     }

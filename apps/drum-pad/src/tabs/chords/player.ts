@@ -1,4 +1,4 @@
-import { chordIndexAt, type LoopChord, type Play, type SoundingNote } from "@connorjohnlind/midi";
+import { chordIndexAt, type LoopChord, type Play, type SoundingNote, TAKE_GAP_TICKS } from "@connorjohnlind/midi";
 
 const VELOCITY = 100;
 
@@ -36,3 +36,20 @@ export function createChordPlay(read: () => ChordOutput & { loop: LoopChord[] })
     });
   };
 }
+
+/**
+ * Plays a loop for a box to record. Every chord strikes all its notes together and
+ * ends them together before the next, because a trig has one length for all its notes.
+ */
+export const createChordTakePlay =
+  ({ loop, channel, bassChannel }: ChordOutput & { loop: LoopChord[] }): Play =>
+  (step, at, notes) => {
+    const { index, start, end } = chordIndexAt(loop, step);
+    if (step !== start) return;
+    loop[index].notes.forEach((note, voice) =>
+      notes.start(
+        { channel: voice ? channel : bassChannel, note, velocity: VELOCITY, time: at.time },
+        at.tickOf(end) - TAKE_GAP_TICKS,
+      ),
+    );
+  };

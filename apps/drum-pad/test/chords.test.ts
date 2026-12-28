@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createChord, type LoopChord, moveVoice, Transport } from "@connorjohnlind/midi";
+import { createChord, createTake, type LoopChord, moveVoice, Transport } from "@connorjohnlind/midi";
 import {
   addChord,
   chords,
@@ -20,7 +20,7 @@ import {
   tryDoor,
   undo,
 } from "../src/tabs/chords/chords.ts";
-import { createChordPlay } from "../src/tabs/chords/player.ts";
+import { createChordPlay, createChordTakePlay } from "../src/tabs/chords/player.ts";
 
 const TICK = 60000 / 120 / 24;
 const Cm = createChord(0, "m", 4);
@@ -172,4 +172,26 @@ test("a tapped chord is heard alone, and a door after the chord before it", (t) 
   assert.deepEqual(heard, [1, 0, 1]);
   assert.equal(hearing.get(), null);
   stop();
+});
+
+test("a take strikes every note of every chord, and ends them before the next", () => {
+  const { transport, run, sent, hanging } = setup();
+  const loop = [Cm, E];
+  const take = createTake(transport, {
+    length: () => 8,
+    begin: () => createChordTakePlay({ loop, channel: 7, bassChannel: 7, strikeAgain: false }),
+  });
+  transport.receive("a", [0xfc], 1000);
+  transport.receive("a", [0xfa], 1000);
+  take.arm();
+  run(12);
+  const taken = sent.filter(({ channel }) => channel === 7);
+  const notesAt = (from: number, on: boolean) =>
+    taken.filter((each) => each.on === on && each.step >= from && each.step < from + 4).map(({ note }) => note);
+  assert.deepEqual(notesAt(0, true), Cm.notes);
+  assert.deepEqual(notesAt(0, false), Cm.notes);
+  assert.deepEqual(notesAt(4, true), E.notes);
+  assert.deepEqual(notesAt(4, false), E.notes);
+  assert.equal(taken.length, 20);
+  assert.equal(hanging(), 5, "the other player's chord still rings");
 });

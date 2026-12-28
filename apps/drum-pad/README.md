@@ -110,6 +110,35 @@ new notes. Every knob is explained in [`design/melodics.md`](../../design/melodi
 - **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
   portamento on LEGATO ONLY.
 
+## Record into the box
+
+Record, on the Melodics and Chords tabs, plays one clean cycle for the box to record
+while it keeps looping. Leave the box in live recording, and the page does the timing.
+
+On a Digitone II, once:
+
+1. Set the pattern to the length the page names, such as 64 steps for 4 bars.
+2. Turn off Live Rec Overdub in Settings > Personalize, so new notes replace old ones.
+3. Hold **RECORD** and press **PLAY** to start live recording.
+
+Then, whenever a part is ready:
+
+1. Tap **Record**. At the top of the loop the page plays one cycle, then goes silent.
+   If the part was playing from Start, Record takes over from it there.
+2. The box plays the part back. Change it, and tap **Record again** for a new take.
+
+- **Old notes stay on steps the new part doesn't use,** and no MIDI message clears them.
+  Hold **NO** and the track's TRIG key for one loop to erase them, then record.
+- **The box records everything it hears,** so tapped chords, Doors and Start are recorded
+  too while live recording is on.
+- **Timing:** a take leaves out the timing trim and is sent about 10 ms late, so no note
+  lands on the step before it. It records right with quantizing on or off.
+- **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
+  box keeps one length for all the notes of a step. After a take, Melodics keeps following
+  the chords.
+- **Melodics:** Record length sets the bars. Mute a line to leave it out.
+- **If the box restarts or the page is hidden** during a take, it waits and starts over.
+
 ## Play it from a knob controller
 
 A controller with 16 knobs, such as the OXI E16, can turn the page's knobs. It is

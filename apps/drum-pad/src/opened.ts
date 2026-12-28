@@ -2,7 +2,7 @@ import { createValue } from "@connorjohnlind/midi";
 import { readLink } from "./link.ts";
 import { bpm, savedTempo, swing } from "./services.ts";
 import { hold, save, type Settings } from "./settings.ts";
-import { chordsPlayer, keepLoop, openLoop, savedLoop } from "./tabs/chords/chords.ts";
+import { chordsPlayer, chordsTake, keepLoop, openLoop, savedLoop } from "./tabs/chords/chords.ts";
 import { changeDrums, drumsPlayer, openPattern, savedDrums } from "./tabs/drums/drums.ts";
 
 /** What each kind of link stands in for. */
@@ -22,6 +22,7 @@ export function openLink(hash: string) {
   if ("problem" in link) return opened.set(link);
   hold(REPLACES[link.kind]);
   for (const player of [drumsPlayer, chordsPlayer]) if (player.on) player.stop();
+  chordsTake.cancel();
   if (link.bpm) bpm.set(link.bpm);
   swing.set(link.swing);
   if (link.kind === "drums") openPattern(link.pattern);

@@ -10,8 +10,17 @@ import {
 } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { type PointerEvent, useEffect, useRef } from "react";
-import { useCurrentStep } from "../../hooks.ts";
-import { chordsPlayer, hearing, remember, selectChord, selectVoice, setNotes, togglePin } from "./chords.ts";
+import { useIsOn, useSongStep } from "../../hooks.ts";
+import {
+  chordsPlayer,
+  chordsTake,
+  hearing,
+  remember,
+  selectChord,
+  selectVoice,
+  setNotes,
+  togglePin,
+} from "./chords.ts";
 
 /** Sizes in the drawing's own units, which are pixels on a 393 px wide phone. */
 const WIDTH = 335;
@@ -73,7 +82,9 @@ export const Strands = ({ loop, played, selected, voice }: StrandsProps) => {
   // The scale stays put during a drag, so the note stays under the finger.
   const frozen = useRef<ReturnType<typeof createScale> | null>(null);
   const scale = frozen.current ?? createScale(loop);
-  const step = useCurrentStep(chordsPlayer);
+  const { phase } = useValue(chordsTake.state);
+  const isOn = useIsOn(chordsPlayer);
+  const step = useSongStep(isOn || phase === "recording" || phase === "done");
   const heard = useValue(hearing);
   const drawing = useRef<SVGSVGElement>(null);
 

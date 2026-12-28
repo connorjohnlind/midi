@@ -13,7 +13,8 @@ test("the usual delay puts both measured readings on the grid", () => {
   }
 });
 
-test("a box plugged straight in isn't corrected", () => {
+test("a box or an H4MIDI on a cable isn't corrected", () => {
   assert.equal(usualDelay("Elektron Digitakt II"), 0);
+  assert.equal(usualDelay("H4MIDI-WC Port 1"), 0);
   assert.ok(usualDelay("Unnamed device") > 0);
 });
