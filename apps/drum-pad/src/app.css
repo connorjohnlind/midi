@@ -46,7 +46,7 @@ a {
   align-items: center;
   gap: 12px;
   min-height: 32px;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 .tempo {
@@ -67,6 +67,11 @@ a {
 }
 .tempo input::-webkit-inner-spin-button {
   display: none;
+}
+.status-hint {
+  margin-top: -8px;
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 .link-note {
   display: grid;

@@ -3,6 +3,8 @@ import {
   chordAt,
   createChord,
   createValue,
+  fitLoop,
+  type LoopBars,
   type LoopChord,
   MAX_CHORDS,
   Notes,
@@ -16,19 +18,23 @@ import { type ChordOutput, createChordPlay } from "./player.ts";
 const FIRST_CHANNEL = 4;
 const HEARD_MS = 900;
 const MOST_UNDO = 100;
+/** The numbers of bars a loop can be set to. */
+export const LOOP_BARS = [1, 2, 3, 4, 5, 6, 7, 8, 12, 16];
 
-type ChordsState = ChordOutput & {
-  loop: LoopChord[];
-  /** The chord being edited. */
-  selected: number;
-  /** The voice being edited, from 0, the bass. */
-  voice: number;
-  /** A door being tried in the selected chord's place. */
-  trying: number[] | null;
-};
+/** The chords as written, and how long they loop. */
+type Written = { loop: LoopChord[]; bars: LoopBars };
+type ChordsState = ChordOutput &
+  Written & {
+    /** The chord being edited. */
+    selected: number;
+    /** The voice being edited, from 0, the bass. */
+    voice: number;
+    /** A door being tried in the selected chord's place. */
+    trying: number[] | null;
+  };
 
 export const chords = createValue<ChordsState>({
-  loop: firstLoop(),
+  ...firstLoop(),
   channel: FIRST_CHANNEL,
   bassChannel: FIRST_CHANNEL,
   strikeAgain: false,
@@ -38,22 +44,23 @@ export const chords = createValue<ChordsState>({
   trying: null,
 });
 /** Earlier loops, the latest last. */
-export const undoable = createValue<LoopChord[][]>([]);
+export const undoable = createValue<Written[]>([]);
 
 const change = (part: Partial<ChordsState>) => chords.set({ ...chords.get(), ...part });
-chords.onChange(({ loop, channel, bassChannel, strikeAgain }) =>
-  save("chords", { loop, channel, bassChannel, strikeAgain }),
+chords.onChange(({ loop, bars, channel, bassChannel, strikeAgain }) =>
+  save("chords", { loop, bars, channel, bassChannel, strikeAgain }),
 );
 
-/** The loop as it sounds, with the door being tried in place. */
-export const soundingLoop = ({ loop, selected, trying }: ChordsState): LoopChord[] =>
+/** Every chord as written, with the door being tried in place. */
+export const shownLoop = ({ loop, selected, trying }: ChordsState): LoopChord[] =>
   trying ? loop.map((chord, i) => (i === selected ? { ...chord, notes: trying } : chord)) : loop;
 
-export const chordsPlayer = transport.add(
-  createChordPlay(() => ({ ...chords.get(), loop: soundingLoop(chords.get()) })),
-);
+/** The chords that play, with the last one held to the end of the loop. */
+export const playedLoop = (state: ChordsState): LoopChord[] => fitLoop(shownLoop(state), state.bars);
+
+export const chordsPlayer = transport.add(createChordPlay(() => ({ ...chords.get(), loop: playedLoop(chords.get()) })));
 // The other instruments follow the loop while it plays, and the key's home chord otherwise.
-harmony.setSource((step) => (chordsPlayer.on ? chordAt(soundingLoop(chords.get()), step) : null));
+harmony.setSource((step) => (chordsPlayer.on ? chordAt(playedLoop(chords.get()), step) : null));
 
 // Hearing chords by hand, outside the loop.
 const heard = new Notes(device.send, () => 0);
@@ -80,7 +87,7 @@ function hear([first, ...rest]: number[][]) {
 /** Plays the selected chord between its neighbors. */
 function hearInPlace() {
   const { selected } = chords.get();
-  const loop = soundingLoop(chords.get()).map(({ notes }) => notes);
+  const loop = shownLoop(chords.get()).map(({ notes }) => notes);
   const { length } = loop;
   if (length === 1) return hear(loop);
   hear([loop[(selected - 1 + length) % length], loop[selected], loop[(selected + 1) % length]]);
@@ -98,13 +105,20 @@ export function selectChord(index: number) {
 }
 
 /** Remembers the loop, so `undo` can bring it back. Call before a change. */
-export const remember = () => undoable.set([...undoable.get().slice(1 - MOST_UNDO), chords.get().loop]);
+export const remember = () => undoable.set([...undoable.get().slice(1 - MOST_UNDO), written()]);
+
+const written = (): Written => ({ loop: chords.get().loop, bars: chords.get().bars });
+
+export function setBars(bars: LoopBars) {
+  remember();
+  change({ bars });
+}
 
 export function undo() {
-  const loop = undoable.get().at(-1);
-  if (!loop) return;
+  const before = undoable.get().at(-1);
+  if (!before) return;
   undoable.set(undoable.get().slice(0, -1));
-  change({ loop, selected: Math.min(chords.get().selected, loop.length - 1), trying: null });
+  change({ ...before, selected: Math.min(chords.get().selected, before.loop.length - 1), trying: null });
 }
 
 const edit = (part: Partial<LoopChord>) => {
@@ -176,13 +190,13 @@ export function keepDoor() {
 }
 
 /** Shows another loop without playing it. */
-export function openLoop(loop: LoopChord[]) {
+export function openLoop(loop: LoopChord[], bars: LoopBars = "auto") {
   silence();
   undoable.set([]);
-  change({ loop, selected: 0, trying: null });
+  change({ loop, bars, selected: 0, trying: null });
 }
 
-export const savedLoop = () => restore(latest().chords).loop ?? firstLoop();
+export const savedLoop = (): Written => ({ ...firstLoop(), ...restore(latest().chords) });
 
 /** Saves the loop shown. Undo leads back to the one saved before. */
 export function keepLoop() {
@@ -190,15 +204,16 @@ export function keepLoop() {
   change({});
 }
 
-function firstLoop(): LoopChord[] {
-  return [createChord(0, "m")];
+function firstLoop(): Written {
+  return { loop: [createChord(0, "m")], bars: "auto" };
 }
 
 /** What was saved on an earlier visit, if it still makes sense. */
-function restore(value: unknown): Partial<ChordOutput & { loop: LoopChord[] }> {
-  const { loop, ...output } = (value ?? {}) as Partial<ChordOutput & { loop: LoopChord[] }>;
+function restore(value: unknown): Partial<ChordOutput & Written> {
+  const { loop, bars, ...output } = (value ?? {}) as Partial<ChordOutput & Written>;
   const isChord = (chord: LoopChord) =>
     CHORD_LENGTHS.includes(chord?.length) && chord.notes?.length === VOICES && chord.pins?.length === VOICES;
   const isLoop = Array.isArray(loop) && loop.length > 0 && loop.length <= MAX_CHORDS && loop.every(isChord);
-  return isLoop ? { ...output, loop } : output;
+  const isLength = bars === "auto" || bars === "exact" || LOOP_BARS.includes(bars as number);
+  return isLoop ? { ...output, loop, ...(isLength && { bars }) } : output;
 }

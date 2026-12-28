@@ -1,4 +1,13 @@
-import { chordIndexAt, type LoopChord, moveVoice, nameOf, nameParts, noteName, VOICES } from "@connorjohnlind/midi";
+import {
+  chordIndexAt,
+  type LoopChord,
+  moveVoice,
+  nameOf,
+  nameParts,
+  noteName,
+  STEPS,
+  VOICES,
+} from "@connorjohnlind/midi";
 import { type PointerEvent, useEffect, useRef } from "react";
 import { useCurrentStep } from "../../hooks.ts";
 import { chordsPlayer, remember, selectChord, selectVoice, setNotes, togglePin } from "./chords.ts";
@@ -53,11 +62,12 @@ function createScale(loop: LoopChord[]) {
   return (voice: number) => (voice ? upper : bass);
 }
 
-type StrandsProps = { loop: LoopChord[]; selected: number; voice: number };
+/** `played` holds the chords that sound, with the lengths they have in the loop. */
+type StrandsProps = { loop: LoopChord[]; played: LoopChord[]; selected: number; voice: number };
 
 /** The loop as a small score: one colored strand for each voice. */
-export const Strands = ({ loop, selected, voice }: StrandsProps) => {
-  const spans = columns(loop);
+export const Strands = ({ loop, played, selected, voice }: StrandsProps) => {
+  const spans = columns(loop.map((chord, i) => played[i] ?? chord));
   const drag = useRef<Drag | null>(null);
   // The scale stays put during a drag, so the note stays under the finger.
   const frozen = useRef<ReturnType<typeof createScale> | null>(null);
@@ -74,7 +84,7 @@ export const Strands = ({ loop, selected, voice }: StrandsProps) => {
     svg?.addEventListener("touchstart", take, { passive: false });
     return () => svg?.removeEventListener("touchstart", take);
   }, []);
-  const playing = step === null ? null : chordIndexAt(loop, step);
+  const playing = step === null ? null : chordIndexAt(played, step);
 
   const press = (event: PointerEvent<SVGElement>, chord: number, index: number) => {
     if (event.button !== 0) return;
@@ -133,6 +143,17 @@ export const Strands = ({ loop, selected, voice }: StrandsProps) => {
           isPlaying={playing?.index === i}
         />
       ))}
+      {barLines(played).map(({ index, done, bar }) => {
+        const { x1 } = atStep(spans[index], done);
+        return (
+          <g key={bar} className="bar-line">
+            <line x1={x1} x2={x1} y1={HEAD} y2={HEIGHT} />
+            <text x={x1 + 3} y={HEAD + 9}>
+              {bar}
+            </text>
+          </g>
+        );
+      })}
       <line className="strand-floor" x1={0} x2={WIDTH} y1={HEAD + UPPER} y2={HEAD + UPPER} />
       {Array.from({ length: VOICES }, (_, index) => (
         <g key={index} className={`voice-${index}`}>
@@ -182,6 +203,9 @@ export const Strands = ({ loop, selected, voice }: StrandsProps) => {
           );
         }),
       )}
+      {played.length < loop.length && (
+        <rect className="unplayed" x={spans[played.length].x} y={0} width={WIDTH} height={HEIGHT} />
+      )}
       {playing && step !== null && (
         <line
           className="playhead"
@@ -209,6 +233,13 @@ export const Strands = ({ loop, selected, voice }: StrandsProps) => {
     </svg>
   );
 };
+
+/** Where each bar starts: in which chord, and how far through it. */
+const barLines = (played: LoopChord[]) =>
+  Array.from({ length: Math.ceil(played.reduce((sum, { length }) => sum + length, 0) / STEPS) }, (_, i) => {
+    const { index, start, end } = chordIndexAt(played, i * STEPS);
+    return { index, done: (i * STEPS - start) / (end - start), bar: i + 1 };
+  });
 
 const atStep = ({ x, width }: Span, done: number) => ({ x1: x + width * done, x2: x + width * done });
 

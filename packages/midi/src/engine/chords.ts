@@ -3,6 +3,7 @@
  * functions: the same input always gives the same chords.
  */
 import type { Chord } from "./harmony.ts";
+import { STEPS } from "./rhythm.ts";
 
 export const VOICES = 5;
 export const MAX_CHORDS = 8;
@@ -293,6 +294,29 @@ export function moveVoice(notes: number[], index: number, by: number) {
   const low = index ? notes[index - 1] + 1 : LOWEST_NOTE;
   const high = index < VOICES - 1 ? notes[index + 1] - 1 : HIGHEST_NOTE;
   return notes.map((note, i) => (i === index ? Math.max(low, Math.min(high, note + by)) : note));
+}
+
+/** How long a loop is: whole bars that hold every chord, the chords' own total, or a number of bars. */
+export type LoopBars = "auto" | "exact" | number;
+
+/** The length of a loop, in 16ths. */
+export function loopLength(chords: LoopChord[], bars: LoopBars): number {
+  const total = sum(chords.map(({ length }) => length));
+  if (bars === "exact") return total;
+  return (bars === "auto" ? Math.ceil(total / STEPS) : bars) * STEPS;
+}
+
+/** The chords as they play in a loop: the last one holds to the end, and any past the end are left out. */
+export function fitLoop(chords: LoopChord[], bars: LoopBars): LoopChord[] {
+  let left = loopLength(chords, bars);
+  const played: LoopChord[] = [];
+  chords.forEach((chord, i) => {
+    if (left <= 0) return;
+    const length = i === chords.length - 1 ? left : Math.min(left, chord.length);
+    played.push({ ...chord, length });
+    left -= length;
+  });
+  return played;
 }
 
 /** Which chord a step falls in, and the steps where it starts and ends. Steps are 16ths from the song start. */

@@ -188,3 +188,30 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
+.loop-bar {
+  align-items: end;
+}
+.loop-bar output {
+  height: 32px;
+  line-height: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bar-line {
+  pointer-events: none;
+}
+.bar-line line {
+  stroke: var(--text-secondary);
+  stroke-dasharray: 2 4;
+  opacity: 0.6;
+}
+.strands .bar-line text {
+  fill: var(--text-secondary);
+  font-size: 9px;
+  text-anchor: start;
+}
+.unplayed {
+  fill: var(--surface);
+  opacity: 0.75;
+  pointer-events: none;
+}

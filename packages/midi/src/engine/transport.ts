@@ -20,6 +20,13 @@ export type Player = {
   onChange: (handler: () => void) => () => void;
 };
 
+/**
+ * Where the tempo comes from: the page itself, or a box that is playing or stopped.
+ * "noClock" is a box that sent play without a clock, and "lost" an instrument left
+ * waiting after a box went quiet.
+ */
+export type Sync = "own" | "playing" | "stopped" | "noClock" | "lost";
+
 type OwnTimer = { every: (run: () => void) => () => void; now: () => number };
 const PAGE_TIMER: OwnTimer = {
   every(run) {
@@ -48,6 +55,8 @@ export class Transport {
   #nextStep = 0;
   #background = false;
   #stopOwn: (() => void) | null = null;
+  #heardTransport = false;
+  #playedAlone = false;
 
   constructor(send: SendMidi, timer: OwnTimer = PAGE_TIMER) {
     this.#send = send;
@@ -63,6 +72,7 @@ export class Transport {
     this.#players.add(player);
     const turn = (on: boolean) => {
       player.on = on;
+      this.#playedAlone = false;
       if (!on) notes.endAll();
       this.#chooseClock();
       for (const handler of handlers) handler();
@@ -80,9 +90,16 @@ export class Transport {
     };
   }
 
-  /** Whether the page keeps its own tempo, because no box is sending one. */
-  get ownTempo(): boolean {
-    return this.#stopOwn !== null || !this.clock.isAlive(this.#timer.now());
+  get sync(): Sync {
+    if (this.#playedAlone) return "noClock";
+    if (this.#stopOwn) return "own";
+    if (this.clock.isAlive(this.#timer.now())) return this.clock.running ? "playing" : "stopped";
+    return [...this.#players].some(({ on }) => on) ? "lost" : "own";
+  }
+
+  /** Whether a box has ever sent play, continue or stop. */
+  get heardTransport(): boolean {
+    return this.#heardTransport;
   }
 
   /** Takes any MIDI message. A box's clock always wins over the page's own tempo. */
@@ -94,6 +111,10 @@ export class Transport {
       this.endNotes();
       this.clock.release();
     }
+    if ([0xfa, 0xfb, 0xfc].includes(status)) this.#heardTransport = true;
+    // A box that keeps a clock sends it while stopped too, or right after play.
+    if (status === 0xfa || status === 0xfb) this.#playedAlone = !this.clock.isAlive(time);
+    else if (status === 0xf8) this.#playedAlone = false;
     this.#receive(source, data, time);
   }
 

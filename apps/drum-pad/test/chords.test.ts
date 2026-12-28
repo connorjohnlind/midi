@@ -5,11 +5,14 @@ import {
   addChord,
   chords,
   keepDoor,
+  openLoop,
   remember,
   removeChord,
+  playedLoop,
+  setBars,
   setChord,
   setNotes,
-  soundingLoop,
+  shownLoop,
   stepLength,
   togglePin,
   tryDoor,
@@ -111,7 +114,7 @@ test("edits a loop, and undoes every change", () => {
   assert.equal(chords.get().selected, 1);
 
   tryDoor(E.notes);
-  assert.deepEqual(soundingLoop(chords.get())[1].notes, E.notes);
+  assert.deepEqual(shownLoop(chords.get())[1].notes, E.notes);
   assert.notDeepEqual(chords.get().loop[1].notes, E.notes);
   keepDoor();
   assert.deepEqual(chords.get().loop[1].notes, E.notes);
@@ -135,4 +138,20 @@ test("edits a loop, and undoes every change", () => {
   assert.deepEqual(chords.get().loop, first);
   undo();
   assert.deepEqual(chords.get().loop, first);
+});
+
+test("the loop fits whole bars, and its length can be set and undone", () => {
+  openLoop([
+    { ...Cm, length: 24 },
+    { ...E, length: 28 },
+  ]);
+  const lengths = () => playedLoop(chords.get()).map(({ length }) => length);
+  assert.deepEqual(lengths(), [24, 40]);
+  setBars(2);
+  assert.deepEqual(lengths(), [24, 8]);
+  setBars(1);
+  assert.deepEqual(lengths(), [16]);
+  undo();
+  undo();
+  assert.equal(chords.get().bars, "auto");
 });

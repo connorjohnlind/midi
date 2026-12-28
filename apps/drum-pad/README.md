@@ -31,7 +31,9 @@ In Settings > MIDI Config (menu names can vary by OS version):
   4. If the page says a pad was sent but the box is silent, check in CME's
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
-Without a box sending a clock, the app keeps its own tempo, set beside the bar count.
+The line under the tabs says what the page follows: the box, playing or stopped, or this
+page's own tempo when the box sends no clock. Tap Start on a tab and it waits for play on
+the box, then starts and stops with it.
 
 ## Pads
 
@@ -151,6 +153,10 @@ track to play chords, and its channel to the tab's, 4 to start with.
   farthest, sharing none. Tap one to hear it in place, then Keep, or tap it again to
   go back. Pinned notes stay.
 - **Chord:** picks any root and type, and sets the length.
+- **Loop length:** in bars of 16 steps, so the loop lines up with the box's pattern. The
+  last chord holds to the end, and chords past the end aren't played. "Auto"
+  rounds up to whole bars. "Exact" repeats right after the last chord, so an uneven loop
+  drifts against the pattern. Beside it is the bar and beat playing now.
 - **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
 
