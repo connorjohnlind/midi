@@ -2,7 +2,7 @@ import { STEPS, type Sync } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { ControllerSettings } from "./ControllerSettings.tsx";
-import { MAX_TRIM_MS } from "./device.ts";
+import { MOST_EARLY_MS, MOST_LATE_MS } from "./device.ts";
 import { MAX_BPM, MIN_BPM } from "./link.ts";
 import { keep, opened, putBack } from "./opened.ts";
 import { bpm, connect, connection, device, transport } from "./services.ts";
@@ -19,9 +19,9 @@ const TAB_OPTIONS = [
   { value: "melodics", label: "Melodics" },
   { value: "chords", label: "Chords" },
 ];
-const TRIMS = Array.from({ length: MAX_TRIM_MS * 2 + 1 }, (_, i) => MAX_TRIM_MS - i).map((ms) => ({
+const TIMINGS = Array.from({ length: MOST_EARLY_MS + MOST_LATE_MS + 1 }, (_, i) => MOST_EARLY_MS - i).map((ms) => ({
   value: ms,
-  label: ms ? `${Math.abs(ms)} ms ${ms > 0 ? "earlier" : "later"}` : "0, on the grid",
+  label: ms ? `${Math.abs(ms)} ms ${ms > 0 ? "earlier" : "later"}` : "0, no change",
 }));
 
 const linkedTab = (): TabName | null => {
@@ -175,7 +175,7 @@ function syncHint(sync: Sync, heardTransport: boolean) {
 }
 
 const DeviceSettings = () => {
-  const { outputs, output, trim } = useValue(device.state);
+  const { outputs, output, early } = useValue(device.state);
   return (
     <section className="settings" aria-label="Connection">
       <Select
@@ -189,7 +189,7 @@ const DeviceSettings = () => {
         onValueChange={device.choose}
         disabled={!output}
       />
-      <Select label="Timing trim" options={TRIMS} value={trim} onValueChange={device.setTrim} disabled={!output} />
+      <Select label="Send notes" options={TIMINGS} value={early} onValueChange={device.setEarly} disabled={!output} />
     </section>
   );
 };

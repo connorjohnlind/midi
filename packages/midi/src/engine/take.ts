@@ -3,8 +3,6 @@ import { TICKS_PER_STEP } from "./rhythm.ts";
 import type { Play, StepTime, Transport } from "./transport.ts";
 import { createValue } from "./value.ts";
 
-/** A box files a note that arrives just before a step under the step before, so a take is sent a little late. */
-export const TAKE_LATE_MS = 10;
 /** Every note ends this long before the cycle does, so none spills into the next one. */
 export const TAKE_GAP_TICKS = TICKS_PER_STEP / 3;
 
@@ -19,8 +17,6 @@ export type TakeState = {
 type TakeOptions = {
   /** The cycle's length in steps, read when it starts. */
   length: () => number;
-  /** Milliseconds to send late. */
-  late?: () => number;
   /** Returns what to play for one cycle, called as it starts. Stop whatever the take replaces here. */
   begin: () => Play;
 };
@@ -30,7 +26,7 @@ type TakeOptions = {
  * length, then once through without a break, then it stops itself. Add it before the
  * player it takes over from, so both don't play the first step.
  */
-export function createTake(transport: Transport, { length, late = () => TAKE_LATE_MS, begin }: TakeOptions) {
+export function createTake(transport: Transport, { length, begin }: TakeOptions) {
   const idle: TakeState = { phase: "idle", start: 0, length: 0 };
   const state = createValue(idle);
   let play: Play | null = null;
@@ -50,7 +46,6 @@ export function createTake(transport: Transport, { length, late = () => TAKE_LAT
       const steps = length();
       if (step % steps || notes.background) return;
       play = begin();
-      notes.late = late();
       notes.lastTick = at.tickOf(step + steps) - TAKE_GAP_TICKS;
       state.set({ phase: "recording", start: step, length: steps });
     }

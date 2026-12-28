@@ -131,8 +131,8 @@ Then, whenever a part is ready:
   Hold **NO** and the track's TRIG key for one loop to erase them, then record.
 - **The box records everything it hears,** so tapped chords, Doors and Start are recorded
   too while live recording is on.
-- **Timing:** a take leaves out the timing trim and is sent about 10 ms late, so no note
-  lands on the step before it. It records right with quantizing on or off.
+- **Timing:** a take uses the device's Send notes setting. With quantizing on, small
+  errors don't matter: while holding RECORD, press PLAY twice to turn it on or off.
 - **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
   box keeps one length for all the notes of a step. After a take, Melodics keeps following
   the chords.
@@ -161,10 +161,12 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 
 ## Timing
 
-Notes are sent early to make up for the connection's delay, so a **Timing trim** of 0
-lands on the grid. The correction is 22 ms, measured on a Digitakt II through a WIDI
-Core, or nothing for a box plugged straight in. If recorded hits show micro timing on
-your setup, trim them earlier or later; the trim is remembered for that device.
+**Send notes** sets how many milliseconds early or late notes go out. Every device starts
+at 0, and the page remembers your setting for each one in this browser. If recorded hits
+show micro timing, change it until they land on the grid. Record uses it too.
+
+As a starting point, 22 ms earlier put a Digitakt II on the grid through a WIDI Core over
+Bluetooth.
 
 The very first step after pressing play is always late by the delay, because the
 phone only hears about the start once it has happened. To record without it, let the

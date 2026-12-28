@@ -12,6 +12,9 @@ export type Settings = Partial<{
   controller: string;
   controllerSetup: ControllerSetup;
   output: string;
+  /** Milliseconds to send ahead, for each device by name. */
+  earlyByDevice: Record<string, number>;
+  /** Saved by an earlier version. */
   trimByDevice: Record<string, number>;
   /** Saved by an earlier version. */
   timingByDevice: Record<string, { delay: number; trim: number }>;

@@ -187,7 +187,7 @@ test("a take strikes every note of every chord, and ends them before the next", 
   run(12);
   const taken = sent.filter(({ channel }) => channel === 7);
   const notesAt = (from: number, on: boolean) =>
-    taken.filter((each) => each.on === on && each.step >= from && each.step < from + 4).map(({ note }) => note);
+    taken.filter((each) => each.on === on && each.step >= from - 0.1 && each.step < from + 3.9).map(({ note }) => note);
   assert.deepEqual(notesAt(0, true), Cm.notes);
   assert.deepEqual(notesAt(0, false), Cm.notes);
   assert.deepEqual(notesAt(4, true), E.notes);
