@@ -171,3 +171,39 @@ test("while the page is hidden, every note is sent with its end", () => {
   run(20);
   assert.equal(count(0x90), count(0x80));
 });
+
+test("says what the instruments follow", () => {
+  const { transport, player, start, stop, run } = setup();
+  assert.equal(transport.sync, "stopped");
+  assert.equal(transport.heardTransport, false);
+  player.start();
+  start();
+  run(30);
+  assert.equal(transport.sync, "playing");
+  assert.equal(transport.heardTransport, true);
+  stop();
+  run(4);
+  assert.equal(transport.sync, "stopped");
+  player.stop();
+  player.start();
+  assert.equal(transport.sync, "stopped", "waits for the box");
+});
+
+test("says so when a box sends play without a clock, or goes quiet", () => {
+  let now = 1000;
+  const transport = new Transport(() => true, { now: () => now, every: () => () => {} });
+  const player = transport.add(everyStep);
+  assert.equal(transport.sync, "own");
+  player.start();
+  assert.equal(transport.sync, "own");
+  transport.receive("a", [0xfa], (now += 1000));
+  assert.equal(transport.sync, "noClock");
+  transport.receive("a", [0xf8], (now += TICK));
+  assert.equal(transport.sync, "playing");
+  now += 1000;
+  transport.checkClock();
+  assert.equal(transport.sync, "lost");
+  player.stop();
+  player.start();
+  assert.equal(transport.sync, "own");
+});

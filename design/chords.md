@@ -108,6 +108,11 @@ Everything works on the screen alone. With a controller (input as on the Melodic
 }
 ```
 
+The loop also stores its length: a number of bars, "auto" (whole bars that hold every
+chord, the default) or "exact" (the chords' own total). The last chord holds to the end
+of the loop, and chords past it aren't played. The box's play, stop and tempo drive it,
+and bar 1 of the loop is the start of the song.
+
 Names, scales, start times and strand colors are worked out from this and never stored.
 
 ### Parts

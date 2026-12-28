@@ -52,7 +52,10 @@ export function putBack() {
     bpm.set(tempo.bpm);
     swing.set(tempo.swing);
     if (link.kind === "drums") changeDrums(savedDrums());
-    else openLoop(savedLoop());
+    else {
+      const { loop, bars } = savedLoop();
+      openLoop(loop, bars);
+    }
   }
   opened.set(null);
 }

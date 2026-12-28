@@ -5,31 +5,37 @@ import {
   type Door,
   doors,
   identify,
+  type LoopBars,
   type LoopChord,
+  loopLength,
   MAX_CHORDS,
   moveVoice,
   nameOf,
   NOTE_NAMES,
   noteName,
+  STEPS,
 } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { ChannelSelect, PlayButton } from "../../components.tsx";
-import { useIsOn } from "../../hooks.ts";
+import { useCurrentStep, useIsOn } from "../../hooks.ts";
 import { connection, device } from "../../services.ts";
 import {
   addChord,
   chords,
   chordsPlayer,
   keepDoor,
+  LOOP_BARS,
+  playedLoop,
   remember,
   removeChord,
   selectVoice,
+  setBars,
   setChord,
   setNotes,
   setOutput,
+  shownLoop,
   silence,
-  soundingLoop,
   stepLength,
   togglePin,
   tryDoor,
@@ -90,7 +96,8 @@ export const ChordsTab = () => {
         </Button>
       </div>
       <div className="card strands-card">
-        <Strands loop={soundingLoop(state)} selected={selected} voice={voice} />
+        <LoopBar />
+        <Strands loop={shownLoop(state)} played={playedLoop(state)} selected={selected} voice={voice} />
         <VoiceEditor />
       </div>
       <Doors />
@@ -125,6 +132,36 @@ const NoSynth = () => {
         ? "Plug in your synth, such as a Digitone II, and it plays the chords."
         : "This page only sends MIDI. Connect your synth, such as a Digitone II, to hear the chords."}
     </p>
+  );
+};
+
+/** How long the loop is, and where it is now. */
+const LoopBar = () => {
+  const { loop, bars } = useValue(chords);
+  const isOn = useIsOn(chordsPlayer);
+  const step = useCurrentStep(chordsPlayer);
+  const length = loopLength(loop, bars);
+  const options: { value: LoopBars; label: string }[] = [
+    { value: "auto", label: `Auto, ${barsText(loopLength(loop, "auto"))}` },
+    ...(loopLength(loop, "exact") % STEPS || bars === "exact"
+      ? [{ value: "exact" as const, label: `Exact, ${barsText(loopLength(loop, "exact"))}` }]
+      : []),
+    ...LOOP_BARS.map((count) => ({ value: count, label: barsText(count * STEPS) })),
+  ];
+  const at = step === null ? null : step % length;
+  const place =
+    at === null
+      ? isOn
+        ? "Waiting for play"
+        : "Tap Start to play"
+      : `Bar ${Math.floor(at / STEPS) + 1} of ${Math.ceil(length / STEPS)}, beat ${Math.floor((at % STEPS) / 4) + 1}`;
+  return (
+    <div className="settings loop-bar">
+      <Select label="Loop length" options={options} value={bars} onValueChange={setBars} />
+      <output aria-label="Place in the loop" aria-live="off">
+        {place}
+      </output>
+    </div>
   );
 };
 
@@ -238,13 +275,15 @@ const DoorCard = ({ door: { name, notes }, before, trying }: DoorCardProps) => {
 
 /** Picks any chord for the selected slot, and its length. */
 const ChordEditor = () => {
-  const { loop, selected } = useValue(chords);
+  const state = useValue(chords);
+  const { loop, selected } = state;
   const [refused, setRefused] = useState<LoopChord | null>(null);
   const chord = loop[selected];
   const { root, type } = identify(chord.notes);
   const choose = (nextRoot: number, nextType: string) =>
     setRefused(setChord(nextRoot, nextType === NO_TYPE.value ? "" : nextType) ? null : chord);
   const at = CHORD_LENGTHS.indexOf(chord.length);
+  const played = playedLoop(state)[selected]?.length ?? 0;
   return (
     <section className="card chord-editor" aria-label={`Chord ${selected + 1}`}>
       <div className="settings">
@@ -280,6 +319,13 @@ const ChordEditor = () => {
           Delete
         </Button>
       </div>
+      {played !== chord.length && (
+        <p role="status">
+          {played
+            ? `Plays for ${beats(played)}, to the end of the loop.`
+            : "Past the end of the loop, so it isn’t played."}
+        </p>
+      )}
     </section>
   );
 };
@@ -287,4 +333,11 @@ const ChordEditor = () => {
 function beats(length: number) {
   const count = `${Math.floor(length / 4) || ""}${QUARTERS[length % 4]}`;
   return `${count} ${length > 4 ? "beats" : "beat"}`;
+}
+
+function barsText(length: number) {
+  const count = `${Math.floor(length / STEPS) || ""}${QUARTERS[Math.floor((length % STEPS) / 4)]}`;
+  // Chords are measured in 8ths, so a loop can end half a beat after a quarter of a bar.
+  const text = length % 4 ? (length / STEPS).toFixed(3) : count;
+  return `${text} ${length > STEPS ? "bars" : "bar"}`;
 }
