@@ -114,7 +114,6 @@
 .grip {
   fill: transparent;
   cursor: ns-resize;
-  touch-action: none;
 }
 .voice-label {
   color: var(--voice);

@@ -85,8 +85,9 @@ track to play chords, and its channel to the tab's, 4 to start with.
 
 - **Strands:** each colored line is one voice, with the bass below. Tap a chord to
   hear it between its neighbors. Drag a note to move it, or press and hold to pin it.
-- **Doors:** the moves out of the chord before, by how many notes the two share. Tap
-  one to hear it in place, then Keep, or tap it again to go back. Pinned notes stay.
+- **Doors:** the moves out of the chord before, from near, sharing two notes, to
+  farthest, sharing none. Tap one to hear it in place, then Keep, or tap it again to
+  go back. Pinned notes stay.
 - **Chord:** picks any root and type, and sets the length.
 - **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.

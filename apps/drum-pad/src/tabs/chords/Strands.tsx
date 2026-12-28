@@ -7,7 +7,7 @@ import {
   noteName,
   VOICES,
 } from "@connorjohnlind/midi/engine";
-import { type PointerEvent, useRef } from "react";
+import { type PointerEvent, useEffect, useRef } from "react";
 import { useCurrentStep } from "../../hooks.ts";
 import { chordsPlayer, remember, selectChord, selectVoice, setNotes, togglePin } from "./chords.ts";
 
@@ -71,6 +71,17 @@ export const Strands = ({ loop, selected, voice }: StrandsProps) => {
   const frozen = useRef<ReturnType<typeof createScale> | null>(null);
   const scale = frozen.current ?? createScale(loop);
   const step = useCurrentStep(chordsPlayer);
+  const drawing = useRef<SVGSVGElement>(null);
+
+  // Chrome scrolls the page from a shape inside an SVG even with touch-action: none, so a touch on a note is taken here.
+  useEffect(() => {
+    const svg = drawing.current;
+    const take = (event: TouchEvent) => {
+      if ((event.target as Element).matches(".grip")) event.preventDefault();
+    };
+    svg?.addEventListener("touchstart", take, { passive: false });
+    return () => svg?.removeEventListener("touchstart", take);
+  }, []);
   const playing = step === null ? null : chordIndexAt(loop, step);
 
   const press = (event: PointerEvent<SVGElement>, chord: number, index: number) => {
@@ -113,6 +124,7 @@ export const Strands = ({ loop, selected, voice }: StrandsProps) => {
 
   return (
     <svg
+      ref={drawing}
       className="strands"
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       role="group"

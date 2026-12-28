@@ -49,10 +49,11 @@ const VOICE_OPTIONS = ["Bass", "1", "2", "3", "4"].map((label, i) => ({
   ariaLabel: i ? `Voice ${label}` : label,
   flex: "1 1 0",
 }));
+/** By how many notes the two plain chords share. */
 const REACHES = [
-  { value: "2", label: "Two shared" },
-  { value: "1", label: "One shared" },
-  { value: "0", label: "None shared" },
+  { value: "2", label: "Near" },
+  { value: "1", label: "Farther" },
+  { value: "0", label: "Farthest" },
 ];
 const HELD_NOTES = [
   { value: "ring", label: "Keep ringing" },
@@ -200,7 +201,7 @@ const Doors = () => {
           setReach(next);
           tryDoor(null);
         }}
-        ariaLabel="Notes shared with the chord before"
+        ariaLabel="How far to go"
         uniformWidth
         fullWidth
       />
