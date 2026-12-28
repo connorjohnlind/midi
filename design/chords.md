@@ -153,18 +153,19 @@ One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It
 
 - **`scale` changes with the chord.** It is the major, melodic minor or harmonic minor scale that holds the chord and shares the most notes with the scale before it. Every chord type above fits at least one. Notes run upward from the key's root.
 - **Don't assume a home chord.** Use `root` and `scale`, not the key.
-- With no loop, it returns the key's home chord.
+- While the loop isn't playing, it returns the key's home chord.
 - Late voices don't delay `changesAt`.
 - Answers for steps not yet sent can change while you write, so ask again at every scheduling pass.
 
 ## Sending to the hardware
 
-- **Chords and bass each have their own channel,** separate from the drum pads' channel.
+- **Chords and bass each have a channel setting,** separate from the drum pads' channel. They start on the same one.
 - **Digitone II is the natural target.** Its [16 voices are shared by all tracks](https://perfectcircuit.com/signal/elektron-digitone-ii-review), so long releases can take voices from other tracks.
 - **One note per channel** puts each voice on its own channel. Digitakt II audio tracks are [monophonic](https://www.soundonsound.com/reviews/elektron-digitakt-ii?amp), so they need it to play a chord. Drift needs it too, because pitch bend moves a whole channel.
 - **Long notes need a new way to end.** `Sequencer` sends each note's end together with its start. A held chord can't work like that, because the tempo or the chord may change first and [Chrome can't cancel a message already sent](https://caniuse.com/mdn-api_midioutput_clear). Keep a list of sounding notes, send each end when it is due, and end them all on stop, page hide or a device change.
-- **A held note stays held.** If a voice doesn't move between chords, don't strike it again unless Density asks for a new hit.
-- **A simple built-in sound** lets you write with no hardware connected.
+- **A held note stays held.** If a voice doesn't move between chords, don't strike it again unless Density asks for a new hit, or the "Notes that stay" setting does, for sounds that fade while a key is held.
+- **The page makes no sound.** Everything is heard on the connected synth, a chord tried in Doors included, and the tab says so when none is connected.
+- **The Digitone II comes first.** By default all five notes go to one of its tracks, on channel 4, and the bass can move to its own channel.
 
 ## Steps
 
@@ -179,14 +180,14 @@ first: the Play page only matters once there is a loop worth playing.
 - Strands: select, drag, pin, bass and length. Add, copy and delete chords. Undo
 - A chord menu, to pick any root and type
 - Doors, with hearing in place and Keep
-- A simple built-in sound, so nothing needs to be connected
+- Output over MIDI, with note ends sent when due
 - Melodics reads `chordAt`
 
 **Then stop and write a few loops with it,** and change the design before going on:
 
 - Color, Shade, Shift, A and B
 - The path solver, then Line and Bridge
-- Output to the hardware, with note ends sent when due
+- One note per channel
 - Play page, then Linger and Drift
 - Controller pages
 

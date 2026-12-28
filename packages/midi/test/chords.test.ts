@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  type Chord,
+  type LoopChord,
   chordAt,
   chordIndexAt,
   createChord,
@@ -12,12 +12,12 @@ import {
   nameOf,
   noteName,
   scalesFor,
-  TYPES,
+  CHORD_TYPES,
   voice,
 } from "../src/engine/chords.ts";
 
 const pc = (note: number) => note % 12;
-const chord = (notes: number[], length = 16, pins: number[] = []): Chord => ({
+const chord = (notes: number[], length = 16, pins: number[] = []): LoopChord => ({
   length,
   notes,
   pins: notes.map((_, i) => pins.includes(i)),
@@ -46,7 +46,7 @@ test("shows the notes when no chord type fits", () => {
 });
 
 test("every chord type on every root can be placed and holds only its own notes", () => {
-  for (const { id, tones } of TYPES) {
+  for (const { id, tones } of CHORD_TYPES) {
     for (let root = 0; root < 12; root++) {
       const { notes } = createChord(root, id);
       assert.equal(notes.length, 5, `${id} on ${root}`);
@@ -111,7 +111,7 @@ test("doors carry the color over", () => {
 });
 
 test("doors never move a pinned note, the bass included", () => {
-  for (const type of TYPES) {
+  for (const type of CHORD_TYPES) {
     const from = createChord(7, type.id);
     for (const pin of [0, 1, 4]) {
       const current = { ...from, pins: from.notes.map((_, i) => i === pin) };
@@ -171,7 +171,7 @@ test("tells the other tabs the chord, its scale and when it changes", () => {
 });
 
 test("every chord type fits its scale", () => {
-  for (const { id } of TYPES) {
+  for (const { id } of CHORD_TYPES) {
     for (let root = 0; root < 12; root++) {
       const { tones, scale } = chordAt([createChord(root, id), createChord(3, "m")], 0);
       assert.equal(new Set(scale).size, 7);

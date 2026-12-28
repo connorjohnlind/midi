@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createChord, type LoopChord, moveVoice, Transport } from "@connorjohnlind/midi/engine";
+import {
+  addChord,
+  chords,
+  keepDoor,
+  remember,
+  removeChord,
+  setChord,
+  setNotes,
+  soundingLoop,
+  stepLength,
+  togglePin,
+  tryDoor,
+  undo,
+} from "../src/tabs/chords/chords.ts";
+import { createChordPlay } from "../src/tabs/chords/player.ts";
+
+const TICK = 60000 / 120 / 24;
+const Cm = createChord(0, "m", 4);
+const E: LoopChord = { ...Cm, notes: [40, 56, 59, 64, 67] };
+
+function setup(output: Partial<Parameters<typeof createChordPlay>[0] extends () => infer R ? R : never> = {}) {
+  const state = { loop: [Cm, E], channel: 4, bassChannel: 4, strikeAgain: false, ...output };
+  const sent: { on: boolean; channel: number; note: number; step: number }[] = [];
+  let now = 1000;
+  const transport = new Transport(
+    ([status, note], time) =>
+      sent.push({ on: status >> 4 === 9, channel: (status & 15) + 1, note, step: (time - 1000) / TICK / 6 }),
+    { now: () => now, every: () => () => {} },
+  );
+  const player = transport.add(createChordPlay(() => state));
+  transport.receive("a", [0xf8], now);
+  transport.receive("a", [0xfa], now);
+  player.start();
+  return {
+    state,
+    player,
+    transport,
+    run(steps: number) {
+      for (let i = 0; i < steps * 6; i++, now += TICK) transport.receive("a", [0xf8], now);
+    },
+    ons: (from: number, to: number) =>
+      sent.filter(({ on, step }) => on && step >= from - 0.1 && step < to - 0.1).map(({ note }) => note),
+    /** Notes started and not ended. */
+    hanging: () =>
+      sent.reduce((held, { on, channel, note }) => {
+        held.delete(`${channel}:${note}`);
+        return on ? held.add(`${channel}:${note}`) : held;
+      }, new Set<string>()).size,
+    sent,
+  };
+}
+
+test("strikes each chord once, and lets a note that stays keep ringing", () => {
+  const { run, ons, player, hanging } = setup();
+  run(12);
+  assert.deepEqual(ons(0, 4), Cm.notes);
+  assert.deepEqual(ons(4, 8), [40, 56, 59, 64]);
+  assert.deepEqual(ons(8, 12), [36, 55, 60, 63]);
+  assert.equal(hanging(), 5);
+  player.stop();
+  assert.equal(hanging(), 0);
+});
+
+test("strikes a note that stays again when asked", () => {
+  const { run, ons, hanging } = setup({ strikeAgain: true });
+  run(8);
+  assert.deepEqual(ons(4, 8), E.notes);
+  assert.equal(hanging(), 5);
+});
+
+test("a change to the sounding chord is heard within a 16th", () => {
+  const { run, ons, state, hanging } = setup();
+  run(1);
+  state.loop = [{ ...Cm, notes: moveVoice(Cm.notes, 4, 1) }, E];
+  run(2);
+  assert.deepEqual(ons(1, 4), [68]);
+  assert.equal(hanging(), 5);
+});
+
+test("the bass can have its own channel", () => {
+  const { run, sent } = setup({ bassChannel: 9 });
+  run(2);
+  assert.deepEqual([...new Set(sent.filter(({ channel }) => channel === 9).map(({ note }) => note))], [36]);
+});
+
+test("strikes the chord again after a device change ended it", () => {
+  const { run, transport, hanging } = setup();
+  run(1);
+  transport.endNotes();
+  assert.equal(hanging(), 0);
+  run(1);
+  assert.equal(hanging(), 5);
+});
+
+test("in the background each chord is struck once and never left hanging", () => {
+  const { run, transport, ons, hanging } = setup();
+  transport.setBackground(true);
+  run(8);
+  assert.deepEqual(ons(0, 4), Cm.notes);
+  assert.deepEqual(ons(4, 7.5), E.notes);
+  assert.equal(hanging(), 0);
+});
+
+test("edits a loop, and undoes every change", () => {
+  const first = chords.get().loop;
+  addChord();
+  assert.equal(chords.get().loop.length, 2);
+  assert.equal(chords.get().selected, 1);
+
+  tryDoor(E.notes);
+  assert.deepEqual(soundingLoop(chords.get())[1].notes, E.notes);
+  assert.notDeepEqual(chords.get().loop[1].notes, E.notes);
+  keepDoor();
+  assert.deepEqual(chords.get().loop[1].notes, E.notes);
+  assert.equal(chords.get().trying, null);
+
+  stepLength(1);
+  assert.equal(chords.get().loop[1].length, 20);
+  togglePin(4);
+  assert.equal(setChord(1, ""), false);
+  assert.equal(setChord(0, "m"), true);
+  assert.equal(chords.get().loop[1].notes[4], E.notes[4]);
+
+  remember();
+  setNotes(moveVoice(chords.get().loop[1].notes, 1, -1));
+  setNotes(moveVoice(chords.get().loop[1].notes, 1, -1));
+  removeChord();
+  assert.equal(chords.get().loop.length, 1);
+  removeChord();
+  assert.equal(chords.get().loop.length, 1);
+  for (let i = 0; i < 7; i++) undo();
+  assert.deepEqual(chords.get().loop, first);
+  undo();
+  assert.deepEqual(chords.get().loop, first);
+});

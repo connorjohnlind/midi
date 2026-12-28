@@ -2,10 +2,12 @@
  * Chords as notes: names, voicings, doors and what the other tabs read. Pure
  * functions: the same input always gives the same chords.
  */
+import type { Chord } from "./harmony.ts";
+
 export const VOICES = 5;
 export const MAX_CHORDS = 8;
 /** The lengths a chord can have, in 16ths. */
-export const LENGTHS = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32];
+export const CHORD_LENGTHS = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32];
 const LOWEST = 28;
 const HIGHEST = 88;
 const BASS_HIGHEST = 52;
@@ -16,15 +18,16 @@ const SHARPS = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A
 const SHARP_MAJOR_ROOTS = [2, 4, 7, 9, 11];
 const SHARP_MINOR_ROOTS = [1, 4, 6, 8, 9, 11];
 
-export interface Chord {
+/** One chord of a loop. */
+export type LoopChord = {
   /** In 16ths. */
   length: number;
   /** MIDI notes from low to high: the bass, then voices 1 to 4. */
   notes: number[];
   pins: boolean[];
-}
+};
 
-export interface ChordType {
+export type ChordType = {
   id: string;
   label: string;
   /** Semitones above the root. */
@@ -35,37 +38,24 @@ export interface ChordType {
   rank: number;
   /** The closest type of the other quality. */
   flip: string;
-}
+};
 
 /** What a chord's notes are called, in pitch classes. `type` is null when no chord type fits. */
-export interface ChordIdentity {
+export type ChordIdentity = {
   root: number;
   type: ChordType | null;
   bass: number;
-}
+};
 
-export interface Door {
+export type Door = {
   /** The device, such as "Far mediant". */
   name: string;
   /** How many notes the two plain triads share. */
   shared: number;
   notes: number[];
-}
+};
 
-/** The chord at one step, as the other tabs read it. */
-export interface ChordNow {
-  name: string;
-  root: number;
-  /** Pitch classes from the root up. */
-  tones: number[];
-  bass: number;
-  /** Seven pitch classes from the root up. */
-  scale: number[];
-  /** The step of the next chord change, or null when there is none. */
-  changesAt: number | null;
-}
-
-export const TYPES: ChordType[] = [
+export const CHORD_TYPES: ChordType[] = [
   { id: "", label: "major", tones: [0, 4, 7], minor: false, rank: 0, flip: "m" },
   { id: "m", label: "minor", tones: [0, 3, 7], minor: true, rank: 0, flip: "" },
   { id: "5", label: "fifth", tones: [0, 7], minor: false, rank: 2, flip: "5" },
@@ -91,7 +81,7 @@ export const TYPES: ChordType[] = [
   { id: "m7♭5", label: "minor 7 ♭5", tones: [0, 3, 6, 10], minor: true, rank: 2, flip: "maj7" },
   { id: "dim7", label: "diminished 7", tones: [0, 3, 6, 9], minor: true, rank: 3, flip: "maj7" },
 ];
-const PLAIN_FIRST = [...TYPES].sort((a, b) => a.rank - b.rank);
+const PLAIN_FIRST = [...CHORD_TYPES].sort((a, b) => a.rank - b.rank);
 
 /**
  * The moves out of a chord: semitones up to the new root, from a major and from
@@ -117,12 +107,12 @@ const upFrom = (root: number, tones: number[]) => unique(tones).sort((a, b) => m
 const tonesOf = (root: number, type: ChordType) => type.tones.map((tone) => pitchClass(root + tone));
 
 function typeOf(id: string): ChordType {
-  const type = TYPES.find((each) => each.id === id);
+  const type = CHORD_TYPES.find((each) => each.id === id);
   if (!type) throw new Error(`Unknown chord type: ${id}`);
   return type;
 }
 
-export function createChord(root: number, typeId: string, length = 16): Chord {
+export function createChord(root: number, typeId: string, length = 16): LoopChord {
   const near = [pitchClass(root) + 36, 55, 60, 63, 67];
   return { length, notes: voice(root, typeId, near)!, pins: Array(VOICES).fill(false) };
 }
@@ -210,12 +200,12 @@ function spacingCost(upper: number[]) {
 
 const travel = (from: number[], to: number[]) => sum(to.map((note, i) => Math.abs(note - from[i])));
 
-interface VoiceOptions {
+type VoiceOptions = {
   /** The notes of the chord that follows. */
   after?: number[] | null;
   /** The chord whose pinned notes must stay. */
-  pinned?: Chord | null;
-}
+  pinned?: LoopChord | null;
+};
 
 /**
  * Places a chord so its voices move as little as possible from `before`, and on
@@ -251,7 +241,7 @@ function bassNear(root: number, before: number, below: number) {
 }
 
 /** The moves out of `before`, for the chord now in that slot. The color of `before` carries over. */
-export function doors(before: Chord, current: Chord, after: Chord | null): Door[] {
+export function doors(before: LoopChord, current: LoopChord, after: LoopChord | null): Door[] {
   const { root, type } = identify(before.notes);
   const plain = (minor: boolean) => typeOf(minor ? "m" : "");
   const from = type ?? plain(pitchClasses(before.notes).includes(pitchClass(root + 3)));
@@ -305,7 +295,7 @@ export function moveVoice(notes: number[], index: number, by: number) {
 }
 
 /** Which chord a step falls in, and the steps where it starts and ends. Steps are 16ths from the song start. */
-export function chordIndexAt(chords: Chord[], step: number) {
+export function chordIndexAt(chords: LoopChord[], step: number) {
   const whole = Math.floor(step);
   let start = whole - mod(whole, sum(chords.map(({ length }) => length)));
   for (let index = 0; ; index++) {
@@ -332,7 +322,7 @@ const SCALES = [
  * One scale per chord: the one that holds most of the chord, then most of the
  * scale before it, so the notes around the chords change as little as they can.
  */
-export function scalesFor(chords: Chord[]) {
+export function scalesFor(chords: LoopChord[]) {
   const chordTones = chords.map(({ notes }) => unique([...tonesIn(notes), pitchClass(notes[0])]));
   const pick = (tones: number[], before: number[]) => {
     const kept = (list: number[], scale: number[]) => list.filter((tone) => scale.includes(tone)).length;
@@ -345,7 +335,7 @@ export function scalesFor(chords: Chord[]) {
 }
 
 /** What the other tabs read at a step. */
-export function chordAt(chords: Chord[], step: number): ChordNow {
+export function chordAt(chords: LoopChord[], step: number): Chord {
   const { index, end } = chordIndexAt(chords, step);
   const { notes } = chords[index];
   const { root, bass } = identify(notes);
