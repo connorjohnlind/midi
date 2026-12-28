@@ -23,6 +23,9 @@ returns what plays them: your own sampler, a MIDI output, or the synthesized pla
 `DrumPlayer` are the types to implement. Keep the function the same between renders,
 because a new one makes a new player.
 
+`onPlay` is called on every press that is about to make sound, with a function that stops
+it. Use it to stop one instrument when another starts.
+
 ```tsx
 <Drums pages={pages} createPlayer={createMySampler} />
 ```

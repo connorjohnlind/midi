@@ -74,6 +74,7 @@ export const Piano = ({
   playRange,
   accentColor = TOKENS.COLORS.UI.ACCENT,
   createPlayer,
+  onPlay,
   borderless,
   audioControls,
   activeChordSelection,
@@ -390,6 +391,7 @@ export const Piano = ({
     const player = playerRef.current;
     if (!player || notes.length === 0) return;
 
+    onPlay?.(stopPlayback);
     const request = playRequestRef.current + 1;
     playRequestRef.current = request;
     player.resume?.();

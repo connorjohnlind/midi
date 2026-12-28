@@ -12,6 +12,41 @@ type DrumSound = { tone?: Tone; noise?: Noise; second?: number; claps?: number }
 let context: AudioContext | undefined;
 const audio = () => (context ??= new AudioContext());
 
+// Half a second of silence, as a WAV file: 8-bit mono at 8 kHz, where 128 is silence.
+const silentFile = () => {
+  const length = 4000;
+  const view = new DataView(new ArrayBuffer(44 + length));
+  const text = (offset: number, value: string) =>
+    [...value].forEach((letter, i) => view.setUint8(offset + i, letter.charCodeAt(0)));
+  text(0, "RIFF");
+  view.setUint32(4, 36 + length, true);
+  text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  text(36, "data");
+  view.setUint32(40, length, true);
+  new Uint8Array(view.buffer, 44).fill(128);
+  return `data:audio/wav;base64,${btoa(String.fromCharCode(...new Uint8Array(view.buffer)))}`;
+};
+
+let silence: HTMLAudioElement | undefined;
+/**
+ * Starts the audio clock. Call it inside the press that starts the sound. In an iPhone app, Web Audio
+ * can run without being heard until the page has played an audio element, so this plays a silent one.
+ */
+const wake = () => {
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = "playback";
+  silence ??= new Audio(silentFile());
+  silence.play().catch(() => {});
+  return audio().resume();
+};
+
 const noiseBuffer = (ctx: AudioContext) => {
   const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -124,7 +159,7 @@ export const createDrumPlayer = (): DrumPlayer => {
   const toPerformance = (time: number) => performance.now() + (time - audio().currentTime) * 1000;
   return {
     canPlay: (instrument) => Boolean(drumFor(instrument)),
-    load: async () => audio().resume(),
+    load: wake,
     play: async (hits, duration, { loop = false, mutedRowKeys = [] } = {}) => {
       stop();
       const ctx = audio();
@@ -228,8 +263,8 @@ export const createPianoPlayer = (): PianoPlayer => {
     voices = [];
   };
   return {
-    load: async () => ctx.resume(),
-    resume: () => void ctx.resume(),
+    load: async () => {},
+    resume: () => void wake(),
     play: (notes, velocity = 0.7) => {
       stop();
       const start = ctx.currentTime + 0.01;

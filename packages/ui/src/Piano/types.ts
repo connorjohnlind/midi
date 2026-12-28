@@ -91,6 +91,11 @@ export type PianoProps = {
   accentColor?: string;
   /** Makes what plays the notes. Leave it out for a silent keyboard. */
   createPlayer?: () => PianoPlayer;
+  /**
+   * Called during each press that is about to make sound, before anything loads. `stop` ends the
+   * sound or the wait for it, and is safe to call at any later time.
+   */
+  onPlay?: (stop: () => void) => void;
   borderless?: boolean;
   audioControls?: PianoAudioControls;
   activeChordSelection?: PianoSelection | null;
