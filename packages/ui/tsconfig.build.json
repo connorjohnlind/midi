@@ -1,13 +1,20 @@
 {
-  "extends": "../../tsconfig.json",
   "compilerOptions": {
-    // Reads the built midi package, as an app would.
-    "customConditions": [],
-    "noEmit": false,
-    "outDir": "dist",
-    "rootDir": "src",
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": [],
     "declaration": true,
-    "rewriteRelativeImportExtensions": true
+    "outDir": "dist",
+    "rootDir": "src"
   },
   "include": ["src"]
 }

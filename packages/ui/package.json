@@ -8,7 +8,6 @@
     "url": "git+https://github.com/connorjohnlind/midi.git",
     "directory": "packages/ui"
   },
-  "homepage": "https://midi.connorlind.com",
   "type": "module",
   "sideEffects": [
     "**/*.css"
@@ -31,13 +30,12 @@
   "scripts": {
     "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "prepack": "npm run build",
-    "test": "node --conditions=source --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\""
   },
   "peerDependencies": {
     "react": ">=18"
   },
   "dependencies": {
-    "@connorjohnlind/midi": "^0.2.0",
     "lucide-react": "^1.14.0"
   }
 }

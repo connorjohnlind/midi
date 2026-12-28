@@ -13,6 +13,7 @@ export * from "./utils/hover.ts";
 export * from "./Chords/index.ts";
 export * from "./Circle/index.ts";
 export * from "./Drums/index.ts";
+export * from "./notes/index.ts";
 export * from "./Panel/index.ts";
 export * from "./Piano/index.ts";
 export * from "./Pill/index.ts";
