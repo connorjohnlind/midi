@@ -27,6 +27,23 @@ because a new one makes a new player.
 <Drums pages={pages} createPlayer={createMySampler} />
 ```
 
+## Without a build step
+
+`@connorjohnlind/ui/browser` is one file with React and everything else inside, for a
+page that loads it from a CDN. `mount` draws a component and returns a function that
+draws it again with new props.
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.0/theme/theme.css" />
+<div id="piano"></div>
+<script type="module">
+  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.0/dist/browser.js";
+  const update = mount(document.getElementById("piano"), Piano, { octaves: 2 });
+</script>
+```
+
+An app that already has React imports from `@connorjohnlind/ui` instead.
+
 ## Rules
 
 - It stands alone: it never imports from outside this folder, except React and icons.
