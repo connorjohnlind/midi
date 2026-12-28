@@ -7,3 +7,4 @@ export * from "./notes.ts";
 export * from "./rhythm.ts";
 export * from "./transport.ts";
 export * from "./value.ts";
+export * from "./chords.ts";

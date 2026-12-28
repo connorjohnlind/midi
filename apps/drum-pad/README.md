@@ -90,6 +90,23 @@ The very first step after pressing play is always late by the delay, because the
 phone only hears about the start once it has happened. To record without it, let the
 pattern play through once, then start live recording while it is playing.
 
+## Write chords
+
+The Chords tab builds a loop of one to eight chords and plays it on your synth. The
+page makes no sound itself, and says so when no synth is connected. Set the synth's
+track to play chords, and its channel to the tab's, 4 to start with.
+
+- **Strands:** each colored line is one voice, with the bass below. Tap a chord to
+  hear it between its neighbors. Drag a note to move it, or press and hold to pin it.
+- **Doors:** the moves out of the chord before, from near, sharing two notes, to
+  farthest, sharing none. Tap one to hear it in place, then Keep, or tap it again to
+  go back. Pinned notes stay.
+- **Chord:** picks any root and type, and sets the length.
+- **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
+  Choose the second for sounds that fade while a key is held.
+
+While the loop plays, the Melodics tab follows its chords.
+
 ## Findings
 
 The live page plays the hardware from a real phone. The table fills in once each
