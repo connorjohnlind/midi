@@ -53,3 +53,7 @@ npm trust github @connorjohnlind/midi --repo connorjohnlind/midi --file publish.
 - `engine` never imports from `ui` or `midi`, or touches the page.
 - Colors, spacing and type sizes live in `src/ui/TOKENS.ts`, and match `theme/theme.css`.
 - Apps in this repo use the source directly. `npm run build` makes what is published.
+
+## License
+
+[MIT](LICENSE). The Selawik font in `theme/fonts/` has its own license beside it.
