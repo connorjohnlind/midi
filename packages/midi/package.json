@@ -1,6 +1,6 @@
 {
   "name": "@connorjohnlind/midi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MIDI sequencer engine, music theory and Web MIDI for the browser",
   "license": "MIT",
   "repository": {

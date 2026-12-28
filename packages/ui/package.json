@@ -37,7 +37,7 @@
     "react": ">=18"
   },
   "dependencies": {
-    "@connorjohnlind/midi": "^0.1.0",
+    "@connorjohnlind/midi": "^0.2.0",
     "lucide-react": "^1.14.0"
   }
 }

@@ -23,15 +23,15 @@ it to `main` publishes that version through `.github/workflows/publish.yaml`, wh
 trusts in place of a token. When `ui` needs something new from `midi`, raise both, and
 the `midi` version in `ui`'s dependencies.
 
-The first versions set that trust up, once, from the repo's root with npm 11.15 or later:
+A new package's first version sets that trust up, once, from the repo's root with npm
+11.15 or later:
 
 ```sh
 npm ci
+npm run build
 npm login
-npm publish -w packages/midi
-npm publish -w packages/ui
-npm trust github @connorjohnlind/midi --repo connorjohnlind/midi --file publish.yaml --allow-publish
-npm trust github @connorjohnlind/ui --repo connorjohnlind/midi --file publish.yaml --allow-publish
+npm publish -w packages/<name>
+npm trust github @connorjohnlind/<name> --repo connorjohnlind/midi --file publish.yaml --allow-publish
 ```
 
 ## Rules
