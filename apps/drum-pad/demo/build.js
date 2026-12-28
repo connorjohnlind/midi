@@ -32,6 +32,7 @@ const demoStyle =
 const html = (await read("../public/index.html"))
   .replace("</title>", () => ` demo</title>\n    <meta name="claude:search" content="${search}" />`)
   .replace(/ *<link rel="(manifest|icon)".*\n/g, "")
+  .replace(/ *<a id="preview".*\n/, "")
   .replace(/<link rel="stylesheet".*>/, () => `<style>\n${css}${demoStyle}\n</style>`)
   .replace(
     "</main>",
