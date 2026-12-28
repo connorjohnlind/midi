@@ -1,0 +1,52 @@
+{
+  "name": "@connorjohnlind/midi",
+  "version": "0.1.0",
+  "description": "MIDI sequencer engine and music interface components for the browser",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/connorjohnlind/midi.git",
+    "directory": "packages/midi"
+  },
+  "homepage": "https://midi.connorlind.com",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "theme"
+  ],
+  "exports": {
+    "./engine": {
+      "source": "./src/engine/index.ts",
+      "types": "./dist/engine/index.d.ts",
+      "default": "./dist/engine/index.js"
+    },
+    "./midi": {
+      "source": "./src/midi/index.ts",
+      "types": "./dist/midi/index.d.ts",
+      "default": "./dist/midi/index.js"
+    },
+    "./ui": {
+      "source": "./src/ui/index.ts",
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
+    },
+    "./theme.css": "./theme/theme.css"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "lucide-react": "^1.14.0"
+  }
+}

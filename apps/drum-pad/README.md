@@ -1,8 +1,7 @@
 # midi
 
-Sixteen pads and a Euclidean sequencer that send MIDI from Chrome or Brave on an
-Android phone to the Digitakt II or Digitone II. Plain HTML and JavaScript in
-`public/`, no install or build step.
+Drums and evolving melodic lines, sent as MIDI from Chrome or Brave on an Android
+phone to the Digitakt II or Digitone II. The app sends MIDI only and makes no sound.
 
 Open it at https://midi.connorlind.com.
 
@@ -32,9 +31,11 @@ In Settings > MIDI Config (menu names can vary by OS version):
   4. If the page says a pad was sent but the box is silent, check in CME's
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
-## Play
+Without a box sending a clock, the app keeps its own tempo, set beside the bar count.
 
-Tap Connect MIDI and allow it, then choose the device and channel.
+## Pads
+
+On the Drums tab, choose Pads. Pick the channel and what the pads play under them.
 
 | Pads play           | Notes sent | On the Digitakt II               |
 | ------------------- | ---------- | -------------------------------- |
@@ -43,16 +44,16 @@ Tap Connect MIDI and allow it, then choose the device and channel.
 
 Notes end when a finger lifts, the page is hidden or the device changes.
 
-## Sequence
+## Drums
 
-On the Sequencer tab, which opens first, tap Start, then press play on the box. The pattern follows
+Tap Start, then press play on the box. The pattern follows
 the box's tempo, start, stop, continue and song position, and keeps playing while
-the Pads tab is open. If the box was already playing when the page opened, stop
+other tabs are open. If the box was already playing when the page opened, stop
 it and press play again so the page knows where the bar starts.
 
 Each of the four lines spreads a number of hits as evenly as possible over its
 steps, so "5 in 16, shifted 2" is a Euclidean rhythm moved two steps later. Each
-line plays a pad, through the same channel and note settings as the Pads tab.
+line plays a pad, through the same channel and note settings as the pads.
 New pattern picks new hit counts and shifts.
 
 | Knob      | From 0 to 100                                                    |
@@ -66,7 +67,19 @@ New pattern picks new hit counts and shifts.
 
 Drag a knob up or down; double-tap returns it to its starting value.
 
-### Timing
+## Melodics
+
+Two lines, A and B, each with its own row of notes, 16 knobs, channel and mute. Short
+loops of different lengths read the same few notes, so the line keeps changing without
+new notes. Every knob is explained in [`design/melodics.md`](../../design/melodics.md).
+
+- **New row** picks new notes, and **Back** returns to any of the last 16 rows.
+- **Drag a note** to change its pitch, and tap it to pin it, so Mutate leaves it alone.
+- **Link B to A** makes B read A's notes through its own rhythm.
+- **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
+  portamento on LEGATO ONLY.
+
+## Timing
 
 Notes are sent early to make up for the connection's delay, so a **Timing trim** of 0
 lands on the grid. The correction is 22 ms, measured on a Digitakt II through a WIDI
@@ -76,6 +89,23 @@ your setup, trim them earlier or later; the trim is remembered for that device.
 The very first step after pressing play is always late by the delay, because the
 phone only hears about the start once it has happened. To record without it, let the
 pattern play through once, then start live recording while it is playing.
+
+## Write chords
+
+The Chords tab builds a loop of one to eight chords and plays it on your synth. The
+page makes no sound itself, and says so when no synth is connected. Set the synth's
+track to play chords, and its channel to the tab's, 4 to start with.
+
+- **Strands:** each colored line is one voice, with the bass below. Tap a chord to
+  hear it between its neighbors. Drag a note to move it, or press and hold to pin it.
+- **Doors:** the moves out of the chord before, from near, sharing two notes, to
+  farthest, sharing none. Tap one to hear it in place, then Keep, or tap it again to
+  go back. Pinned notes stay.
+- **Chord:** picks any root and type, and sets the length.
+- **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
+  Choose the second for sounds that fade while a key is held.
+
+While the loop plays, the Melodics tab follows its chords.
 
 ## Findings
 
@@ -93,13 +123,9 @@ connection is confirmed separately.
 
 ## Develop
 
-- `npm start` serves the page at `http://localhost:8080`, where Chrome allows MIDI.
-- `npm test` checks the note messages, clock following and patterns.
-- `npm run demo` builds a single-file demo that simulates the box and beeps
-  instead of sending MIDI.
-- `public/engine.js` (patterns), `clock.js` and `sequencer.js` have no page or MIDI
-  access, so other apps can share them.
-- `public/midi-port.js` is the only file that touches Web MIDI, so a native
-  wrapper can replace it.
-- Merging a change in `public/` to `main` publishes it to https://midi.connorlind.com
+- `npm run dev` serves the page at `http://localhost:5173`, where Chrome allows MIDI.
+- `src/tabs/` holds one folder for each tab. They share the box, clock, swing and
+  harmony in `src/services.ts`, and take the rest from
+  [`packages/midi`](../../packages/midi/README.md).
+- Merging a change to `main` publishes it to https://midi.connorlind.com
   (`.github/workflows/deploy.yaml`).

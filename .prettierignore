@@ -1,0 +1,6 @@
+local/
+dist/
+**/*.md
+packages/midi/theme/fonts/
+design/chords/
+design/mock/

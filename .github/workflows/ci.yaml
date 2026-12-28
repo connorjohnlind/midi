@@ -2,10 +2,12 @@ name: ci
 
 on:
   pull_request:
-    branches: [main]
     paths:
       - "apps/**"
+      - "packages/**"
       - "design/**"
+      - "package*.json"
+      - "tsconfig.json"
       - ".github/workflows/**"
       - "!**.md"
 
@@ -20,15 +22,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    defaults:
-      run:
-        working-directory: apps/drum-pad
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run typecheck
       - run: npm test
-      - run: npm run demo
-      - run: node --test
-        working-directory: design/melodics
+      - run: npm run build

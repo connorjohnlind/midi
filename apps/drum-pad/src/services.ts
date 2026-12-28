@@ -1,0 +1,86 @@
+import { createHarmony, createValue, Transport } from "@connorjohnlind/midi/engine";
+import { type MidiPort, midiPermission, openMidi } from "@connorjohnlind/midi/midi";
+import { createDevice } from "./device.ts";
+import { save, saved } from "./settings.ts";
+
+const CHECK_MS = 250;
+
+/** What every tab shares: one box, one clock, one swing and one harmony. */
+export const device = createDevice();
+export const transport = new Transport((data, time) => device.send(data, time));
+export const harmony = createHarmony(saved.key);
+export const swing = createValue(saved.swing ?? saved.macros?.swing ?? 0);
+/** The tempo while no box sends a clock. */
+export const bpm = createValue(saved.bpm ?? 120);
+/** `message` replaces the status line until the connection works. */
+export const connection = createValue<{ state: "idle" | "opening" | "open" | "unsupported"; message: string }>({
+  state: "idle",
+  message: "",
+});
+
+transport.swing = swing.get();
+transport.bpm = bpm.get();
+swing.onChange((value) => {
+  transport.swing = value;
+  save("swing", value);
+});
+bpm.onChange((value) => {
+  transport.bpm = value;
+  save("bpm", value);
+});
+harmony.key.onChange((key) => save("key", key));
+device.state.onChange(() => (transport.early = device.early()));
+device.onLeave(() => transport.endNotes());
+
+let wakeLock: WakeLockSentinel | null = null;
+
+export async function connect() {
+  connection.set({ state: "opening", message: "" });
+  let midi: MidiPort;
+  try {
+    midi = await openMidi();
+  } catch (error) {
+    const { name, message } = error as Error;
+    connection.set({
+      state: "idle",
+      message: ["NotAllowedError", "SecurityError"].includes(name)
+        ? "Chrome blocked MIDI. Tap the icon beside the address, allow MIDI devices, then connect again."
+        : `MIDI didn't open: ${message}`,
+    });
+    return;
+  }
+  midi.onMessage((source, data, time) => transport.receive(source, data, time));
+  device.connect(midi);
+  connection.set({ state: "open", message: "" });
+  keepScreenOn();
+}
+
+/** Call once when the page opens. */
+export async function start() {
+  document.addEventListener("visibilitychange", () => {
+    transport.setBackground(document.hidden);
+    if (!document.hidden && connection.get().state === "open") keepScreenOn();
+  });
+  window.addEventListener("pagehide", () => transport.endNotes());
+  setInterval(() => transport.checkClock(), CHECK_MS);
+
+  const permission = await midiPermission();
+  if (permission === "unsupported") {
+    connection.set({
+      state: "unsupported",
+      message: "This browser can't send MIDI. Open the page in Chrome on Android or on a computer.",
+    });
+  } else if (permission === "granted") {
+    connect();
+  }
+}
+
+async function keepScreenOn() {
+  if (wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => (wakeLock = null));
+  } catch {
+    // Unsupported or refused; the page works without it.
+  }
+}

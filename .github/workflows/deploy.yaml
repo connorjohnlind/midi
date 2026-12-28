@@ -5,7 +5,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "apps/drum-pad/public/**"
+      - "apps/drum-pad/**"
+      - "packages/midi/**"
+      - "package-lock.json"
       - ".github/workflows/deploy.yaml"
   workflow_dispatch:
 
@@ -24,10 +26,16 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w drum-pad
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-region: us-east-1
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           mask-aws-account-id: true
       # no-cache makes CloudFront and browsers check for a newer copy each time.
-      - run: aws s3 sync apps/drum-pad/public s3://connorlind-midi-site --delete --cache-control no-cache
+      - run: aws s3 sync apps/drum-pad/dist s3://connorlind-midi-site --delete --cache-control no-cache

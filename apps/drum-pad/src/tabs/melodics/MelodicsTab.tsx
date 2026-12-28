@@ -1,0 +1,215 @@
+import {
+  cellAt,
+  cycleBars,
+  type KnobId,
+  lanesOf,
+  type LineId,
+  type Mode,
+  newRow,
+  NOTE_NAMES,
+  START,
+  STEPS,
+} from "@connorjohnlind/midi/engine";
+import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/midi/ui";
+import { type ReactNode, useState } from "react";
+import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
+import { useCurrentStep } from "../../hooks.ts";
+import { harmony, swing } from "../../services.ts";
+import { barsText, hintOf, KNOB_ROWS, labelOf } from "./knobs.ts";
+import { melodics, melodicsPlayer } from "./melodics.ts";
+import { NotesLane } from "./NotesLane.tsx";
+import "./melodics.css";
+
+const LANE_HEIGHT = 18;
+const LINES = [
+  { value: "0", label: "A" },
+  { value: "1", label: "B" },
+];
+const MOVES = [
+  { value: "step", label: "Every step" },
+  { value: "hit", label: "Every hit" },
+];
+const KEYS = (["minor", "major"] as Mode[]).flatMap((mode) =>
+  NOTE_NAMES.map((name, root) => ({ value: `${root} ${mode}`, label: `${name} ${mode}` })),
+);
+
+export const MelodicsTab = () => {
+  const [id, setId] = useState<LineId>(0);
+  const { lines, linked, restart } = useValue(melodics.state);
+  const key = useValue(harmony.key);
+  const sharedSwing = useValue(swing);
+  const songStep = useCurrentStep(melodicsPlayer);
+
+  const { channel, muted, everyHit } = lines[id];
+  const followsA = linked && id === 1;
+  const row = melodics.rowOf(id);
+  const canGoBack = lines[followsA ? 0 : id].past.length > 0;
+  const knobs = { ...lines[id].knobs, swing: sharedSwing };
+  const lanes = lanesOf(row, knobs);
+  const chord = harmony.chordAt(songStep ?? 0);
+  const step = songStep === null ? null : melodics.laneStep(songStep);
+  const note = songStep === null || muted ? null : melodics.noteOf(id, songStep);
+  // During rests the row waits in "every hit", so only a note shows its place.
+  const cell = note?.cell ?? (step === null || everyHit ? null : cellAt(step, knobs));
+
+  const lane = (name: string, steps: boolean[], level: StepLevel) => (
+    <Lane name={name} length={steps.length}>
+      <StepRow
+        label={name}
+        steps={steps.map((on) => (on ? level : null))}
+        current={step === null ? null : step % steps.length}
+        columns={STEPS}
+        height={LANE_HEIGHT}
+      />
+    </Lane>
+  );
+  const setKnob = (knob: KnobId, value: number) =>
+    knob === "swing" ? swing.set(value) : melodics.setKnob(id, knob, value);
+
+  return (
+    <>
+      <div className="actions">
+        <PlayButton player={melodicsPlayer} />
+        <Toggle
+          options={LINES}
+          value={String(id)}
+          onValueChange={(next) => setId(Number(next) as LineId)}
+          ariaLabel="Line"
+          size="compact"
+          uniformWidth
+          fullWidth
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          aria-pressed={muted}
+          onClick={() => melodics.change(id, { muted: !muted })}
+        >
+          {muted ? "Unmute" : "Mute"} {id ? "B" : "A"}
+        </Button>
+      </div>
+
+      <div className="card lane-list" style={{ opacity: muted ? 0.5 : 1 }}>
+        <Lane name="Notes" length={lanes.notes}>
+          <NotesLane
+            row={row}
+            knobs={knobs}
+            length={lanes.notes}
+            current={cell}
+            sounding={note !== null}
+            onChange={(next, isMore) => melodics.setRow(id, next, !isMore)}
+          />
+        </Lane>
+        {lane("Gate", lanes.gate, "normal")}
+        {lane("Mask", lanes.mask, "soft")}
+        {lane("Accent", lanes.accent, "normal")}
+        {lane("Slide", lanes.slide, "normal")}
+        {lane("Octave", lanes.octave, "normal")}
+        <p className="lane-foot">
+          <span>Repeats after {barsText(cycleBars(knobs))}</span>
+          <span>
+            Chord <b>{chord.name}</b>
+          </span>
+        </p>
+      </div>
+
+      <div className="actions">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => melodics.setRow(id, newRow(Math.floor(Math.random() * 2 ** 31)))}
+        >
+          New row
+        </Button>
+        <Button type="button" variant="ghost" disabled={!canGoBack} onClick={() => melodics.back(id)}>
+          Back
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-pressed={linked}
+          onClick={() => melodics.state.set({ ...melodics.state.get(), linked: !linked })}
+        >
+          {linked ? "Unlink B" : "Link B to A"}
+        </Button>
+      </div>
+
+      <div className="card knob-rows">
+        {KNOB_ROWS.map(({ title, knobs: ids }) => (
+          <KnobGroup key={title} title={title} columns={4}>
+            {ids.map((knob) => (
+              <Knob
+                key={knob}
+                label={labelOf(knob)}
+                centerLabel={String(Math.round(knobs[knob] * 100))}
+                hint={hintOf(knob, knobs, chord, followsA)}
+                value={knobs[knob]}
+                start={START[knob]}
+                onChange={(value) => setKnob(knob, value)}
+              />
+            ))}
+          </KnobGroup>
+        ))}
+      </div>
+
+      <section className="settings" aria-label="Melodics settings">
+        <Select
+          label="Key"
+          options={KEYS}
+          value={`${key.root} ${key.mode}`}
+          onValueChange={(next) => {
+            const [root, mode] = next.split(" ");
+            harmony.key.set({ root: Number(root), mode: mode as Mode });
+          }}
+        />
+        <ChannelSelect
+          label={`Line ${id ? "B" : "A"} channel`}
+          value={channel}
+          onValueChange={(next) => melodics.change(id, { channel: next })}
+        />
+        <Choice label="Notes move">
+          <Toggle
+            options={MOVES}
+            value={everyHit ? "hit" : "step"}
+            onValueChange={(next) => melodics.change(id, { everyHit: next === "hit" })}
+            ariaLabel="Notes move"
+            size="xs"
+            uniformWidth
+            fullWidth
+          />
+        </Choice>
+        <Choice label="Restart every 8 bars">
+          <Toggle
+            options={[
+              { value: "off", label: "Off" },
+              { value: "on", label: "On" },
+            ]}
+            value={restart ? "on" : "off"}
+            onValueChange={(next) => melodics.state.set({ ...melodics.state.get(), restart: next === "on" })}
+            ariaLabel="Restart every 8 bars"
+            size="xs"
+            uniformWidth
+            fullWidth
+          />
+        </Choice>
+      </section>
+    </>
+  );
+};
+
+const Lane = ({ name, length, children }: { name: string; length: number; children: ReactNode }) => (
+  <div className="lane">
+    <span>
+      {name}
+      <small>{length} steps</small>
+    </span>
+    {children}
+  </div>
+);
+
+const Choice = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="choice">
+    <span>{label}</span>
+    {children}
+  </div>
+);

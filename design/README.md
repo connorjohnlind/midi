@@ -1,19 +1,19 @@
 # Design
 
-Designs for the two tabs that come next, [Melodics](melodics.md) and
-[Chords](chords.md), with their mocks and the code that makes a clip of each idea.
+Designs for the [Melodics](melodics.md) and
+[Chords](chords.md) tabs, with their mocks and the code that makes a clip of each idea.
 
 | Folder | Holds |
 | --- | --- |
 | `mock/` | A page for each tab, at phone width. The scripts below draw them |
-| `melodics/` | The tab's rules, with tests, and the five Melodics clips |
+| `melodics/` | The five Melodics clips |
 | `chords/` | The four Chords clips |
 
 Both write their clips and stills to `local/`, which is never committed.
 
 ## Melodics clips
 
-- `lanes.js`: the rules, as pure functions. `node --test` checks them.
+- The rules are in `packages/midi/src/engine/lanes.ts`.
 - `clips.js`: what each clip plays and which knob moves.
 - `synth.csd`: the sounds, in Csound.
 - `render.js`: plays, films and joins them.
