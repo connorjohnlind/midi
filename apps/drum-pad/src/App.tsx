@@ -166,10 +166,10 @@ const Status = () => {
 /** What to do when the page and the box aren't playing together. */
 function syncHint(sync: Sync, heardTransport: boolean) {
   if (sync === "own")
-    return "The box isn’t sending its clock. To play in time with it, turn on Clock Send and Transport Send in its MIDI sync settings.";
+    return "The box isn’t sending its clock. To play in time with it, turn on Clock Send and Transport Send on it, in Settings > MIDI Config > Sync.";
   if (sync === "stopped" && !heardTransport)
-    return "If it’s already playing, stop it and press play again. If nothing changes, turn on Transport Send in its MIDI sync settings.";
-  if (sync === "noClock") return "Turn on Clock Send in its MIDI sync settings, then press play again.";
+    return "If it’s already playing, stop it and press play again. If nothing changes, turn on Transport Send on it, in Settings > MIDI Config > Sync.";
+  if (sync === "noClock") return "Turn on Clock Send on it, in Settings > MIDI Config > Sync, then press play again.";
   if (sync === "lost") return "Press play on the box again, or tap Stop and Start here to use this page’s tempo.";
   return "";
 }
