@@ -49,10 +49,10 @@ page that loads it from a CDN. `mount` draws a component and returns a function 
 draws it again with new props.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.1/theme/theme.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.2/theme/theme.css" />
 <div id="piano"></div>
 <script type="module">
-  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.1/dist/browser.js";
+  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.2/dist/browser.js";
   const update = mount(document.getElementById("piano"), Piano, { octaves: 2 });
 </script>
 ```
