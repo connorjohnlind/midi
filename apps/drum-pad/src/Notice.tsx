@@ -14,13 +14,7 @@ export const ConnectionNotice = () => {
   return text && <Line>{text}</Line>;
 };
 
-/** What to do when a tab was started and can't play in time with the box, or nothing. */
-export const PlayNotice = ({ player }: { player: Player }) => {
-  const isOn = useIsOn(player);
-  return <Notice text={useSyncProblem(isOn, "it plays at the page’s own tempo")} />;
-};
-
-/** The same for a tab that records. `length` is the cycle's, in steps. */
+/** What to do when a tab can't play or record in time with the box, or nothing. `length` is the cycle's, in steps. */
 export const TakeNotice = ({ player, take, length }: { player: Player; take: Take; length: number }) => {
   const isOn = useIsOn(player);
   const { phase } = useValue(take.state);

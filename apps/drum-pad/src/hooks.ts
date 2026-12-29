@@ -8,9 +8,6 @@ const SYNC_CHECK_MS = 250;
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
 
-/** The step sounding now, or null while the player is off or nothing plays. */
-export const useCurrentStep = (player: Player): number | null => useSongStep(useIsOn(player));
-
 /** The step the song is on, or null when nothing plays or it isn't wanted. */
 export const useSongStep = (wanted: boolean): number | null => {
   const [step, setStep] = useState<number | null>(null);

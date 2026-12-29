@@ -52,6 +52,7 @@ Channel and Pads play set what the pads send:
 | Pads play           | Notes sent | On the Digitakt II               |
 | ------------------- | ---------- | -------------------------------- |
 | Tracks 1–16         | 0–15       | Each pad triggers its own track  |
+| Channels 1–16 | Middle C, each pad on its own channel | Each pad plays the track on its channel |
 | Notes from middle C | 60–75      | Pads play one sound up the scale |
 
 | Knob      | From 0 to 100                                                    |
@@ -117,8 +118,17 @@ new notes. Every knob is explained in [`design/melodics.md`](../../design/melodi
 
 ## Record into the box
 
-Record, on the Melodics and Chords tabs, plays one clean cycle for the box to record
+Record plays one clean cycle for the box to record
 while it keeps looping. Leave the box in live recording, and the page does the timing.
+
+On a Digitakt II, for drums, once:
+
+1. Give the pattern as many steps as Record has bars: 16 for each. The longest is 128.
+2. In Settings > MIDI Config > Port Config, turn on Receive Notes.
+3. Set Channel on the Drums tab to the box's Auto Channel, in Settings > MIDI Config >
+   Channels, and leave Pads play on Tracks 1–16. If every line lands on one track, choose
+   Channels 1–16, which needs the box's tracks on channels 1 to 16.
+4. Hold **RECORD** and press **PLAY** to start live recording.
 
 On a Digitone II, once:
 
@@ -145,7 +155,9 @@ Then, whenever a part is ready:
 - **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
   box keeps one length for all the notes of a step. After a take, Melodics keeps following
   the chords.
-- **Melodics:** the menu beside Record sets the bars. Mute a line to leave it out.
+- **Drums:** a take is what the lines would play at that place in the song, with Drop,
+  Accent and Polymeter as they fall. The box then repeats exactly that.
+- **Melodics and Drums:** the menu beside Record sets the bars. Mute a line to leave it out.
 - **If the box restarts or the page is hidden** during a take, it waits and starts over.
 
 ## Play it from a knob controller

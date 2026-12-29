@@ -24,7 +24,7 @@ import {
 
 /** Sizes in the drawing's own units, which are pixels on a 393 px wide phone. */
 const WIDTH = 335;
-const HEAD = 36;
+const HEAD = 48;
 const UPPER = 206;
 const BASS = 62;
 const HEIGHT = HEAD + UPPER + BASS;
@@ -33,39 +33,18 @@ const GAP = 3;
 const NARROWEST = 34;
 const MOST_PER_SEMITONE = 10;
 const HOLD_MS = 450;
-/** Letter sizes in a chord's name, and how wide a letter is for its size. */
-const LARGE = 14;
-const SMALL = 11;
-const LETTER = 0.62;
+const PINCH = NARROWEST + 14;
 
 type Span = { x: number; width: number };
 type Drag = { notes: number[]; y: number; perSemitone: number; moved: boolean; timer: ReturnType<typeof setTimeout> };
 
-/** A chord's name, in the parts that are written large and small. */
-function headOf(notes: number[]) {
-  const { root, type, bass } = nameParts(notes);
-  if (root.includes(" ")) return { large: "…", small: "" };
-  const isMinor = /^m(?!aj)/.test(type);
-  const rest = type.slice(isMinor ? 1 : 0);
-  // Without its brackets, "m(maj7)" would read as "mmaj7".
-  const small = rest === "(maj7)" ? rest : rest.replace(/[()]/g, "");
-  return { large: root + (isMinor ? "m" : ""), small: small + bass };
-}
-
-type Head = ReturnType<typeof headOf>;
-const headWidth = ({ large, small }: Head) => large.length * LARGE * LETTER + small.length * SMALL * LETTER + 8;
-
-/** Column widths follow the chords' lengths, but leave room to tap and for the name. */
+/** Column widths follow the chords' lengths, but stay wide enough to tap. */
 function columns(loop: LoopChord[]): Span[] {
   const total = loop.reduce((sum, { length }) => sum + length, 0);
-  const wanted = loop.map(({ notes }) => Math.max(NARROWEST, headWidth(headOf(notes))));
-  const needed = wanted.reduce((sum, width) => sum + width, 0);
-  // When the names don't all fit, every column gives up the same share, and its name shrinks to match.
-  const share = Math.min(1, WIDTH / needed);
-  const spare = WIDTH - needed * share;
+  const spare = WIDTH - NARROWEST * loop.length;
   let x = 0;
-  return loop.map(({ length }, i) => {
-    const width = wanted[i] * share + (spare * length) / total;
+  return loop.map(({ length }) => {
+    const width = NARROWEST + (spare * length) / total;
     x += width;
     return { x: x - width, width };
   });
@@ -293,8 +272,10 @@ function gripFor(notes: number[], index: number, y: (note: number) => number) {
 type ColumnProps = { index: number; chord: LoopChord; span: Span; isSelected: boolean; isPlaying: boolean };
 
 const Column = ({ index, chord: { notes }, span: { x, width }, isSelected, isPlaying }: ColumnProps) => {
-  const head = headOf(notes);
-  const fit = Math.min(1, width / headWidth(head));
+  const { root, type, bass } = nameParts(notes);
+  const isMinor = /^m(?!aj)/.test(type);
+  const isNamed = !root.includes(" ");
+  const lines = [isNamed ? root + (isMinor ? "m" : "") : "…", type.slice(isMinor ? 1 : 0).replace(/[()]/g, ""), bass];
   return (
     <g
       className={`column${isSelected ? " selected" : ""}${isPlaying ? " playing" : ""}`}
@@ -310,10 +291,16 @@ const Column = ({ index, chord: { notes }, span: { x, width }, isSelected, isPla
       }}
     >
       <rect x={x + 1} y={0} width={width - 2} height={HEIGHT} rx={8} />
-      <text x={x + width / 2} y={17} fontSize={LARGE * fit}>
-        {head.large}
-        <tspan fontSize={SMALL * fit}>{head.small}</tspan>
-      </text>
+      {lines.filter(Boolean).map((line, i) => (
+        <text
+          key={i}
+          className={`${i ? "chord-rest" : "chord-root"}${width < PINCH ? " narrow" : ""}`}
+          x={x + width / 2}
+          y={16 + i * 13}
+        >
+          {line}
+        </text>
+      ))}
     </g>
   );
 };

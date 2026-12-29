@@ -1,11 +1,13 @@
-import { buildLanes, type Macros } from "@connorjohnlind/midi";
+import { buildLanes, type Macros, STEPS } from "@connorjohnlind/midi";
 import { Button, Knob, Select, type StepLevel, StepRow, useValue } from "@connorjohnlind/ui";
-import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
-import { PlayNotice } from "../../Notice.tsx";
-import { useIsFromLink, useCurrentStep } from "../../hooks.ts";
+import { BarsSelect, ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
+import { TakeNotice } from "../../Notice.tsx";
+import { useIsFromLink, useIsOn, useSongStep } from "../../hooks.ts";
 import { swing } from "../../services.ts";
+import { TakeButton } from "../../TakeButton.tsx";
+import { TAKE_BARS } from "../../takeBars.ts";
 import { macrosFor, setMacro } from "./controls.ts";
-import { changeDrums, drums, drumsPlayer, padOf } from "./drums.ts";
+import { changeDrums, drums, drumsPlayer, drumsTake, OWN_CHANNELS, padOf, takeBars } from "./drums.ts";
 import { drumFor, type DrumPattern } from "./pattern.ts";
 
 const COLUMNS = 16;
@@ -13,6 +15,7 @@ const LANE_HEIGHT = 24;
 const PADS = Array.from({ length: 16 }, (_, i) => ({ value: i, label: `Pad ${i + 1}` }));
 const PAD_NOTES = [
   { value: 0, label: "Tracks 1–16" },
+  { value: OWN_CHANNELS, label: "Channels 1–16" },
   { value: 60, label: "Notes from middle C" },
 ];
 export const DrumsTab = () => {
@@ -21,7 +24,9 @@ export const DrumsTab = () => {
     <>
       <DrumSequencer />
       <section className="settings" aria-label="Drums output">
-        <ChannelSelect label="Channel" value={channel} onValueChange={(next) => changeDrums({ channel: next })} />
+        {firstNote !== OWN_CHANNELS && (
+          <ChannelSelect label="Channel" value={channel} onValueChange={(next) => changeDrums({ channel: next })} />
+        )}
         <Select
           label="Pads play"
           options={PAD_NOTES}
@@ -37,12 +42,21 @@ const DrumSequencer = () => {
   const { pattern, ...state } = useValue(drums);
   const macros = { ...state.macros, swing: useValue(swing) };
   const isFromLink = useIsFromLink("drums");
+  const bars = useValue(takeBars);
 
   return (
     <>
-      <div className="actions">
+      <div className="actions take-actions">
         <PlayButton player={drumsPlayer} />
-        {!(pattern && isFromLink) && (
+        <TakeButton take={drumsTake} length={bars * STEPS} />
+        <BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />
+      </div>
+      <TakeNotice player={drumsPlayer} take={drumsTake} length={bars * STEPS} />
+      <div className="card lanes">
+        {pattern ? <WrittenLanes pattern={pattern} /> : <GeneratedLanes macros={macros} />}
+      </div>
+      {!(pattern && isFromLink) && (
+        <div className="actions">
           <Button
             type="button"
             variant="ghost"
@@ -50,12 +64,8 @@ const DrumSequencer = () => {
           >
             New pattern
           </Button>
-        )}
-      </div>
-      <PlayNotice player={drumsPlayer} />
-      <div className="card lanes">
-        {pattern ? <WrittenLanes pattern={pattern} /> : <GeneratedLanes macros={macros} />}
-      </div>
+        </div>
+      )}
       <div className="card">
         <KnobGroup columns={3}>
           {macrosFor(pattern).map(({ id, label, start }) => (
@@ -123,7 +133,9 @@ type LaneProps = {
 };
 
 const Lane = ({ name, about, steps, pad, muted, onChange }: LaneProps) => {
-  const step = useCurrentStep(drumsPlayer);
+  const isOn = useIsOn(drumsPlayer);
+  const { phase } = useValue(drumsTake.state);
+  const step = useSongStep(isOn || phase === "recording");
   return (
     <div>
       <div className="lane-head">

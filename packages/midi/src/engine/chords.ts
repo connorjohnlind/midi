@@ -143,7 +143,7 @@ function namesFor({ root, type }: ChordIdentity) {
   return (type.minor ? SHARP_MINOR_ROOTS : SHARP_MAJOR_ROOTS).includes(root) ? SHARPS : FLATS;
 }
 
-/** The chord's name, split so a view can size the parts apart. */
+/** The chord's name, split so a view can put the parts on two lines. */
 export function nameParts(notes: number[]) {
   const chord = identify(notes);
   const names = namesFor(chord);

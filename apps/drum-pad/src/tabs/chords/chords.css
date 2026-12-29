@@ -48,6 +48,18 @@
 .column:is(.selected, .playing) text {
   fill: var(--text-primary);
 }
+.chord-root {
+  font-size: 14px;
+}
+.chord-rest {
+  font-size: 11px;
+}
+.chord-root.narrow {
+  font-size: 12px;
+}
+.chord-rest.narrow {
+  font-size: 9px;
+}
 .strand-floor {
   stroke: var(--border);
 }
