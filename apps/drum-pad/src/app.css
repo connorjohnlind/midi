@@ -162,41 +162,39 @@ a {
     transform: none !important;
   }
 }
+/* The columns stay put while the count in the button changes. */
+.take-actions {
+  position: relative;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.take-actions > button {
+  padding-inline: 4px !important;
+  white-space: nowrap;
+}
 .take {
-  display: grid;
-  gap: 12px;
-}
-.take .status-hint {
-  margin-top: 0;
-}
-.take-row {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 12px;
-}
-.take-row strong {
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.take-recording {
+  border-color: #ef5b5b !important;
+  background: rgba(239, 91, 91, 0.2) !important;
+}
 .take-dot {
-  display: inline-block;
   width: 10px;
   height: 10px;
-  margin-right: 8px;
+  margin-right: 6px;
   border: 2px solid #ef5b5b;
   border-radius: 50%;
 }
+.take:not(.take-idle) .take-dot {
+  background: #ef5b5b;
+}
 .take-armed .take-dot {
   animation: take-blink 0.8s steps(2, jump-none) infinite;
-  background: #ef5b5b;
 }
-.take-recording {
-  border-color: #ef5b5b;
-}
-.take-recording .take-dot,
-.take-done .take-dot {
-  background: #ef5b5b;
+.take-warning {
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 @keyframes take-blink {
   to {

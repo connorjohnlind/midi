@@ -215,3 +215,7 @@
   opacity: 0.75;
   pointer-events: none;
 }
+.chord-actions {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1.6fr 0.75fr 0.95fr;
+}

@@ -14,7 +14,7 @@ import { type ReactNode, useState } from "react";
 import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony, swing } from "../../services.ts";
-import { TakeBar } from "../../TakeBar.tsx";
+import { TakeButton, TakeWarning } from "../../TakeButton.tsx";
 import { setKnob } from "./controls.ts";
 import { barsText, hintOf, KNOB_ROWS, labelOf } from "./knobs.ts";
 import { melodics, melodicsPlayer, melodicsTake, TAKE_BARS, takeBars } from "./melodics.ts";
@@ -70,8 +70,19 @@ export const MelodicsTab = () => {
 
   return (
     <>
-      <div className="actions">
+      <div className="actions take-actions">
         <PlayButton player={melodicsPlayer} />
+        <TakeButton take={melodicsTake} length={bars * STEPS} />
+        <Select
+          label="Record length"
+          hideLabel
+          options={TAKE_BARS.map((count) => ({ value: count, label: barsText(count) }))}
+          value={bars}
+          onValueChange={takeBars.set}
+        />
+      </div>
+      <TakeWarning take={melodicsTake} length={bars * STEPS} />
+      <div className="actions">
         <Toggle
           options={LINES}
           value={String(id)}
@@ -90,15 +101,6 @@ export const MelodicsTab = () => {
           {muted ? "Unmute" : "Mute"} {id ? "B" : "A"}
         </Button>
       </div>
-
-      <TakeBar take={melodicsTake} length={bars * STEPS}>
-        <Select
-          label="Record length"
-          options={TAKE_BARS.map((count) => ({ value: count, label: barsText(count) }))}
-          value={bars}
-          onValueChange={takeBars.set}
-        />
-      </TakeBar>
 
       <div className="card lane-list" style={{ opacity: muted ? 0.5 : 1 }}>
         <Lane name="Notes" length={lanes.notes}>

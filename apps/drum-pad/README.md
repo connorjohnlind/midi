@@ -117,15 +117,16 @@ while it keeps looping. Leave the box in live recording, and the page does the t
 
 On a Digitone II, once:
 
-1. Set the pattern to the length the page names, such as 64 steps for 4 bars.
+1. Set the pattern to the loop's length: 16 steps for each bar.
 2. Turn off Live Rec Overdub in Settings > Personalize, so new notes replace old ones.
 3. Hold **RECORD** and press **PLAY** to start live recording.
 
 Then, whenever a part is ready:
 
-1. Tap **Record**. At the top of the loop the page plays one cycle, then goes silent.
+1. Tap **Record**, beside Start. The button counts down to the top of the loop, shows each
+   bar as the page plays one cycle, then the page goes silent. Tap it before then to cancel.
    If the part was playing from Start, Record takes over from it there.
-2. The box plays the part back. Change it, and tap **Record again** for a new take.
+2. The box plays the part back. Change it, and tap **Again** for a new take.
 
 - **Old notes stay on steps the new part doesn't use,** and no MIDI message clears them.
   Hold **NO** and the track's TRIG key for one loop to erase them, then record.
@@ -139,7 +140,7 @@ Then, whenever a part is ready:
 - **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
   box keeps one length for all the notes of a step. After a take, Melodics keeps following
   the chords.
-- **Melodics:** Record length sets the bars. Mute a line to leave it out.
+- **Melodics:** the menu beside Record sets the bars. Mute a line to leave it out.
 - **If the box restarts or the page is hidden** during a take, it waits and starts over.
 
 ## Play it from a knob controller

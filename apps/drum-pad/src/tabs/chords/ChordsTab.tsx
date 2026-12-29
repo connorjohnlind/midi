@@ -19,7 +19,7 @@ import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { ChannelSelect, PlayButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
-import { TakeBar } from "../../TakeBar.tsx";
+import { TakeButton, TakeWarning } from "../../TakeButton.tsx";
 import { connection, device } from "../../services.ts";
 import {
   addChord,
@@ -73,6 +73,7 @@ export const ChordsTab = () => {
   const state = useValue(chords);
   const { loop, selected, voice, channel, bassChannel, strikeAgain } = state;
   const canUndo = useValue(undoable).length > 0;
+  const length = loopLength(loop, state.bars);
 
   useEffect(() => {
     const onHidden = () => document.hidden && silence();
@@ -88,16 +89,23 @@ export const ChordsTab = () => {
   return (
     <>
       <NoSynth />
-      <div className="actions">
+      <div className="actions take-actions chord-actions">
         <PlayButton player={chordsPlayer} />
-        <Button type="button" variant="ghost" disabled={loop.length === MAX_CHORDS} onClick={addChord}>
-          Add chord
+        <TakeButton take={chordsTake} length={length} />
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label="Add chord"
+          disabled={loop.length === MAX_CHORDS}
+          onClick={addChord}
+        >
+          Add
         </Button>
         <Button type="button" variant="ghost" disabled={!canUndo} onClick={undo}>
           Undo
         </Button>
       </div>
-      <TakeBar take={chordsTake} length={loopLength(loop, state.bars)} />
+      <TakeWarning take={chordsTake} length={length} />
       <div className="card strands-card">
         <LoopBar />
         <Strands loop={shownLoop(state)} played={playedLoop(state)} selected={selected} voice={voice} />
