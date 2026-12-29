@@ -31,9 +31,9 @@ In Settings > MIDI Config (menu names can vary by OS version):
   4. If the page says a pad was sent but the box is silent, check in CME's
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
-The line under the tabs says what the page follows: the box, playing or stopped, or this
-page's own tempo when the box sends no clock. Tap Start on a tab and it waits for play on
-the box, then starts and stops with it.
+Tap Start on a tab and it waits for play on the box, then starts and stops with it. When
+the box sends no clock, the page plays at its own tempo, set beside Device. A line under
+Start says what to do when the two can't play together.
 
 ## Pads
 

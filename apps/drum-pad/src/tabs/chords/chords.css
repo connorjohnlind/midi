@@ -13,13 +13,6 @@
 .voice-4 {
   --voice: #e98a6b;
 }
-.no-synth {
-  border-color: rgba(224, 179, 84, 0.5);
-  color: var(--text-secondary);
-}
-.no-synth strong {
-  color: var(--text-primary);
-}
 .strands-card {
   display: grid;
   gap: 12px;

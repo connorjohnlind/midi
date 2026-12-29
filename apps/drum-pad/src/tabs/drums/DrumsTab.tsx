@@ -2,6 +2,7 @@ import { buildLanes, type Macros } from "@connorjohnlind/midi";
 import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
 import { useState } from "react";
 import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
+import { PlayNotice } from "../../Notice.tsx";
 import { useIsFromLink, useCurrentStep } from "../../hooks.ts";
 import { swing } from "../../services.ts";
 import { macrosFor, setMacro } from "./controls.ts";
@@ -60,6 +61,7 @@ const DrumSequencer = () => {
           </Button>
         )}
       </div>
+      <PlayNotice player={drumsPlayer} />
       <div className="card lanes">
         {pattern ? <WrittenLanes pattern={pattern} /> : <GeneratedLanes macros={macros} />}
       </div>

@@ -1,8 +1,10 @@
-import type { Player } from "@connorjohnlind/midi";
+import type { Player, Sync } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
+
+const SYNC_CHECK_MS = 250;
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
 
@@ -23,6 +25,16 @@ export const useSongStep = (wanted: boolean): number | null => {
   }, [wanted]);
   return step;
 };
+
+/** What the page plays in time with now. */
+export const useSync = (): Sync =>
+  useSyncExternalStore(
+    (onChange) => {
+      const timer = setInterval(onChange, SYNC_CHECK_MS);
+      return () => clearInterval(timer);
+    },
+    () => transport.sync,
+  );
 
 /** Whether a tab shows what a link brought. */
 export const useIsFromLink = (part: Part) => {

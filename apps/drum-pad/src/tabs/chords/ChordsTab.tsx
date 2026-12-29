@@ -17,8 +17,8 @@ import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { BarsSelect, ChannelSelect, PlayButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
-import { TakeButton, TakeWarning } from "../../TakeButton.tsx";
-import { connection, device } from "../../services.ts";
+import { TakeNotice } from "../../Notice.tsx";
+import { TakeButton } from "../../TakeButton.tsx";
 import {
   addChord,
   chords,
@@ -84,13 +84,12 @@ export const ChordsTab = () => {
 
   return (
     <>
-      <NoSynth />
       <div className="actions take-actions">
         <PlayButton player={chordsPlayer} />
         <TakeButton take={chordsTake} length={bars * STEPS} />
         <BarsSelect label="Loop length" options={LOOP_BARS} value={bars} onValueChange={setBars} />
       </div>
-      <TakeWarning take={chordsTake} length={bars * STEPS} />
+      <TakeNotice player={chordsPlayer} take={chordsTake} length={bars * STEPS} />
       <div className="card strands-card">
         <LoopBar />
         <Strands loop={shownLoop(state)} played={playedLoop(state)} selected={selected} voice={voice} />
@@ -113,21 +112,6 @@ export const ChordsTab = () => {
         />
       </section>
     </>
-  );
-};
-
-/** Says so when nothing can be heard, because the page itself makes no sound. */
-const NoSynth = () => {
-  const { state } = useValue(connection);
-  const { output } = useValue(device.state);
-  if (output) return null;
-  return (
-    <p className="card no-synth" role="status">
-      <strong>No synth connected, so you won’t hear anything.</strong>{" "}
-      {state === "open"
-        ? "Plug in your synth, such as a Digitone II, and it plays the chords."
-        : "This page only sends MIDI. Connect your synth, such as a Digitone II, to hear the chords."}
-    </p>
   );
 };
 
@@ -210,14 +194,7 @@ const Doors = () => {
   const { loop, selected, trying } = useValue(chords);
   const [reach, setReach] = useState("0");
   const isPlaying = useIsOn(chordsPlayer);
-  if (loop.length === 1) {
-    return (
-      <section className="card doors">
-        <h2>Doors</h2>
-        <p>Doors lead from one chord to the next. Add a chord to see where this one can go.</p>
-      </section>
-    );
-  }
+  if (loop.length === 1) return null;
   const { length } = loop;
   const before = loop[(selected - 1 + length) % length];
   const after = length > 2 ? loop[(selected + 1) % length] : null;
@@ -238,7 +215,6 @@ const Doors = () => {
         uniformWidth
         fullWidth
       />
-      {found.length > 0 && !isPlaying && <p>Tap one to hear {nameOf(before.notes)}, then the new chord.</p>}
       {found.map((door) => (
         <DoorCard key={door.name + nameOf(door.notes)} door={door} before={before.notes} trying={trying} />
       ))}

@@ -1,10 +1,7 @@
 import { STEPS, type Take, type TakeState } from "@connorjohnlind/midi";
 import { Button, useValue } from "@connorjohnlind/ui";
 import { useSongStep } from "./hooks.ts";
-import { transport } from "./services.ts";
 
-/** The longest pattern of an Elektron box, in steps. */
-const LONGEST_PATTERN = 128;
 const STEPS_PER_BEAT = 4;
 /** What a screen reader says as the take moves on, without every count. */
 const SAID: Record<TakeState["phase"], string> = {
@@ -54,21 +51,6 @@ export const TakeButton = ({ take, length }: TakeProps) => {
     </>
   );
 };
-
-/** Shown only when a take wouldn't record right. */
-export const TakeWarning = ({ take, length }: TakeProps) => {
-  const { phase } = useValue(take.state);
-  const text = warning(phase, length);
-  return text && <p className="take-warning">{text}</p>;
-};
-
-function warning(phase: TakeState["phase"], length: number) {
-  if (length > LONGEST_PATTERN)
-    return "This loop is longer than the box’s longest pattern, 8 bars, so it would record over itself.";
-  if (phase !== "idle" && transport.sync === "own")
-    return "The box isn’t sending its clock, so this won’t record in line.";
-  return "";
-}
 
 function countdown(steps: number) {
   const beats = Math.ceil(steps / STEPS_PER_BEAT);
