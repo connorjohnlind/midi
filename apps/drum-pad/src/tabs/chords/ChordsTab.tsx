@@ -5,9 +5,7 @@ import {
   type Door,
   doors,
   identify,
-  type LoopBars,
   type LoopChord,
-  loopLength,
   MAX_CHORDS,
   moveVoice,
   nameOf,
@@ -17,7 +15,7 @@ import {
 } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
-import { ChannelSelect, PlayButton } from "../../components.tsx";
+import { BarsSelect, ChannelSelect, PlayButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { TakeButton, TakeWarning } from "../../TakeButton.tsx";
 import { connection, device } from "../../services.ts";
@@ -71,9 +69,7 @@ const HELD_NOTES = [
 /** Writes a loop of chords, one move at a time. */
 export const ChordsTab = () => {
   const state = useValue(chords);
-  const { loop, selected, voice, channel, bassChannel, strikeAgain } = state;
-  const canUndo = useValue(undoable).length > 0;
-  const length = loopLength(loop, state.bars);
+  const { bars, selected, voice, channel, bassChannel, strikeAgain } = state;
 
   useEffect(() => {
     const onHidden = () => document.hidden && silence();
@@ -89,23 +85,12 @@ export const ChordsTab = () => {
   return (
     <>
       <NoSynth />
-      <div className="actions take-actions chord-actions">
+      <div className="actions take-actions">
         <PlayButton player={chordsPlayer} />
-        <TakeButton take={chordsTake} length={length} />
-        <Button
-          type="button"
-          variant="ghost"
-          aria-label="Add chord"
-          disabled={loop.length === MAX_CHORDS}
-          onClick={addChord}
-        >
-          Add
-        </Button>
-        <Button type="button" variant="ghost" disabled={!canUndo} onClick={undo}>
-          Undo
-        </Button>
+        <TakeButton take={chordsTake} length={bars * STEPS} />
+        <BarsSelect label="Loop length" options={LOOP_BARS} value={bars} onValueChange={setBars} />
       </div>
-      <TakeWarning take={chordsTake} length={length} />
+      <TakeWarning take={chordsTake} length={bars * STEPS} />
       <div className="card strands-card">
         <LoopBar />
         <Strands loop={shownLoop(state)} played={playedLoop(state)} selected={selected} voice={voice} />
@@ -146,35 +131,32 @@ const NoSynth = () => {
   );
 };
 
-/** How long the loop is, and where it is now. */
+/** Where the loop is now, and the changes to it as a whole. */
 const LoopBar = () => {
   const { loop, bars } = useValue(chords);
+  const canUndo = useValue(undoable).length > 0;
   const isOn = useIsOn(chordsPlayer);
   const { phase } = useValue(chordsTake.state);
   const step = useSongStep(isOn || phase === "recording" || phase === "done");
-  const length = loopLength(loop, bars);
-  const options: { value: LoopBars; label: string }[] = [
-    { value: "auto", label: `Auto, ${barsText(loopLength(loop, "auto"))}` },
-    ...(loopLength(loop, "exact") % STEPS || bars === "exact"
-      ? [{ value: "exact" as const, label: `Exact, ${barsText(loopLength(loop, "exact"))}` }]
-      : []),
-    ...LOOP_BARS.map((count) => ({ value: count, label: barsText(count * STEPS) })),
-  ];
-  const at = step === null ? null : step % length;
+  const at = step === null ? null : step % (bars * STEPS);
+  const isWaiting = isOn || phase !== "idle";
   const place =
     at === null
-      ? phase === "armed"
-        ? "Armed"
-        : isOn || phase !== "idle"
-          ? "Waiting for play"
-          : "Tap Start to play"
-      : `Bar ${Math.floor(at / STEPS) + 1} of ${Math.ceil(length / STEPS)}, beat ${Math.floor((at % STEPS) / 4) + 1}`;
+      ? isWaiting
+        ? "Waiting"
+        : "Stopped"
+      : `Bar ${Math.floor(at / STEPS) + 1}, beat ${Math.floor((at % STEPS) / 4) + 1}`;
   return (
-    <div className="settings loop-bar">
-      <Select label="Loop length" options={options} value={bars} onValueChange={setBars} />
+    <div className="loop-bar">
       <output aria-label="Place in the loop" aria-live="off">
         {place}
       </output>
+      <Button type="button" variant="ghost" disabled={loop.length === MAX_CHORDS} onClick={addChord}>
+        Add chord
+      </Button>
+      <Button type="button" variant="ghost" disabled={!canUndo} onClick={undo}>
+        Undo
+      </Button>
     </div>
   );
 };
@@ -348,11 +330,4 @@ const ChordEditor = () => {
 function beats(length: number) {
   const count = `${Math.floor(length / 4) || ""}${QUARTERS[length % 4]}`;
   return `${count} ${length > 4 ? "beats" : "beat"}`;
-}
-
-function barsText(length: number) {
-  const count = `${Math.floor(length / STEPS) || ""}${QUARTERS[Math.floor((length % STEPS) / 4)]}`;
-  // Chords are measured in 8ths, so a loop can end half a beat after a quarter of a bar.
-  const text = length % 4 ? (length / STEPS).toFixed(3) : count;
-  return `${text} ${length > STEPS ? "bars" : "bar"}`;
 }

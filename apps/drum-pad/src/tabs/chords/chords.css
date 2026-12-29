@@ -189,11 +189,12 @@
   font-size: 12px;
 }
 .loop-bar {
-  align-items: end;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
 }
 .loop-bar output {
-  height: 32px;
-  line-height: 32px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -214,8 +215,4 @@
   fill: var(--surface);
   opacity: 0.75;
   pointer-events: none;
-}
-.chord-actions {
-  grid-auto-flow: row;
-  grid-template-columns: 1fr 1.6fr 0.75fr 0.95fr;
 }

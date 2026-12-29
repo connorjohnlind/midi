@@ -2,8 +2,7 @@ import { buildLanes, type Macros } from "@connorjohnlind/midi";
 import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
 import { useState } from "react";
 import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
-import { useCurrentStep } from "../../hooks.ts";
-import { opened } from "../../opened.ts";
+import { useIsFromLink, useCurrentStep } from "../../hooks.ts";
 import { swing } from "../../services.ts";
 import { macrosFor, setMacro } from "./controls.ts";
 import { changeDrums, drums, drumsPlayer, padOf } from "./drums.ts";
@@ -45,7 +44,7 @@ export const DrumsTab = () => {
 const DrumSequencer = () => {
   const { pattern, ...state } = useValue(drums);
   const macros = { ...state.macros, swing: useValue(swing) };
-  const isFromLink = useValue(opened) !== null;
+  const isFromLink = useIsFromLink("drums");
 
   return (
     <>

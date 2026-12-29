@@ -11,6 +11,7 @@ import {
   shiftSteps,
   strideOf,
 } from "@connorjohnlind/midi";
+import { barsText } from "../../text.ts";
 
 /** The 16 knobs in their four rows, in the order a controller has them. */
 export const KNOB_ROWS: { title: string; knobs: KnobId[] }[] = [
@@ -21,8 +22,6 @@ export const KNOB_ROWS: { title: string; knobs: KnobId[] }[] = [
 ];
 
 export const labelOf = (id: KnobId) => id[0].toUpperCase() + id.slice(1);
-export const barsText = (bars: number) => (bars === 1 ? "1 bar" : `${bars.toLocaleString("en-US")} bars`);
-
 /** What a knob's setting means, for the ones that move in steps. */
 export function hintOf(id: KnobId, knobs: Knobs, chord: Chord, followsA: boolean): string {
   switch (id) {

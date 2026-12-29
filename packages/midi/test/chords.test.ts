@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  type LoopBars,
   type LoopChord,
+  barsFor,
   chordAt,
   chordIndexAt,
   createChord,
@@ -10,7 +10,6 @@ import {
   doors,
   fitLoop,
   identify,
-  loopLength,
   moveVoice,
   nameOf,
   noteName,
@@ -193,12 +192,11 @@ test("neighboring scales change as little as they can", () => {
 
 test("a loop holds its last chord to the end, and leaves out chords past it", () => {
   const loop = [24, 24, 24, 16].map((length) => createChord(0, "m", length));
-  const lengths = (bars: LoopBars) => fitLoop(loop, bars).map(({ length }) => length);
-  assert.deepEqual(lengths("auto"), [24, 24, 24, 24]);
-  assert.deepEqual(lengths("exact"), [24, 24, 24, 16]);
+  const lengths = (bars: number) => fitLoop(loop, bars).map(({ length }) => length);
+  assert.deepEqual(lengths(6), [24, 24, 24, 24]);
   assert.deepEqual(lengths(8), [24, 24, 24, 56]);
   assert.deepEqual(lengths(4), [24, 24, 16]);
   assert.deepEqual(lengths(3), [24, 24]);
-  assert.equal(loopLength(loop, "auto"), 96);
+  assert.equal(barsFor(loop), 6);
   assert.equal(chordIndexAt(fitLoop(loop, 4), 64).index, 0);
 });

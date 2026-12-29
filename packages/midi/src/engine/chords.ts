@@ -296,19 +296,12 @@ export function moveVoice(notes: number[], index: number, by: number) {
   return notes.map((note, i) => (i === index ? Math.max(low, Math.min(high, note + by)) : note));
 }
 
-/** How long a loop is: whole bars that hold every chord, the chords' own total, or a number of bars. */
-export type LoopBars = "auto" | "exact" | number;
-
-/** The length of a loop, in 16ths. */
-export function loopLength(chords: LoopChord[], bars: LoopBars): number {
-  const total = sum(chords.map(({ length }) => length));
-  if (bars === "exact") return total;
-  return (bars === "auto" ? Math.ceil(total / STEPS) : bars) * STEPS;
-}
+/** The fewest whole bars that hold every chord. */
+export const barsFor = (chords: LoopChord[]) => Math.ceil(sum(chords.map(({ length }) => length)) / STEPS);
 
 /** The chords as they play in a loop: the last one holds to the end, and any past the end are left out. */
-export function fitLoop(chords: LoopChord[], bars: LoopBars): LoopChord[] {
-  let left = loopLength(chords, bars);
+export function fitLoop(chords: LoopChord[], bars: number): LoopChord[] {
+  let left = bars * STEPS;
   const played: LoopChord[] = [];
   chords.forEach((chord, i) => {
     if (left <= 0) return;

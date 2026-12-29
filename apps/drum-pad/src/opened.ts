@@ -1,62 +1,73 @@
 import { createValue } from "@connorjohnlind/midi";
 import { readLink } from "./link.ts";
 import { bpm, savedTempo, swing } from "./services.ts";
-import { hold, save, type Settings } from "./settings.ts";
+import { hold, save, saved, type Settings } from "./settings.ts";
 import { chordsPlayer, chordsTake, keepLoop, openLoop, savedLoop } from "./tabs/chords/chords.ts";
 import { changeDrums, drumsPlayer, openPattern, savedDrums } from "./tabs/drums/drums.ts";
+import { keepLines, melodicsPlayer, melodicsTake, openLines, putBackLines } from "./tabs/melodics/melodics.ts";
 
-/** What each kind of link stands in for. */
-const REPLACES: Record<"drums" | "chords", (keyof Settings)[]> = {
-  drums: ["bpm", "swing", "seed", "macros", "pattern"],
-  chords: ["bpm", "swing", "chords"],
-};
+/** What each part of a link stands in for, and how to save it or bring yours back. */
+const PARTS = {
+  drums: {
+    replaces: ["seed", "macros", "pattern"],
+    keep: () => changeDrums({}),
+    putBack: () => changeDrums(savedDrums()),
+  },
+  melodics: { replaces: ["melodics", "melodicsTakeBars"], keep: keepLines, putBack: putBackLines },
+  chords: {
+    replaces: ["chords"],
+    keep: keepLoop,
+    putBack: () => {
+      const { loop, bars } = savedLoop();
+      openLoop(loop, bars);
+    },
+  },
+} satisfies Record<string, { replaces: (keyof Settings)[]; keep: () => void; putBack: () => void }>;
+export type Part = keyof typeof PARTS;
 
-/** The link whose pattern is open, or why it couldn't be read. Nothing it replaces is saved until you keep it. */
-export const opened = createValue<{ kind: "drums" | "chords"; bpm: number | null } | { problem: string } | null>(null);
+/** The parts a link opened, in the order of the tabs, or why it couldn't be read. Nothing they replace is saved until you keep them. */
+export const opened = createValue<{ parts: Part[]; bpm: number | null } | { problem: string } | null>(null);
 
-/** Shows the pattern in a link, if there is one. It never starts playing by itself. */
+/** Shows what a link holds, if there is one. It never starts playing by itself. */
 export function openLink(hash: string) {
   const link = readLink(hash);
   if (!link) return;
   putBack();
   if ("problem" in link) return opened.set(link);
-  hold(REPLACES[link.kind]);
-  for (const player of [drumsPlayer, chordsPlayer]) if (player.on) player.stop();
-  chordsTake.cancel();
+  const parts = (Object.keys(PARTS) as Part[]).filter((part) => link[part]);
+  hold(["bpm", "swing", ...parts.flatMap((part) => PARTS[part].replaces)]);
+  for (const player of [drumsPlayer, melodicsPlayer, chordsPlayer]) if (player.on) player.stop();
+  for (const take of [melodicsTake, chordsTake]) take.cancel();
   if (link.bpm) bpm.set(link.bpm);
   swing.set(link.swing);
-  if (link.kind === "drums") openPattern(link.pattern);
-  else openLoop(link.loop);
-  opened.set({ kind: link.kind, bpm: link.bpm });
+  if (link.drums) openPattern(link.drums);
+  if (link.melodics) openLines(link.melodics);
+  if (link.chords) openLoop(link.chords);
+  opened.set({ parts, bpm: link.bpm });
 }
 
-/** Saves the link's pattern, with any changes made to it, in place of yours. */
+/** Saves every part of the link, with any changes made to it, in place of yours. */
 export function keep() {
   const link = opened.get();
   if (!link || "problem" in link) return;
   hold([]);
   bpm.set(bpm.get());
   swing.set(swing.get());
-  if (link.kind === "drums") changeDrums({});
-  else keepLoop();
-  save("tab", link.kind);
+  for (const part of link.parts) PARTS[part].keep();
+  if (!link.parts.includes(saved.tab as Part)) save("tab", link.parts[0]);
   opened.set(null);
 }
 
-/** Closes the link and brings your own pattern back. */
+/** Closes the link and brings back everything it stood in for. */
 export function putBack() {
   const link = opened.get();
   if (!link) return;
   hold([]);
-  if ("kind" in link) {
+  if ("parts" in link) {
     const tempo = savedTempo();
     bpm.set(tempo.bpm);
     swing.set(tempo.swing);
-    if (link.kind === "drums") changeDrums(savedDrums());
-    else {
-      const { loop, bars } = savedLoop();
-      openLoop(loop, bars);
-    }
+    for (const part of link.parts) PARTS[part].putBack();
   }
   opened.set(null);
 }

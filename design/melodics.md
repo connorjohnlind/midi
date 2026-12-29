@@ -70,6 +70,12 @@ Density starts from a Euclidean rhythm and adds steps in a fixed order, so a bus
 - **Every step:** the row runs underneath all the time and the gates reveal parts of it. Adding hits uncovers notes and never moves the ones already playing.
 - **Every hit:** the row waits during rests. The order of pitches is kept, and changing the rhythm moves them to new places.
 
+### Written lines
+
+A link can bring a melody with every note written out. It plays instead of the row and
+follows neither the chords nor the lanes. Only Drop, Swing and Accent work on it. New row
+returns the line to a row.
+
 ### Slow change
 
 **Transpose** adds a four-step row that moves the whole line by scale steps. **Pace** sets how long each of its steps lasts, from 16 bars to half a bar. **Mutate** uses the same slow clock: at each tick it may write a new number into one cell. At 0 nothing is written and the row is locked.

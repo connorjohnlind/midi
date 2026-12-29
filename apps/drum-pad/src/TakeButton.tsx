@@ -63,8 +63,6 @@ export const TakeWarning = ({ take, length }: TakeProps) => {
 };
 
 function warning(phase: TakeState["phase"], length: number) {
-  if (length % STEPS)
-    return "This loop isn’t whole bars, so it won’t record in line with the pattern. Change Loop length.";
   if (length > LONGEST_PATTERN)
     return "This loop is longer than the box’s longest pattern, 8 bars, so it would record over itself.";
   if (phase !== "idle" && transport.sync === "own")
