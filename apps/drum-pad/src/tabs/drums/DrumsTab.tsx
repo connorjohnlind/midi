@@ -1,13 +1,11 @@
 import { buildLanes, type Macros } from "@connorjohnlind/midi";
-import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
-import { useState } from "react";
+import { Button, Knob, Select, type StepLevel, StepRow, useValue } from "@connorjohnlind/ui";
 import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { PlayNotice } from "../../Notice.tsx";
 import { useIsFromLink, useCurrentStep } from "../../hooks.ts";
 import { swing } from "../../services.ts";
 import { macrosFor, setMacro } from "./controls.ts";
 import { changeDrums, drums, drumsPlayer, padOf } from "./drums.ts";
-import { PadGrid } from "./PadGrid.tsx";
 import { drumFor, type DrumPattern } from "./pattern.ts";
 
 const COLUMNS = 16;
@@ -17,18 +15,11 @@ const PAD_NOTES = [
   { value: 0, label: "Tracks 1–16" },
   { value: 60, label: "Notes from middle C" },
 ];
-const VIEWS = [
-  { value: "sequencer", label: "Sequencer" },
-  { value: "pads", label: "Pads" },
-];
-
 export const DrumsTab = () => {
-  const [view, setView] = useState("sequencer");
   const { channel, firstNote } = useValue(drums);
   return (
     <>
-      <Toggle options={VIEWS} value={view} onValueChange={setView} ariaLabel="Drums view" uniformWidth fullWidth />
-      {view === "pads" ? <PadGrid /> : <DrumSequencer />}
+      <DrumSequencer />
       <section className="settings" aria-label="Drums output">
         <ChannelSelect label="Channel" value={channel} onValueChange={(next) => changeDrums({ channel: next })} />
         <Select

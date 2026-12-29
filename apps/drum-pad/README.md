@@ -28,23 +28,12 @@ In Settings > MIDI Config (menu names can vary by OS version):
      Leave the app running.
   3. Open the page in Chrome and choose WIDI Core as the device. Chrome only
      lists Bluetooth devices Android has already connected.
-  4. If the page says a pad was sent but the box is silent, check in CME's
+  4. If the page plays but the box is silent, check in CME's
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
 Tap Start on a tab and it waits for play on the box, then starts and stops with it. When
 the box sends no clock, the page plays at its own tempo, set beside Device. A line under
 Start says what to do when the two can't play together.
-
-## Pads
-
-On the Drums tab, choose Pads. Pick the channel and what the pads play under them.
-
-| Pads play           | Notes sent | On the Digitakt II               |
-| ------------------- | ---------- | -------------------------------- |
-| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
-| Notes from middle C | 60–75      | Pads play one sound up the scale |
-
-Notes end when a finger lifts, the page is hidden or the device changes.
 
 ## Drums
 
@@ -55,8 +44,15 @@ it and press play again so the page knows where the bar starts.
 
 Each of the four lines spreads a number of hits as evenly as possible over its
 steps, so "5 in 16, shifted 2" is a Euclidean rhythm moved two steps later. Each
-line plays a pad, through the same channel and note settings as the pads.
+line plays the pad you choose on it.
 New pattern picks new hit counts and shifts.
+
+Channel and Pads play set what the pads send:
+
+| Pads play           | Notes sent | On the Digitakt II               |
+| ------------------- | ---------- | -------------------------------- |
+| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
+| Notes from middle C | 60–75      | Pads play one sound up the scale |
 
 | Knob      | From 0 to 100                                                    |
 | --------- | ---------------------------------------------------------------- |

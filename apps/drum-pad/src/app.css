@@ -115,63 +115,26 @@ a {
   display: grid;
   gap: 12px 4px;
 }
-.pads {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-.pads button {
-  display: flex;
-  aspect-ratio: 1;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 7px;
-  outline: 1.5px solid var(--border);
-  outline-offset: -1.5px;
-  background: rgba(124, 107, 248, 0.25);
-  color: var(--text-primary);
-  font: 600 14px/1 var(--font-sans);
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background 0.22s ease,
-    transform 0.22s ease;
-}
-.pads.off button {
-  background: var(--surface-hover);
-  color: var(--text-secondary);
-}
-.pads button.on {
-  background: var(--accent);
-  color: #fff;
-  transform: scale(1.05);
-  transition: none;
-}
-.pads.off button.on {
-  background: #252530;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pads button {
-    transition: none;
-    transform: none !important;
-  }
-}
 /* The columns stay put while the count in the button changes. */
 .take-actions {
   position: relative;
   grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
 }
+/* Faint red until it is armed, then solid, and brighter while it records. */
 .take {
+  border-color: rgba(239, 91, 91, 0.45) !important;
+  background: rgba(239, 91, 91, 0.18) !important;
+  color: var(--text-primary) !important;
   font-variant-numeric: tabular-nums;
+}
+.take-armed {
+  border-color: #ef5b5b !important;
+  background: #8c2c2c !important;
 }
 .take-recording {
   border-color: #ef5b5b !important;
-  background: rgba(239, 91, 91, 0.2) !important;
+  background: #cf3a3a !important;
 }
 .take-dot {
   width: 10px;
@@ -180,7 +143,11 @@ a {
   border: 2px solid #ef5b5b;
   border-radius: 50%;
 }
-.take:not(.take-idle) .take-dot {
+.take:is(.take-armed, .take-recording) .take-dot {
+  border-color: #fff;
+  background: #fff;
+}
+.take-done .take-dot {
   background: #ef5b5b;
 }
 .take-armed .take-dot {
