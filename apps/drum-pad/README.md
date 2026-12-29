@@ -69,33 +69,42 @@ New pattern picks new hit counts and shifts.
 
 Drag a knob up or down; double-tap returns it to its starting value.
 
-## Open a pattern from a link
+## Open a song from a link
 
-A link can carry a drum pattern or a chord loop after its `#`, which the browser never
-sends to the server. The page shows the pattern and waits: it never starts playing by
-itself. Your own pattern stays saved until you tap **Keep**, and **Back to mine**
-returns to it. Changes to a link's pattern are saved only once you keep it.
+A link can carry drums, chords and melodies together after its `#`, which the browser
+never sends to the server. The page shows them on their tabs and waits: it never starts
+playing by itself. What you had on those tabs stays saved until you tap **Keep**, which
+saves every part, and **Back to mine** returns to all of it. Changes to a link's parts are
+saved only once you keep them.
 
 ```
+https://midi.connorlind.com/#song?bpm=88&swing=58&BD=1,11&SD=5,13&chord=A2,A3,C4,E4,G4&lineA=1:A1:3,7:E2:2,11:G2:4:80
 https://midi.connorlind.com/#drums?bpm=122&BD=1,5,9,13&CP=5:110,13:110&CH=1:60,3,5:60,7
 https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab3,C4,Eb4,G4:16
 ```
 
 | Part | In | Meaning |
 | --- | --- | --- |
-| `bpm=122` | Both | A whole number from 30 to 300. Without it, the page keeps its own tempo. A box's clock always wins |
-| `swing=58` | Both | Percent from 50, straight, to 80, as Elektron boxes show it. Above 67, a triplet feel, it plays as 67 |
-| `steps=32` | Drums | The length in 16ths, up to 64. Without it, as many whole bars as the hits need |
+| `bpm=122` | All | A whole number from 30 to 300. Without it, the page keeps its own tempo. A box's clock always wins |
+| `swing=58` | All | Percent from 50, straight, to 80, as Elektron boxes show it. Above 67, a triplet feel, it plays as 67 |
+| `steps=32` | Drums | The drums' length in 16ths, up to 64. Without it, as many whole bars as the hits need |
 | `BD=1,5:60` | Drums | One drum and its steps, counted from 1. `:60` is a velocity from 1 to 127, or 100 without it |
 | `chord=C2,G3,C4,Eb4,G4:16` | Chords | Five notes from low to high, the bass first, between E1 and E6, where C4 is middle C. `:16` is the length in 16ths, or 16 without it |
+| `lineA=1:A1:3,7:E2:2:80` | Melodies | The notes of line A: step, note, length in 16ths and velocity. Without the last two, 1 and 100. `lineB` is the other line |
+| `lineSteps=48` | Melodies | How long the lines loop, up to 128. Without it, 1, 2, 4 or 8 bars, the fewest that hold every start |
 
+- **`#song` takes any of the parts,** at least one. `#drums` and `#chords` take only their own.
 - **Drums:** up to 16, each with its own name of up to six letters and one digit, starting
   with a capital. `src/tabs/drums/pattern.ts` lists the names the page knows and the pad
   each plays. Change a drum's pad on its line, and later links use it too.
 - **Chords:** one to eight, in order. A length is 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28
   or 32. Write sharps as flats, `Gb4` for F♯4, or as `F%234`.
-- **Knobs:** Drop, Swing and Accent work on a written pattern. At their starting values
-  it plays exactly as written. After you keep one, New pattern returns to generated rhythms.
+- **Melodies:** one note at a time on each line, from C0 to G9, one start to a step. A note
+  ends when the next one starts, if not before. They play as written, whatever the chords
+  are. A line the link leaves out is muted.
+- **Knobs:** Drop, Swing and Accent work on written drums and melodies. At their starting
+  values they play exactly as written. After you keep them, New pattern and New row return
+  to generated ones.
 - **A link with a mistake opens nothing,** and the page says what is wrong with it.
 
 ## Melodics

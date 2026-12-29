@@ -69,6 +69,39 @@
 .notes-lane .pinned {
   outline-color: var(--text-secondary);
 }
+.written {
+  display: grid;
+  gap: 8px;
+}
+.written div {
+  position: relative;
+  border-radius: 4px;
+  background: repeating-linear-gradient(to right, var(--surface-hover) 0 1px, transparent 1px 25%);
+}
+.written b {
+  position: absolute;
+  overflow: hidden;
+  padding-left: 2px;
+  border-right: 1px solid var(--surface);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.written .sounding {
+  background: var(--text-primary);
+  color: var(--bg);
+}
+.written .playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6.25%;
+  background: var(--surface-hover);
+}
 .knob-rows {
   display: grid;
   gap: 14px;

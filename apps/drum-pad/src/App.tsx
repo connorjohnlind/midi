@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ControllerSettings } from "./ControllerSettings.tsx";
 import { MOST_EARLY_MS, MOST_LATE_MS } from "./device.ts";
 import { MAX_BPM, MIN_BPM } from "./link.ts";
-import { keep, opened, putBack } from "./opened.ts";
+import { keep, opened, type Part, putBack } from "./opened.ts";
 import { bpm, connect, connection, device, transport } from "./services.ts";
 import { save, saved } from "./settings.ts";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
@@ -26,7 +26,7 @@ const TIMINGS = Array.from({ length: MOST_EARLY_MS + MOST_LATE_MS + 1 }, (_, i) 
 
 const linkedTab = (): TabName | null => {
   const link = opened.get();
-  return link && "kind" in link ? link.kind : null;
+  return link && "parts" in link ? link.parts[0] : null;
 };
 
 export const App = () => {
@@ -66,6 +66,9 @@ export const App = () => {
   );
 };
 
+const PART_NAMES: Record<Part, string> = { drums: "drums", melodics: "melodies", chords: "chords" };
+const listOf = (names: string[]) => new Intl.ListFormat("en").format(names);
+
 /** Says that a link's pattern is open, and what to do with it. */
 const LinkNote = () => {
   const link = useValue(opened);
@@ -82,12 +85,11 @@ const LinkNote = () => {
       </section>
     );
   }
-  const yours = link.kind === "drums" ? "drum pattern" : "loop";
   return (
     <section className="card link-note" aria-label="Link">
       <p role="status">
-        Opened from a link{link.bpm ? `, written at ${link.bpm} BPM` : ""}. Your own {yours} is still saved, and Keep
-        replaces it.
+        Opened {listOf(link.parts.map((part) => PART_NAMES[part]))} from a link
+        {link.bpm ? `, written at ${link.bpm} BPM` : ""}. Yours are still saved, and Keep replaces them.
       </p>
       <div className="actions">
         <Button type="button" onClick={keep}>
