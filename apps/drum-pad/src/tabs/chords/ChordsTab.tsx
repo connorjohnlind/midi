@@ -16,7 +16,7 @@ import {
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { BarsSelect, ChannelSelect, PlayButton } from "../../components.tsx";
-import { useIsOn, useSongStep } from "../../hooks.ts";
+import { useIsOn } from "../../hooks.ts";
 import { TakeNotice } from "../../Notice.tsx";
 import { TakeButton } from "../../TakeButton.tsx";
 import {
@@ -26,6 +26,7 @@ import {
   chordsTake,
   keepDoor,
   LOOP_BARS,
+  moveChord,
   playedLoop,
   remember,
   removeChord,
@@ -115,28 +116,48 @@ export const ChordsTab = () => {
   );
 };
 
-/** Where the loop is now, and the changes to it as a whole. */
+/** Moves, deletes and adds chords. */
 const LoopBar = () => {
-  const { loop, bars } = useValue(chords);
+  const { loop, selected } = useValue(chords);
   const canUndo = useValue(undoable).length > 0;
-  const isOn = useIsOn(chordsPlayer);
-  const { phase } = useValue(chordsTake.state);
-  const step = useSongStep(isOn || phase === "recording" || phase === "done");
-  const at = step === null ? null : step % (bars * STEPS);
-  const isWaiting = isOn || phase !== "idle";
-  const place =
-    at === null
-      ? isWaiting
-        ? "Waiting"
-        : "Stopped"
-      : `Bar ${Math.floor(at / STEPS) + 1}, beat ${Math.floor((at % STEPS) / 4) + 1}`;
+  const name = `chord ${selected + 1}, ${nameOf(loop[selected].notes)}`;
   return (
     <div className="loop-bar">
-      <output aria-label="Place in the loop" aria-live="off">
-        {place}
-      </output>
-      <Button type="button" variant="ghost" disabled={loop.length === MAX_CHORDS} onClick={addChord}>
-        Add chord
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={`Move ${name}, left`}
+        disabled={selected === 0}
+        onClick={() => moveChord(-1)}
+      >
+        <Icon path="M10 3 5 8l5 5" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={`Move ${name}, right`}
+        disabled={selected === loop.length - 1}
+        onClick={() => moveChord(1)}
+      >
+        <Icon path="m6 3 5 5-5 5" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={`Delete ${name}`}
+        disabled={loop.length === 1}
+        onClick={removeChord}
+      >
+        <Icon path="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.7 6.5v4.5M9.3 6.5v4.5" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label="Add chord"
+        disabled={loop.length === MAX_CHORDS}
+        onClick={addChord}
+      >
+        Add
       </Button>
       <Button type="button" variant="ghost" disabled={!canUndo} onClick={undo}>
         Undo
@@ -144,6 +165,12 @@ const LoopBar = () => {
     </div>
   );
 };
+
+const Icon = ({ path }: { path: string }) => (
+  <svg className="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+    <path d={path} />
+  </svg>
+);
 
 /** Moves and pins one voice of the selected chord. */
 const VoiceEditor = () => {
@@ -274,7 +301,7 @@ const ChordEditor = () => {
         />
       </div>
       {refused === chord && <p role="status">That chord doesn’t hold your pinned notes. Unpin a voice to use it.</p>}
-      <div className="stepper">
+      <div className="stepper length">
         <Button type="button" mode="icon" aria-label="Shorter" disabled={at === 0} onClick={() => stepLength(-1)}>
           −
         </Button>
@@ -287,9 +314,6 @@ const ChordEditor = () => {
           onClick={() => stepLength(1)}
         >
           +
-        </Button>
-        <Button type="button" variant="ghost" disabled={loop.length === 1} onClick={removeChord}>
-          Delete
         </Button>
       </div>
       {played !== chord.length && (

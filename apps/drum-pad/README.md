@@ -193,6 +193,8 @@ track to play chords, and its channel to the tab's, 4 to start with.
   farthest, sharing none. Tap one to hear the chord before, then
   the new one, then Keep, or tap it again to
   go back. Pinned notes stay.
+- **Above the strands:** move the selected chord left or right, delete it, or add a copy
+  after it. Undo brings back any change.
 - **Chord:** picks any root and type, and sets the length.
 - **Loop length:** the menu beside Record, in bars of 16 steps. Set it to match the box's
   pattern; it never changes by itself. The last chord holds to the end, and chords past the

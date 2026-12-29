@@ -6,6 +6,7 @@ import {
   chords,
   hearing,
   keepDoor,
+  moveChord,
   openLoop,
   remember,
   removeChord,
@@ -140,6 +141,28 @@ test("edits a loop, and undoes every change", () => {
   assert.deepEqual(chords.get().loop, first);
   undo();
   assert.deepEqual(chords.get().loop, first);
+});
+
+test("a moved or deleted chord comes back where it was", () => {
+  const G = createChord(7, "");
+  openLoop([Cm, E, G]);
+  const isMoved = (loop: LoopChord[], selected: number) => {
+    assert.deepEqual(chords.get().loop, loop);
+    assert.equal(chords.get().selected, selected);
+  };
+  moveChord(-1);
+  isMoved([Cm, E, G], 0);
+  moveChord(1);
+  moveChord(1);
+  isMoved([E, G, Cm], 2);
+  moveChord(1);
+  isMoved([E, G, Cm], 2);
+  undo();
+  isMoved([E, Cm, G], 1);
+  removeChord();
+  isMoved([E, G], 0);
+  undo();
+  isMoved([E, Cm, G], 1);
 });
 
 test("the loop length is the bars you set, and changes only with them", () => {

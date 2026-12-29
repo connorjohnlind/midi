@@ -48,7 +48,7 @@ export const chords = createValue<ChordsState>({
   trying: null,
 });
 /** Earlier loops, the latest last. */
-export const undoable = createValue<Written[]>([]);
+export const undoable = createValue<(Written & { selected?: number })[]>([]);
 
 const change = (part: Partial<ChordsState>) => chords.set({ ...chords.get(), ...part });
 chords.onChange(({ loop, bars, channel, bassChannel, strikeAgain }) =>
@@ -122,7 +122,8 @@ export function selectChord(index: number) {
 }
 
 /** Remembers the loop, so `undo` can bring it back. Call before a change. */
-export const remember = () => undoable.set([...undoable.get().slice(1 - MOST_UNDO), written()]);
+export const remember = () =>
+  undoable.set([...undoable.get().slice(1 - MOST_UNDO), { ...written(), selected: chords.get().selected }]);
 
 const written = (): Written => ({ loop: chords.get().loop, bars: chords.get().bars });
 
@@ -136,7 +137,8 @@ export function undo() {
   if (!before) return;
   undoable.set(undoable.get().slice(0, -1));
   silence();
-  change({ ...before, selected: Math.min(chords.get().selected, before.loop.length - 1), trying: null });
+  const { selected = chords.get().selected } = before;
+  change({ ...before, selected: Math.min(selected, before.loop.length - 1), trying: null });
 }
 
 const edit = (part: Partial<LoopChord>) => {
@@ -192,6 +194,20 @@ export function removeChord() {
   silence();
   remember();
   change({ loop: loop.toSpliced(selected, 1), selected: Math.max(0, selected - 1), trying: null });
+}
+
+/** Swaps the selected chord with the one beside it. It stays selected. */
+export function moveChord(by: 1 | -1) {
+  const { loop, selected } = chords.get();
+  const beside = loop[selected + by];
+  if (!beside) return;
+  silence();
+  remember();
+  change({
+    loop: loop.with(selected, beside).with(selected + by, loop[selected]),
+    selected: selected + by,
+    trying: null,
+  });
 }
 
 /** Hears the move through a door without changing the loop, or goes back when it is null. */
