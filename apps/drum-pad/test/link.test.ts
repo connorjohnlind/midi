@@ -5,6 +5,8 @@ import { keep, opened, openLink, putBack } from "../src/opened.ts";
 import { bpm, swing } from "../src/services.ts";
 import { chords, chordsPlayer, undo } from "../src/tabs/chords/chords.ts";
 import { setMacro } from "../src/tabs/drums/controls.ts";
+import { melodics, startRow, takeBars } from "../src/tabs/melodics/melodics.ts";
+import { setKnob } from "../src/tabs/melodics/controls.ts";
 import { changeDrums, drums, drumsPlayer, padOf } from "../src/tabs/drums/drums.ts";
 import { drumFor, rowVelocityAt } from "../src/tabs/drums/pattern.ts";
 
@@ -14,8 +16,8 @@ const CHORD_LINK = "#chords?bpm=84&chord=C2,G3,C4,Eb4,G4&chord=Ab1,Ab3,C4,F%234,
 
 function drumsIn(hash: string) {
   const link = readLink(hash);
-  assert(link && "pattern" in link, JSON.stringify(link));
-  return link;
+  assert(link && "drums" in link && link.drums, JSON.stringify(link));
+  return { ...link, pattern: link.drums };
 }
 
 test("reads a drum pattern exactly", () => {
@@ -36,9 +38,9 @@ test("is as long as it says, or as many bars as it needs", () => {
 
 test("reads a chord loop exactly", () => {
   const link = readLink(CHORD_LINK);
-  assert(link && "loop" in link);
+  assert(link && "chords" in link && link.chords);
   assert.deepEqual(
-    link.loop.map(({ notes, length }) => [notes, length]),
+    link.chords.map(({ notes, length }) => [notes, length]),
     [
       [[36, 55, 60, 63, 67], 16],
       [[32, 56, 60, 66, 67], 8],
@@ -75,6 +77,25 @@ test("refuses anything it can't play as written", () => {
     "chords?chord=C2,G3,C4,Eb4,G4:5",
     "chords?BD=1",
     `chords?${Array(9).fill("chord=C2,G3,C4,Eb4,G4").join("&")}`,
+    "drums?chord=C2,G3,C4,Eb4,G4",
+    "drums?lineA=1:C2",
+    "chords?chord=C2,G3,C4,Eb4,G4&lineA=1:C2",
+    "song?",
+    "song?bpm=88",
+    "song?section=verse&BD=1",
+    "song?steps=16&lineA=1:C2",
+    "song?lineSteps=16&BD=1",
+    "song?lineA=",
+    "song?lineA=1",
+    "song?lineA=1:H2",
+    "song?lineA=1:G#9",
+    "song?lineA=129:C2",
+    "song?lineA=1:C2:0",
+    "song?lineA=1:C2:1:128",
+    "song?lineA=1:C2:1:1:1",
+    "song?lineA=1:C2,1:E2",
+    "song?lineSteps=8&lineA=9:C2",
+    "song?lineA=1:C2&lineA=2:C2",
   ]) {
     const link = readLink(`#${query}`);
     assert(link && "problem" in link, query.slice(0, 60));
@@ -140,4 +161,68 @@ test("a chord link leaves your loop alone until you keep it", () => {
   assert.equal(chords.get().loop.length, 2);
   undo();
   assert.deepEqual(chords.get().loop, loop);
+});
+
+const SONG_LINK =
+  "#song?bpm=88&swing=58&steps=32&BD=1,17&chord=A2,A3,C4,E4,G4&chord=F2,F3,A3,C4,E4&lineA=7:E2,1:A1:3:110,33:G2";
+
+test("reads every part of a song", () => {
+  const link = readLink(SONG_LINK);
+  assert(link && !("problem" in link));
+  assert.deepEqual([link.bpm, link.drums?.length, link.chords?.length], [88, 1, 2]);
+  assert.deepEqual(link.melodics, [
+    {
+      steps: 64,
+      notes: [
+        { step: 0, note: 33, length: 3, velocity: 110 },
+        { step: 6, note: 40, length: 1, velocity: 100 },
+        { step: 32, note: 43, length: 1, velocity: 100 },
+      ],
+    },
+    null,
+  ]);
+  const only = readLink("#song?lineSteps=48&lineB=1:C4");
+  assert(only && "melodics" in only);
+  assert.deepEqual([only.melodics?.[1]?.steps, only.drums, only.chords], [48, undefined, undefined]);
+});
+
+test("a song leaves every part alone until you keep it, and Keep saves them all", () => {
+  const now = () =>
+    structuredClone([
+      takeBars.get(),
+      drums.get().pattern,
+      melodics.state.get(),
+      chords.get().loop,
+      bpm.get(),
+      swing.get(),
+    ]);
+  setKnob(0, "density", 0.8);
+  const before = now();
+  takeBars.set(1);
+  before[0] = 1;
+  openLink(SONG_LINK);
+  assert.equal(takeBars.get(), 4);
+  assert.deepEqual(
+    melodics.state.get().lines.map(({ muted, written }) => [muted, Boolean(written)]),
+    [
+      [false, true],
+      [true, false],
+    ],
+  );
+  setKnob(0, "density", 0.1);
+  assert.equal(melodics.state.get().lines[0].knobs.density, 0.5);
+  setKnob(0, "drop", 0.4);
+  putBack();
+  assert.deepEqual(now(), before);
+
+  openLink(SONG_LINK);
+  setKnob(0, "drop", 0.4);
+  keep();
+  const kept = now();
+  openLink("#song?BD=1&chord=C2,G3,C4,Eb4,G4&lineB=1:C4");
+  putBack();
+  assert.deepEqual(now(), kept);
+  assert.equal(melodics.state.get().lines[0].knobs.drop, 0.4);
+  startRow(0);
+  assert.equal(melodics.state.get().lines[0].written, null);
 });

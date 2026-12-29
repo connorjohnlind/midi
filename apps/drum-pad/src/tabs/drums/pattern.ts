@@ -1,5 +1,5 @@
 /** A drum pattern with every hit written out, as a link brings it. */
-import { type MacroId, type Macros, random } from "@connorjohnlind/midi";
+import { type MacroId, type Macros, writtenVelocity } from "@connorjohnlind/midi";
 
 /** One drum. `velocities` has one for each step, and 0 is a rest. */
 export type PatternRow = { name: string; velocities: number[]; muted: boolean };
@@ -7,10 +7,6 @@ export type DrumPattern = PatternRow[];
 
 /** The knobs that change how a written pattern plays. The others would rewrite it. */
 export const PATTERN_MACROS: MacroId[] = ["drop", "swing", "accent"];
-
-const EVEN_VELOCITY = 100;
-/** How much less often the loudest hits drop out. */
-const LOUD_STAYS = 0.75;
 
 /** Drum codes, and the pad, from 0, each plays until you change it. */
 const DRUMS: Record<string, { label: string; pad: number }> = {
@@ -50,14 +46,10 @@ export function drumFor(name: string): { label: string; pad: number } {
   return { label: `${DRUMS[plain].label} ${name.slice(-1)}`, pad: DRUMS[plain].pad };
 }
 
-/** The velocity a row plays at a step counted from the start of the song, or 0 for silence. With Drop at 0 and Accent at 0.5 it is the written one. */
-export function rowVelocityAt(
+/** The velocity a row plays at a step counted from the start of the song, or 0 for silence. */
+export const rowVelocityAt = (
   { velocities }: PatternRow,
   rowIndex: number,
   step: number,
-  { drop, accent }: Pick<Macros, "drop" | "accent">,
-): number {
-  const written = velocities[step % velocities.length];
-  if (!written || random(rowIndex, step, 2) < drop * (1 - (written / 127) * LOUD_STAYS)) return 0;
-  return Math.max(1, Math.min(127, Math.round(EVEN_VELOCITY + (written - EVEN_VELOCITY) * accent * 2)));
-}
+  macros: Pick<Macros, "drop" | "accent">,
+): number => writtenVelocity(velocities[step % velocities.length], macros, rowIndex, step, 2);

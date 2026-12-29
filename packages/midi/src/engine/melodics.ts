@@ -1,7 +1,8 @@
 import type { Harmony } from "./harmony.ts";
 import { barsPerTick, mutate, newRow, noteAt, START, type Knobs, type LineNote, type Row } from "./lanes.ts";
 import type { Notes, SoundingNote } from "./notes.ts";
-import { STEPS, TICKS_PER_STEP } from "./rhythm.ts";
+import { STEPS, TICKS_PER_STEP, writtenVelocity } from "./rhythm.ts";
+import { TAKE_GAP_TICKS } from "./take.ts";
 import type { StepTime } from "./transport.ts";
 import { createValue, type Value } from "./value.ts";
 
@@ -9,6 +10,11 @@ const MOST_ROWS = 16;
 const RESTART_STEPS = 8 * STEPS;
 const SLIDE_REACH = 4;
 const SLIDE_OVERLAP = 0.12;
+
+/** `step` counts from 0, and `length` is in steps. */
+export type WrittenNote = { step: number; note: number; length: number; velocity: number };
+/** A melody with every note written out, one at a time and in order. It repeats after `steps`. */
+export type WrittenLine = { steps: number; notes: WrittenNote[] };
 
 export type Line = {
   knobs: Knobs;
@@ -22,6 +28,8 @@ export type Line = {
   muted: boolean;
   /** Whether the row waits during rests. */
   everyHit: boolean;
+  /** Plays instead of the row, when there is one. */
+  written?: WrittenLine | null;
 };
 export type LineId = 0 | 1;
 export type MelodicsState = {
@@ -62,6 +70,10 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
   /** The line whose row a line reads. */
   const ownerOf = (id: LineId): LineId => (state.get().linked ? 0 : id);
   const rowOf = (id: LineId) => state.get().lines[ownerOf(id)].row;
+  const writtenAt = (id: LineId, step: number) => {
+    const { written } = state.get().lines[id];
+    return written?.notes.find((note) => note.step === step % written.steps) ?? null;
+  };
   /** Back returns to the row before, unless `remember` is false. */
   const setRow = (id: LineId, row: Row, remember = true) => {
     const owner = ownerOf(id);
@@ -82,6 +94,7 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
     setRow,
     laneStep,
     noteOf,
+    writtenAt,
     setKnob: (id: LineId, knob: keyof Knobs, value: number) =>
       change(id, { knobs: { ...state.get().lines[id].knobs, [knob]: value } }),
     /** Steps back through the last rows, including each one Mutate made. */
@@ -102,15 +115,32 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
   /** Mutate runs on a line's own row, on the same slow clock as Transpose. */
   function rewrite(id: LineId, step: number) {
     if (ownerOf(id) !== id || step === 0) return;
-    const { knobs, row, ticks } = state.get().lines[id];
-    if (!knobs.mutate || step % (barsPerTick(knobs) * STEPS)) return;
+    const { knobs, row, ticks, written } = state.get().lines[id];
+    if (written || !knobs.mutate || step % (barsPerTick(knobs) * STEPS)) return;
     const next = mutate(row, knobs, ticks + 1);
     if (next !== row) setRow(id, next);
     change(id, { ticks: ticks + 1 });
   }
 
-  function playLine(id: LineId, step: number, at: StepTime, notes: Notes) {
+  function playWritten(id: LineId, { steps, notes: all }: WrittenLine, step: number, at: StepTime, notes: Notes) {
     const { knobs, channel, muted } = state.get().lines[id];
+    const before = sounding[id];
+    const now = writtenAt(id, step);
+    if (before && (muted || now)) notes.end(before, at.tick - TAKE_GAP_TICKS);
+    if (!now || muted) return;
+    last[id] = null;
+    const velocity = writtenVelocity(now.velocity, knobs, id, step, 11);
+    if (!velocity) return;
+    const next = all[all.indexOf(now) + 1]?.step ?? all[0].step + steps;
+    sounding[id] = notes.start(
+      { channel, note: now.note, velocity, time: at.time },
+      at.tickOf(step + Math.min(now.length, next - now.step)) - TAKE_GAP_TICKS,
+    );
+  }
+
+  function playLine(id: LineId, step: number, at: StepTime, notes: Notes) {
+    const { knobs, channel, muted, written } = state.get().lines[id];
+    if (written) return playWritten(id, written, step, at, notes);
     const now = muted ? null : noteOf(id, step);
     const before = sounding[id];
     if (!now) {

@@ -75,3 +75,26 @@ test("a linked line B reads line A's row, and muted lines are silent", () => {
   const both = play({}, 64, (m) => m.change(1, { muted: false })).sent;
   assert.ok(both.some(({ data }) => data[0] === 0x92));
 });
+
+test("a written line plays its notes as written, and loops", () => {
+  const written = {
+    steps: 16,
+    notes: [
+      { step: 0, note: 33, length: 3, velocity: 110 },
+      { step: 4, note: 33, length: 8, velocity: 60 },
+      { step: 8, note: 40, length: 12, velocity: 100 },
+    ],
+  };
+  const { ordered } = play({ mutate: 1, pace: 1 }, 32, (m) => m.change(0, { written }));
+  const at = (status: number) => ordered.filter(({ data }) => data[0] === status);
+  assert.deepEqual(
+    at(0x91).map(({ data, time }) => [time / 6, data[1], data[2]]),
+    [0, 16].flatMap((from) => written.notes.map(({ step, note, velocity }) => [from + step, note, velocity])),
+  );
+  assert.deepEqual(
+    at(0x81)
+      .slice(0, 5)
+      .map(({ time }) => (time + 2) / 6),
+    [3, 8, 16, 19, 24],
+  );
+});

@@ -1,5 +1,7 @@
 import type { Player } from "@connorjohnlind/midi";
+import { useValue } from "@connorjohnlind/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
@@ -20,4 +22,10 @@ export const useSongStep = (wanted: boolean): number | null => {
     return () => cancelAnimationFrame(frame);
   }, [wanted]);
   return step;
+};
+
+/** Whether a tab shows what a link brought. */
+export const useIsFromLink = (part: Part) => {
+  const link = useValue(opened);
+  return link !== null && "parts" in link && link.parts.includes(part);
 };
