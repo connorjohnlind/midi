@@ -231,8 +231,8 @@ export const createDrumPlayer = (): DrumPlayer => {
 
 const toFrequency = (note: string) => 440 * 2 ** ((noteToMidi(note) - 69) / 12);
 
-/** A PianoPlayer: a two-operator electric piano with the Piano's six knobs. */
-export const createPianoPlayer = (): PianoPlayer => {
+/** The electric piano behind the players: `strike` also plays at a time on the audio clock. */
+const createPiano = () => {
   const ctx = audio();
   const input = ctx.createGain();
   const shaper = ctx.createWaveShaper();
@@ -252,45 +252,56 @@ export const createPianoPlayer = (): PianoPlayer => {
   volume.connect(reverb).connect(wet).connect(mute);
   let attack = 0.05;
   let decay = 1;
-  let voices: { gain: GainNode; nodes: OscillatorNode[] }[] = [];
+  let ringing: { gate: GainNode; start: number; nodes: OscillatorNode[] }[] = [];
+  // Fades out whatever sounds at that time, and leaves alone what starts after it.
+  const release = (at: number) => {
+    for (const { gate, nodes } of ringing.filter(({ start }) => start <= at)) {
+      gate.gain.setTargetAtTime(0, at, 0.03);
+      for (const node of nodes) node.stop(at + 0.2);
+    }
+    ringing = ringing.filter(({ start }) => start > at);
+  };
+  const strike = (notes: string[], velocity: number, start: number) => {
+    const length = 0.4 + decay * 3;
+    const gate = ctx.createGain();
+    gate.connect(input);
+    const nodes = notes.flatMap((note) => {
+      const frequency = toFrequency(note);
+      const carrier = ctx.createOscillator();
+      const modulator = ctx.createOscillator();
+      const depth = ctx.createGain();
+      const gain = ctx.createGain();
+      carrier.frequency.value = frequency;
+      modulator.frequency.value = frequency;
+      depth.gain.setValueAtTime(frequency * 1.6 * velocity, start);
+      depth.gain.exponentialRampToValueAtTime(frequency * 0.05, start + length * 0.5);
+      gain.gain.setValueAtTime(0.0001, start);
+      const peak = start + 0.004 + attack * 0.4;
+      gain.gain.linearRampToValueAtTime((0.5 * velocity) / Math.sqrt(notes.length), peak);
+      gain.gain.exponentialRampToValueAtTime(0.0001, peak + length);
+      modulator.connect(depth).connect(carrier.frequency);
+      carrier.connect(gain).connect(gate);
+      for (const node of [carrier, modulator]) {
+        node.start(start);
+        node.stop(peak + length);
+      }
+      return [carrier, modulator];
+    });
+    ringing.push({ gate, start, nodes });
+  };
   const stop = () => {
     const now = ctx.currentTime;
-    for (const { gain, nodes } of voices) {
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(0, now, 0.03);
-      for (const node of nodes) node.stop(now + 0.2);
-    }
-    voices = [];
+    for (const { start, nodes } of ringing) if (start > now) for (const node of nodes) node.stop();
+    release(now);
+    ringing = [];
   };
-  return {
+  const player: PianoPlayer = {
     load: async () => {},
     resume: () => void wake(),
     play: (notes, velocity = 0.7) => {
-      stop();
       const start = ctx.currentTime + 0.01;
-      const length = 0.4 + decay * 3;
-      voices = notes.map((note) => {
-        const frequency = toFrequency(note);
-        const carrier = ctx.createOscillator();
-        const modulator = ctx.createOscillator();
-        const depth = ctx.createGain();
-        const gain = ctx.createGain();
-        carrier.frequency.value = frequency;
-        modulator.frequency.value = frequency;
-        depth.gain.setValueAtTime(frequency * 1.6 * velocity, start);
-        depth.gain.exponentialRampToValueAtTime(frequency * 0.05, start + length * 0.5);
-        gain.gain.setValueAtTime(0.0001, start);
-        const peak = start + 0.004 + attack * 0.4;
-        gain.gain.linearRampToValueAtTime((0.5 * velocity) / Math.sqrt(notes.length), peak);
-        gain.gain.exponentialRampToValueAtTime(0.0001, peak + length);
-        modulator.connect(depth).connect(carrier.frequency);
-        carrier.connect(gain).connect(input);
-        for (const node of [carrier, modulator]) {
-          node.start(start);
-          node.stop(peak + length);
-        }
-        return { gain, nodes: [carrier, modulator] };
-      });
+      release(start);
+      strike(notes, velocity, start);
     },
     stop,
     dispose: () => {
@@ -320,6 +331,109 @@ export const createPianoPlayer = (): PianoPlayer => {
     },
     setMuted: (muted) => {
       mute.gain.value = muted ? 0 : 1;
+    },
+  };
+  return { player, release, strike };
+};
+
+/** A PianoPlayer: a two-operator electric piano with the Piano's six knobs. */
+export const createPianoPlayer = (): PianoPlayer => createPiano().player;
+
+export type SongChord = {
+  notes: string[];
+  /** In 16ths: 16, a whole bar, when left out. */
+  length?: number;
+};
+
+export type SongOptions = {
+  bpm: number;
+  chords: SongChord[];
+  /** Called as each chord starts, and with null when the song stops. */
+  onChord?: (index: number | null) => void;
+};
+
+/**
+ * Players for a Drums and a Piano that sound together: playing the drums also loops the chords,
+ * on the same clock. A tapped chord sounds until the song's next one.
+ */
+export const createSong = ({ bpm, chords, onChord }: SongOptions) => {
+  let piano: ReturnType<typeof createPiano> | null = null;
+  let drums: DrumPlayer | null = null;
+  let onIdle: (() => void) | null = null;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let marks = new Set<ReturnType<typeof setTimeout>>();
+  let isPlaying = false;
+
+  const stopChords = () => {
+    if (!isPlaying) return;
+    isPlaying = false;
+    clearInterval(timer);
+    marks.forEach(clearTimeout);
+    marks = new Set();
+    piano?.player.stop();
+    onChord?.(null);
+  };
+  const startChords = (startTime: number) => {
+    if (!chords.length) return;
+    isPlaying = true;
+    let index = 0;
+    let at = startTime;
+    const schedule = () => {
+      const now = audio().currentTime;
+      while (at < now + 0.15) {
+        const current = index;
+        piano?.release(at);
+        piano?.strike(chords[current].notes, 0.7, at);
+        const mark = setTimeout(
+          () => {
+            marks.delete(mark);
+            onChord?.(current);
+          },
+          Math.max(0, at - now) * 1000,
+        );
+        marks.add(mark);
+        at += ((chords[current].length ?? 16) * 60) / (bpm * 4);
+        index = (index + 1) % chords.length;
+      }
+    };
+    schedule();
+    timer = setInterval(schedule, 25);
+  };
+
+  return {
+    createDrumPlayer: (): DrumPlayer => {
+      const player = createDrumPlayer();
+      drums = player;
+      return {
+        ...player,
+        play: async (hits, duration, options) => {
+          stopChords();
+          const started = await player.play(hits, duration, options);
+          startChords(started.startTime);
+          return started;
+        },
+        stop: () => {
+          player.stop();
+          stopChords();
+        },
+        setOnIdle: (handler) => {
+          onIdle = handler;
+          player.setOnIdle(() => {
+            stopChords();
+            handler?.();
+          });
+        },
+      };
+    },
+    createPianoPlayer: (): PianoPlayer => {
+      piano = createPiano();
+      return piano.player;
+    },
+    /** Stops both, from outside the drums. */
+    stop: () => {
+      drums?.stop();
+      stopChords();
+      onIdle?.();
     },
   };
 };
