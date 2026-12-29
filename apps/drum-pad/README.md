@@ -125,9 +125,9 @@ On a Digitakt II, for drums, once:
 
 1. Give the pattern as many steps as Record has bars: 16 for each. The longest is 128.
 2. In Settings > MIDI Config > Port Config, turn on Receive Notes.
-3. Set Channel on the Drums tab to the box's Auto Channel, in Settings > MIDI Config >
-   Channels, and leave Pads play on Tracks 1–16. If every line lands on one track, choose
-   Channels 1–16, which needs the box's tracks on channels 1 to 16.
+3. Leave Pads play on the Drums tab on Tracks 1–16. It sends the box's lowest notes, one for
+   each track, so every line records on its own track. Channel doesn't have to be the box's
+   Auto Channel.
 4. Hold **RECORD** and press **PLAY** to start live recording.
 
 On a Digitone II, once:
