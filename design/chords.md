@@ -1,6 +1,6 @@
 # Chords tab
 
-The **Chords** tab is a place to **write** chord loops that are complex, beautiful or haunting, one move at a time. The app has three tabs: Drums, [Melodics](melodics.md) and Chords. [Four clips](README.md) demonstrate its tools. The tab itself isn't built yet.
+The **Chords** tab is a place to **write** chord loops that are complex, beautiful or haunting, one move at a time. The app has three tabs: Drums, [Melodics](melodics.md) and Chords. [Four clips](README.md) demonstrate its tools. [The app's README](../apps/drum-pad/README.md#write-chords) says how to use it.
 
 This is a set of writing tools, not a generator. You make every choice. The tab's job is to put unusual moves within reach, let you hear each one in place, and handle the voicing.
 
@@ -31,42 +31,47 @@ This is a set of writing tools, not a generator. You make every choice. The tab'
 
 Two findings shape how the tools behave:
 
-- **Contrast matters more than the amount of strangeness.** The uncanny moves work best when [plain harmony surrounds them](https://mtosmt.org/issues/mto.17.23.4/mto.17.23.4.forrest.html), and listeners most enjoy a [surprising chord after a predictable stretch](https://www.marcus-pearce.com/assets/papers/CheungEtAl2019.pdf). So the tools change one chord at a time, and always play it between its neighbors.
+- **Contrast matters more than the amount of strangeness.** The uncanny moves work best when [plain harmony surrounds them](https://mtosmt.org/issues/mto.17.23.4/mto.17.23.4.forrest.html), and listeners most enjoy a [surprising chord after a predictable stretch](https://www.marcus-pearce.com/assets/papers/CheungEtAl2019.pdf). So the tools change one chord at a time, and Doors play the chord before, then the new one.
 - **Suggestions make people bolder, if they fit.** In a study of [a tool that suggested chords in context](https://www.eecs.harvard.edu/~kgajos/papers/2016/huang16chordripple.shtml), music students adopted more adventurous chords.
 
 ## The screen
 
-### The strands
+### The two views
 
-The loop is a small score. Time runs left to right, pitch runs upward, and each voice is a colored strand joining its notes from chord to chord. The bass is a separate strand below. You see at a glance which notes hold, which creep and which leap.
+A row of chord names runs along the top of both. A small switch changes between them, and every edit works in both.
 
-- **Tap a chord** to select it and hear it between its neighbors.
-- **Drag a note up or down** to move that voice by semitones, or tap it and use the buttons below. A voice stops before it meets its neighbors, so voices never cross. The chord's name changes as you go.
-- **Press and hold a note** to pin it. Pinned notes stay through every other tool. Drag the pin sideways to hold the note through more chords.
-- **Drag a chord's right edge** to change its length, in 8ths. Add, copy, delete and reorder chords. A loop has one to eight.
-- Notes a semitone apart are marked, so a rub is always a choice.
+- **Piano** shows the selected chord on the keys. An arrow for each voice leads from where it was in the chord before, so you see at a glance which notes hold, which creep and which leap.
+- **Roll** shows the whole loop. Time runs left to right, pitch runs upward, and the bass has its own part below. A held note is one long bar, and a voice that lingers starts late.
+
+What you can do in both:
+
+- **Tap a chord's name** to select it and hear it.
+- **Drag a note** to move that voice by semitones, or tap where the voice should go. A voice stops before it meets its neighbors, so voices never cross. The chord's name changes as you go.
+- **Press and hold a note** to pin it. Pinned notes stay through every other tool.
+- **Record** plays one clean cycle for the box to record, from the top of the loop, then stops.
+- Add, copy, delete and reorder chords. A loop has one to eight.
 
 ### The tools
 
-A bar under the strands shows one tool at a time for the selected chord.
+A bar under the loop shows one tool at a time for the selected chord.
 
-- **Doors:** the moves out of the previous chord, grouped by device and ordered from most shared notes to none. Each card has a plain name, the chord, and what moves: "Far mediant. E. All three notes move a semitone." Tap a card to hear previous, new, next, and to see it in the strands. Tap Keep to use it, or tap the card again to go back. Color carries over, so the move from Cm9 to its chromatic mediant gives E♭m9.
-- **Shade:** seven steps from dark to bright around the current root or the key. Only this chord changes.
+- **Doors:** the moves out of the previous chord, named by device and grouped by how many notes they share. Each has the chord, a plain name and a small drawing of the notes or of how they move. Tap one to hear the previous chord, then the new one, and to see it in the loop. Tap Keep to use it, or tap it again to go back. Color carries over, so the move from Cm9 to its chromatic mediant gives E♭m9.
+- **Shade:** the chord as it is in seven scales from dark to bright, around the current root or the key. Steps that change nothing, or leave no chord with a name, are left out. Only this chord changes.
 - **Color:** the chord types on the current root, from bare fifth to clouded.
-- **Bass:** follow the root, hold through the loop, step by semitones, or any note you pick. Each choice shows the resulting name, such as A♭maj7/G.
-- **Line:** pick a voice and a direction. The app walks it by semitones or scale steps across the chords you select and offers chords that fit each note.
-- **Bridge:** pick two chords. The app fills the slots between them with the smoothest path.
+- **Bass:** the root, the chord's other notes, the bass of the chord before, a semitone either way, or hold this one through the loop. Each choice shows the resulting name, such as A♭maj7/G.
+- **Line:** pick a voice and a direction, or hold it. The app walks it by semitones or scale steps through the chords that follow and finds chords that hold each note, close to the ones there now.
+- **Bridge:** pick two chords and how many to put between. The app finds the smoothest path. The new chords share the time of the first, so the loop keeps its length.
 - **Shift:** moves the whole shape by semitones, bass included or not.
 
 **Undo** goes back through every change. **A and B** hold two versions of the loop to compare while it plays.
 
-You can start from a chord played on a MIDI keyboard, from four notes tapped on the strands, or from the chord menu.
+You start from any root and type in Color, or by moving the notes.
 
 ## On 16 knobs
 
 Everything works on the screen alone. With a controller (input as on the Melodics tab), chords has two pages. The Play page is on channel 4 with the other instruments. The Write page is on channel 5.
 
-**Write:** changes the selected chord. These knobs need relative messages, because a voice has no fixed range.
+**Write:** changes the selected chord. These knobs work best with relative messages, because a voice has no fixed range.
 
 | | | | |
 | --- | --- | --- | --- |
@@ -79,7 +84,8 @@ Everything works on the screen alone. With a controller (input as on the Melodic
 - **9:** turn to choose the chord, press to hear it in place.
 - **10:** turn through the doors and hear each one, press to keep it. **11** sets how far they reach, from two shared notes to none.
 - **13:** turn to set the walk of the last voice you touched, press to apply it.
-- Pressing any other knob undoes its last change.
+- **15:** sets how late the last voice you touched arrives.
+- Pressing any other knob undoes its last change. The knobs on the page do the same with a double tap.
 
 **Play:** changes the whole loop while it runs. The shared knobs keep the same positions as on the other tabs.
 
@@ -90,7 +96,9 @@ Everything works on the screen alone. With a controller (input as on the Melodic
 | **9 Color** | **10 Spread** | **11 Linger** | **12 Register** |
 | **13 Mutate** | **14 Shade** | **15 Drift** | **16 Voices** |
 
-- **Density, Shift and Drop** follow the Melodics tab's rhythm rules. With Density at 0, each chord is struck once.
+- **Density** spreads extra strikes evenly over each bar, **Shift** moves them later and **Drop** leaves some out. With Density at 0, each chord is struck once.
+- **Pace** plays the loop at half, normal or double speed.
+- **Color, Spread, Register and Shade** start in the middle and move every chord up to four steps either way.
 - **Voices** thins the chords from four notes to two.
 - **Mutate** is off at 0. Turned up, it now and then swaps one chord for one of its doors and never touches a pinned note.
 - Play knobs lie on top of the written loop. At their starting positions you hear exactly what you wrote.
@@ -104,18 +112,22 @@ Everything works on the screen alone. With a controller (input as on the Melodic
   length: 16,                 // 16ths
   notes: [36, 55, 60, 63, 67], // MIDI notes, low to high: the bass, then voices 1 to 4
   pins: [false, false, false, false, true],
-  linger: [0, 0, 0, 0],       // 16ths each voice arrives late
+  linger: [0, 0, 0, 0, 0],    // 16ths each note stays on the chord before, or left out
 }
 ```
 
-Names, scales, start times and strand colors are worked out from this and never stored.
+The loop also stores its length, a number of bars you set to match the box's pattern. The last chord holds to the end
+of the loop, and chords past it aren't played. The box's play, stop and tempo drive it,
+and bar 1 of the loop is the start of the song.
+
+Names, scales and start times are worked out from this and never stored.
 
 ### Parts
 
 1. **Chord names.** 24 chord types on 12 roots: fifth, triads, sus, 6ths, 7ths, 9ths, 11ths, ♯11, ♯5, minor-major 7th. Anything else shows its notes. The bass goes after a slash.
 2. **Voicing search.** Lists every way to place a chord in four voices and picks the one with the least movement from the chord before and to the chord after, keeping pins fixed. It adds a cost for close notes low down and for [wide gaps at the top with tight ones below](https://arxiv.org/abs/2603.29710). A rub you made by hand is never tidied away.
 3. **Doors.** Names the relation between two chords: shared notes, distance between roots, same or changed quality. Doors act on the triad inside the chord, then Color is put back.
-4. **Path solver.** Finds the smoothest route through all the slots at once, given any fixed notes. Pin, Line and Bridge are the same solver with different notes fixed. This is the main piece to build well.
+4. **Path solver.** Finds the smoothest route through all the slots at once, given any fixed notes. Line and Bridge are the same solver with different notes fixed. It looks at every known chord near where each voice should be, squares the distance so a long way is shared out, and avoids a chord the path has already been through.
 5. **Player.** Sends chords with strum, late voices and drift.
 
 ### Tried in a throwaway script
@@ -164,36 +176,11 @@ One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It
 - **One note per channel** puts each voice on its own channel. Digitakt II audio tracks are [monophonic](https://www.soundonsound.com/reviews/elektron-digitakt-ii?amp), so they need it to play a chord. Drift needs it too, because pitch bend moves a whole channel.
 - **Long notes need a new way to end.** `Sequencer` sends each note's end together with its start. A held chord can't work like that, because the tempo or the chord may change first and [Chrome can't cancel a message already sent](https://caniuse.com/mdn-api_midioutput_clear). Keep a list of sounding notes, send each end when it is due, and end them all on stop, page hide or a device change.
 - **A held note stays held.** If a voice doesn't move between chords, don't strike it again unless Density asks for a new hit, or the "Notes that stay" setting does, for sounds that fade while a key is held.
-- **The page makes no sound.** Everything is heard on the connected synth, a chord tried in Doors included, and the tab says so when none is connected.
+- **The page makes no sound.** Everything is heard on the connected synth, a chord tried in Doors included, and the page says so when none is connected.
 - **The Digitone II comes first.** By default all five notes go to one of its tracks, on channel 4, and the bass can move to its own channel.
-
-## Steps
-
-Drums, Melodics and Chords live in one app, built from one shared set of
-components. Melodics and Chords are built side by side. Build the writing tools
-first: the Play page only matters once there is a loop worth playing.
-
-**First version,** enough to write a loop:
-
-- Chord data, names and `chordAt`, as pure functions with tests
-- Voicing search, with tests for pins
-- Strands: select, drag, pin, bass and length. Add, copy and delete chords. Undo
-- A chord menu, to pick any root and type
-- Doors, with hearing in place and Keep
-- Output over MIDI, with note ends sent when due
-- Melodics reads `chordAt`
-
-**Then stop and write a few loops with it,** and change the design before going on:
-
-- Color, Shade, Shift, A and B
-- The path solver, then Line and Bridge
-- One note per channel
-- Play page, then Linger and Drift
-- Controller pages
 
 ## To find out
 
-- Whether strands work with a thumb on a phone, or need landscape
 - Whether the solver is fast enough on a phone while a finger drags
 - Whether both boxes follow pitch bend on each track's channel
 - How many notes one step of a Digitone II synth track records from live MIDI
@@ -207,7 +194,7 @@ first: the Play page only matters once there is a loop worth playing.
 - [HiChord](https://updater.hichord.shop/manual/): borrowed chords on a joystick, hidden behind modes.
 - [Oedipa](https://im9-site.pages.dev/products/oedipa/): walks chords one changed note at a time, chosen by pattern or chance.
 
-None of these shows the voices as lines you can hold and bend, which is what this tab is built around.
+None of these shows where each voice came from while you move it, which is what this tab is built around.
 
 ## Boundaries
 

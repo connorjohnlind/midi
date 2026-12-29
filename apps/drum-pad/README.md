@@ -1,6 +1,6 @@
 # midi
 
-Drums and evolving melodic lines, sent as MIDI from Chrome or Brave on an Android
+Drums, evolving melodic lines and chords, sent as MIDI from Chrome or Brave on an Android
 phone to the Digitakt II or Digitone II. The app sends MIDI only and makes no sound.
 
 Open it at https://midi.connorlind.com.
@@ -28,21 +28,12 @@ In Settings > MIDI Config (menu names can vary by OS version):
      Leave the app running.
   3. Open the page in Chrome and choose WIDI Core as the device. Chrome only
      lists Bluetooth devices Android has already connected.
-  4. If the page says a pad was sent but the box is silent, check in CME's
+  4. If the page plays but the box is silent, check in CME's
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
-Without a box sending a clock, the app keeps its own tempo, set beside the bar count.
-
-## Pads
-
-On the Drums tab, choose Pads. Pick the channel and what the pads play under them.
-
-| Pads play           | Notes sent | On the Digitakt II               |
-| ------------------- | ---------- | -------------------------------- |
-| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
-| Notes from middle C | 60–75      | Pads play one sound up the scale |
-
-Notes end when a finger lifts, the page is hidden or the device changes.
+Tap Start on a tab and it waits for play on the box, then starts and stops with it. When
+the box sends no clock, the page plays at its own tempo, set beside Device. A line under
+Start says what to do when the two can't play together.
 
 ## Drums
 
@@ -53,8 +44,16 @@ it and press play again so the page knows where the bar starts.
 
 Each of the four lines spreads a number of hits as evenly as possible over its
 steps, so "5 in 16, shifted 2" is a Euclidean rhythm moved two steps later. Each
-line plays a pad, through the same channel and note settings as the pads.
+line plays the pad you choose on it.
 New pattern picks new hit counts and shifts.
+
+Channel and Pads play set what the pads send:
+
+| Pads play           | Notes sent | On the Digitakt II               |
+| ------------------- | ---------- | -------------------------------- |
+| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
+| Channels 1–16 | Middle C, each pad on its own channel | Each pad plays the track on its channel |
+| Notes from middle C | 60–75      | Pads play one sound up the scale |
 
 | Knob      | From 0 to 100                                                    |
 | --------- | ---------------------------------------------------------------- |
@@ -66,6 +65,44 @@ New pattern picks new hit counts and shifts.
 | Accent    | Every hit equal, to strong beats and quiet off-beats             |
 
 Drag a knob up or down; double-tap returns it to its starting value.
+
+## Open a song from a link
+
+A link can carry drums, chords and melodies together after its `#`, which the browser
+never sends to the server. The page shows them on their tabs and waits: it never starts
+playing by itself. What you had on those tabs stays saved until you tap **Keep**, which
+saves every part, and **Back to mine** returns to all of it. Changes to a link's parts are
+saved only once you keep them.
+
+```
+https://midi.connorlind.com/#song?bpm=88&swing=58&BD=1,11&SD=5,13&chord=A2,A3,C4,E4,G4&lineA=1:A1:3,7:E2:2,11:G2:4:80
+https://midi.connorlind.com/#drums?bpm=122&BD=1,5,9,13&CP=5:110,13:110&CH=1:60,3,5:60,7
+https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab3,C4,Eb4,G4:16
+```
+
+| Part | In | Meaning |
+| --- | --- | --- |
+| `bpm=122` | All | A whole number from 30 to 300. Without it, the page keeps its own tempo. A box's clock always wins |
+| `swing=58` | All | Percent from 50, straight, to 80, as Elektron boxes show it. Above 67, a triplet feel, it plays as 67 |
+| `steps=32` | Drums | The drums' length in 16ths, up to 64. Without it, as many whole bars as the hits need |
+| `BD=1,5:60` | Drums | One drum and its steps, counted from 1. `:60` is a velocity from 1 to 127, or 100 without it |
+| `chord=C2,G3,C4,Eb4,G4:16` | Chords | Five notes from low to high, the bass first, between E1 and E6, where C4 is middle C. `:16` is the length in 16ths, or 16 without it |
+| `lineA=1:A1:3,7:E2:2:80` | Melodies | The notes of line A: step, note, length in 16ths and velocity. Without the last two, 1 and 100. `lineB` is the other line |
+| `lineSteps=48` | Melodies | How long the lines loop, up to 128. Without it, 1, 2, 4 or 8 bars, the fewest that hold every start |
+
+- **`#song` takes any of the parts,** at least one. `#drums` and `#chords` take only their own.
+- **Drums:** up to 16, each with its own name of up to six letters and one digit, starting
+  with a capital. `src/tabs/drums/pattern.ts` lists the names the page knows and the pad
+  each plays. Change a drum's pad on its line, and later links use it too.
+- **Chords:** one to eight, in order. A length is 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28
+  or 32. Write sharps as flats, `Gb4` for F♯4, or as `F%234`.
+- **Melodies:** one note at a time on each line, from C0 to G9, one start to a step. A note
+  ends when the next one starts, if not before. They play as written, whatever the chords
+  are. A line the link leaves out is muted.
+- **Knobs:** Drop, Swing and Accent work on written drums and melodies. At their starting
+  values they play exactly as written. After you keep them, New pattern and New row return
+  to generated ones.
+- **A link with a mistake opens nothing,** and the page says what is wrong with it.
 
 ## Melodics
 
@@ -79,6 +116,55 @@ new notes. Every knob is explained in [`design/melodics.md`](../../design/melodi
 - **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
   portamento on LEGATO ONLY.
 
+## Record into the box
+
+Record plays one clean cycle for the box to record
+while it keeps looping. Leave the box in live recording, and the page does the timing.
+
+On a Digitakt II, for drums, once:
+
+1. Give the pattern as many steps as Record has bars: 16 for each. The longest is 128.
+2. In Settings > MIDI Config > Port Config, turn on Receive Notes.
+3. Leave Pads play on the Drums tab on Tracks 1–16. It sends the box's lowest notes, one for
+   each track, so every line records on its own track. Channel doesn't have to be the box's
+   Auto Channel.
+4. Hold **RECORD** and press **PLAY** to start live recording.
+
+On a Digitone II, once:
+
+1. Set the pattern to the loop's length: 16 steps for each bar.
+2. Turn off Live Rec Overdub in Settings > Personalize, so new notes replace old ones.
+3. Hold **RECORD** and press **PLAY** to start live recording.
+
+For chords and melodies on either box, set the tab's channel to the box's Auto Channel, in
+Settings > MIDI Config > Channels, to record onto whichever track is active, such as a melodic
+preset on the Digitakt II.
+
+Then, whenever a part is ready:
+
+1. Tap **Record**, beside Start. The button counts down to the top of the loop, shows each
+   bar as the page plays one cycle, then the page goes silent. Tap it before then to cancel.
+   If the part was playing from Start, Record takes over from it there.
+2. The box plays the part back. Change it, and tap **Again** for a new take.
+
+- **Old notes stay on steps the new part doesn't use,** and no MIDI message clears them.
+  Hold **NO** and the track's TRIG key for one loop to erase them, then record.
+- **The box records everything it hears,** so tapped chords, Doors and Start are recorded
+  too while live recording is on.
+- **Timing:** a take uses the device's Send notes setting. At 0, a note leaves the page only
+  after its step's clock has arrived, so it records on its step without quantizing. Setting
+  notes earlier can move them ahead of it.
+- **Swing:** a take includes the page's swing, and with quantizing off the box records it as
+  micro timing. Set swing on the page or in the box's pattern, not both.
+- **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
+  box keeps one length for all the notes of a step. A voice that lingers is recorded from
+  where it arrives. The Play knobs are recorded as you hear them. After a take, Melodics keeps following
+  the chords.
+- **Drums:** a take is what the lines would play at that place in the song, with Drop,
+  Accent and Polymeter as they fall. The box then repeats exactly that.
+- **Melodics and Drums:** the menu beside Record sets the bars. Mute a line to leave it out.
+- **If the box restarts or the page is hidden** during a take, it waits and starts over.
+
 ## Play it from a knob controller
 
 A controller with 16 knobs, such as the OXI E16, can turn the page's knobs. It is
@@ -89,6 +175,8 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | 1 | Drums: 1 to 6 |
 | 2 | Melodics line A: 1 to 16, in the page's order |
 | 3 | Melodics line B: 1 to 16 |
+| 4 | Chords, Play: 1 to 16 |
+| 5 | Chords, Write: 1 to 16 |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
   in order.
@@ -96,15 +184,20 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
   sends its values back so the controller can follow. If it can't, a knob takes over once
   it reaches the page's value, so nothing jumps.
 - **Learn presses** sets up pressing the knobs: press each one in order. A press resets
-  its knob. Pressing Mutate locks the row, and pressing it again lets it move.
+  its knob. Pressing Mutate on Melodics locks the row, and pressing it again lets it move. On
+  the Write page a press does what a double tap does on the page.
+- **The Write page works best with steps,** because its knobs have no ends. With positions,
+  every four are one step, and a knob stops at its own end.
 - **The controller's clock is ignored,** so the page keeps following the box.
 
 ## Timing
 
-Notes are sent early to make up for the connection's delay, so a **Timing trim** of 0
-lands on the grid. The correction is 22 ms, measured on a Digitakt II through a WIDI
-Core, or nothing for a box plugged straight in. If recorded hits show micro timing on
-your setup, trim them earlier or later; the trim is remembered for that device.
+**Send notes** sets how many milliseconds early or late notes go out. Every device starts
+at 0, and the page remembers your setting for each one in this browser. If recorded hits
+show micro timing, change it until they land on the grid. Record uses it too.
+
+As a starting point, 22 ms earlier put a Digitakt II on the grid through a WIDI Core over
+Bluetooth.
 
 The very first step after pressing play is always late by the delay, because the
 phone only hears about the start once it has happened. To record without it, let the
@@ -116,16 +209,72 @@ The Chords tab builds a loop of one to eight chords and plays it on your synth. 
 page makes no sound itself, and says so when no synth is connected. Set the synth's
 track to play chords, and its channel to the tab's, 4 to start with.
 
-- **Strands:** each colored line is one voice, with the bass below. Tap a chord to
-  hear it between its neighbors. Drag a note to move it, or press and hold to pin it.
-- **Doors:** the moves out of the chord before, from near, sharing two notes, to
-  farthest, sharing none. Tap one to hear it in place, then Keep, or tap it again to
-  go back. Pinned notes stay.
-- **Chord:** picks any root and type, and sets the length.
+Two views show the same loop, and the switch above them changes between them:
+
+- **Piano:** the selected chord on the keys. Arrows show where each voice came from in the
+  chord before, and a dot marks a voice that stays.
+- **Roll:** the whole loop on a piano roll, with the bass in its own part below. A note
+  that stays from one chord to the next is one bar.
+
+In both, tap a chord's name to select and hear it. Drag a note to move that voice, or tap
+where it should go. Press and hold a note to pin it, so every tool leaves it alone.
+
+- **Above the chords:** move the selected chord left or right, add a copy after it, delete
+  it, or undo any change. **A** and **B** hold two versions of the loop, each with its own
+  Undo. B starts as a copy of A.
+- **Loop length:** the menu beside Record, in bars of 16 steps. Set it to match the box's
+  pattern; it never changes by itself. The last chord holds to the end, and chords past the
+  end are dimmed and aren't played. A loop from a link opens at the whole bars that hold its
+  chords.
 - **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
 
+- **Voices:** all on one channel, or a channel each, counted up from the first. Drift needs
+  a channel each.
+
 While the loop plays, the Melodics tab follows its chords.
+
+### Tools
+
+| Tool | What it does to the selected chord |
+| --- | --- |
+| Doors | Moves out of the chord before, from near, sharing two notes, to farthest, sharing none. Tap one to hear the move, then Keep |
+| Shade | The same chord from darker and brighter scales, around its root or in the key set on the Melodics tab |
+| Color | The chord types on its root, from bare to clouded, or any root and type |
+| Bass | Other bass notes under it. Hold puts its bass under every chord |
+| Line | Walks one voice down or up through the chords after it, or holds it, and finds chords that hold each note |
+| Bridge | Puts chords between it and another one, each a small step on. They share its time, so the loop keeps its length |
+| Shift | Moves the whole shape, with the bass or without |
+
+Doors, Line and Bridge are shown and heard first, and change the loop only when you tap
+Keep.
+
+### Knobs
+
+**Write** changes the selected chord. Drag a knob up or down. A double tap undoes its last
+change, except on the voices and Bass, where it pins the note, on Chord, which it plays, on
+Reach, which it puts back, and on Door and Line, which it keeps.
+
+| | | | |
+| --- | --- | --- | --- |
+| Voice 1, the lowest | Voice 2 | Voice 3 | Voice 4 |
+| Bass | Shade | Color | Shift |
+| Chord: which is selected | Door | Reach: how far doors go | Register: the lowest voice over the top, or back |
+| Line, for the selected voice | Spread: from close to wide | Linger: how long the selected voice stays on the chord before | Length |
+
+**Play** moves the whole loop while it plays and never changes what you wrote. While it is
+open, the piano and the roll show what plays, and can't be edited. A double tap puts a knob
+back, and with every knob at its start the loop plays as written.
+
+| | | | |
+| --- | --- | --- | --- |
+| Density: extra strikes in each bar | Shift: moves them later | Pace: half, normal or double speed | Drop: leaves strikes out |
+| Swing | Accent: how much quieter the extra strikes are | Gate: from short to held | Strum: each voice after the one below |
+| Color | Spread | Linger: the inner voices arrive late | Register |
+| Mutate: now and then goes through a door for one chord | Shade, in the key | Drift: each voice slowly out of tune | Voices: four, three or two over the bass |
+
+Drift bends pitch, so it assumes the synth's bend range is two semitones. At half speed a
+loop takes twice its bars, and so does Record.
 
 ## Findings
 

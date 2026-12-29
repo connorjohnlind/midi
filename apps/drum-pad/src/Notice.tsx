@@ -1,0 +1,60 @@
+import type { Player, Sync, Take } from "@connorjohnlind/midi";
+import { useValue } from "@connorjohnlind/ui";
+import { useIsOn, useSync } from "./hooks.ts";
+import { connection, device, transport } from "./services.ts";
+
+/** The longest pattern of an Elektron box, in steps. */
+const LONGEST_PATTERN = 128;
+
+/** What to do before the page can reach a box, or nothing. */
+export const ConnectionNotice = () => {
+  const { state, message } = useValue(connection);
+  const { output } = useValue(device.state);
+  const text = message || (state === "open" && !output ? "Plug in the box or connect it over Bluetooth." : "");
+  return text && <Line>{text}</Line>;
+};
+
+/** What to do when a tab can't play or record in time with the box, or nothing. `length` is the cycle's, in steps. */
+export const TakeNotice = ({ player, take, length }: { player: Player; take: Take; length: number }) => {
+  const isOn = useIsOn(player);
+  const { phase } = useValue(take.state);
+  const isTaking = phase === "armed" || phase === "recording";
+  const problem = useSyncProblem(
+    isOn || isTaking,
+    isTaking ? "this won’t record in line" : "it plays at the page’s own tempo",
+  );
+  const isTooLong = length > LONGEST_PATTERN;
+  return (
+    <Notice text={problem || (isTooLong ? "Record fits up to 8 bars, the longest pattern on an Elektron box." : "")} />
+  );
+};
+
+const Notice = ({ text }: { text: string }) => text && <Line>{text}</Line>;
+const Line = ({ children }: { children: string }) => (
+  <p className="notice" role="status">
+    {children}
+  </p>
+);
+
+function useSyncProblem(isOn: boolean, withoutClock: string) {
+  const sync = useSync();
+  const { output } = useValue(device.state);
+  return isOn && output ? syncProblem(sync, withoutClock) : "";
+}
+
+function syncProblem(sync: Sync, withoutClock: string) {
+  switch (sync) {
+    case "stopped":
+      return transport.heardTransport
+        ? "Press play on the box."
+        : "Press play on the box. If it’s already playing, stop it first.";
+    case "own":
+      return `No clock from the box, so ${withoutClock}.`;
+    case "noClock":
+      return "No clock from the box. Turn on Clock Send in its MIDI settings.";
+    case "lost":
+      return "The box’s clock stopped. Press play on it again.";
+    default:
+      return "";
+  }
+}

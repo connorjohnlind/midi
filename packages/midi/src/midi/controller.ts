@@ -6,6 +6,7 @@ const MAX = 127;
 /** How close a controller's knob must come before it takes over. */
 const PICKUP = 4;
 const STEP = 0.01;
+const POSITIONS_PER_STEP = 4;
 const FEEDBACK_MS = 30;
 const NOTE_ON = 0x90;
 const CC = 0xb0;
@@ -15,12 +16,20 @@ export type TurnMode = "absolute" | "relative-2s" | "relative-64";
 
 /** What one knob of a page controls. */
 export type ControllerKnob = {
-  /** From 0 to 1. */
-  get: () => number;
-  set: (value: number) => void;
   /** Pressing the knob. */
   press?: () => void;
-};
+} & (
+  | {
+      /** From 0 to 1. */
+      get: () => number;
+      set: (value: number) => void;
+      turn?: undefined;
+    }
+  | {
+      /** For a knob without a range: called with whole steps up or down. */
+      turn: (steps: number) => void;
+    }
+);
 
 export type ControllerSetup = {
   mode: TurnMode;
@@ -73,6 +82,7 @@ export function createController(send: (data: number[]) => void, start?: Partial
     if (mode !== "absolute") return;
     for (const [channel, { knobs, known }] of pages) {
       knobs.forEach((knob, i) => {
+        if (knob.turn) return;
         const value = toCc(knob.get());
         if (value === known[i] || turns[i] === undefined) return;
         known[i] = value;
@@ -90,8 +100,17 @@ export function createController(send: (data: number[]) => void, start?: Partial
   function turn(page: Page, i: number, position: number) {
     const knob = page.knobs[i];
     const { mode } = setup.get();
-    if (mode !== "absolute") {
-      const steps = mode === "relative-64" ? position - 64 : position < 64 ? position : position - 128;
+    const isAbsolute = mode === "absolute";
+    const steps = mode === "relative-64" ? position - 64 : position < 64 ? position : position - 128;
+    if (knob.turn) {
+      // A position only tells how far the knob moved since the last step.
+      const before = page.sent[i] ?? position;
+      const by = isAbsolute ? Math.trunc((position - before) / POSITIONS_PER_STEP) : steps;
+      page.sent[i] = isAbsolute ? before + by * POSITIONS_PER_STEP : position;
+      if (by) knob.turn(by);
+      return;
+    }
+    if (!isAbsolute) {
       knob.set(clamp(knob.get() + steps * STEP));
       return;
     }

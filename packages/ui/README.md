@@ -23,6 +23,9 @@ returns what plays them: your own sampler, a MIDI output, or the synthesized pla
 `DrumPlayer` are the types to implement. Keep the function the same between renders,
 because a new one makes a new player.
 
+`onPlay` is called on every press that is about to make sound, with a function that stops
+it. Use it to stop one instrument when another starts.
+
 ```tsx
 <Drums pages={pages} createPlayer={createMySampler} />
 ```
@@ -46,10 +49,10 @@ page that loads it from a CDN. `mount` draws a component and returns a function 
 draws it again with new props.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.0/theme/theme.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.2/theme/theme.css" />
 <div id="piano"></div>
 <script type="module">
-  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.0/dist/browser.js";
+  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.2.2/dist/browser.js";
   const update = mount(document.getElementById("piano"), Piano, { octaves: 2 });
 </script>
 ```

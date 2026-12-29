@@ -263,8 +263,8 @@ export const createPianoPlayer = (): PianoPlayer => {
     voices = [];
   };
   return {
-    // Loading can start on focus, before a press, when the clock may not start: play starts it.
     load: async () => {},
+    resume: () => void wake(),
     play: (notes, velocity = 0.7) => {
       void wake();
       stop();

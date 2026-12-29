@@ -1,4 +1,5 @@
 const BACKGROUND_MOST_MS = 1000;
+const BEND_CENTER = 8192;
 
 export type SendMidi = (data: number[], time: number) => void;
 
@@ -12,6 +13,10 @@ export type SoundingNote = { readonly channel: number; readonly note: number; re
  */
 export class Notes {
   background = false;
+  /** The channels whose tuning is off, and by how much. */
+  #bent = new Map<number, number>();
+  /** No note lasts past this tick. */
+  lastTick = Infinity;
   #send: SendMidi;
   #timeOf: (tick: number) => number;
   #sounding = new Set<SoundingNote>();
@@ -28,8 +33,9 @@ export class Notes {
     this.#send([0x80 | (channel - 1), note, 0], time + ms);
   }
 
-  /** Starts a note that ends at `endTick`, or when you end it. Change `endTick` on the returned note to move its end. */
-  start({ channel, note, velocity, time }: NoteStart, endTick = Infinity): SoundingNote {
+  /** Starts a note that ends at the tick `until`, or when you end it. Change `endTick` on the returned note to move its end. */
+  start({ channel, note, velocity, time }: NoteStart, until = Infinity): SoundingNote {
+    const endTick = Math.min(until, this.lastTick);
     for (const other of this.#sounding) {
       if (other.channel === channel && other.note === note) this.#finish(other, time - 1);
     }
@@ -53,12 +59,22 @@ export class Notes {
     if (this.#sounding.has(started)) this.#finish(started, this.#timeOf(Math.min(tick, started.endTick)));
   }
 
+  /** Detunes a channel, by up to 1 of its pitch bend range either way. `endAll` puts it back. */
+  bend(channel: number, amount: number, time: number) {
+    const value = Math.max(0, Math.min(16383, Math.round(BEND_CENTER * (1 + amount))));
+    if ((this.#bent.get(channel) ?? BEND_CENTER) === value) return;
+    if (value === BEND_CENTER) this.#bent.delete(channel);
+    else this.#bent.set(channel, value);
+    this.#send([0xe0 | (channel - 1), value & 127, value >> 7], time);
+  }
+
   endDue(isDue: (tick: number) => boolean) {
     for (const note of this.#sounding) if (isDue(note.endTick)) this.#finish(note, this.#timeOf(note.endTick));
   }
 
   endAll() {
     for (const note of this.#sounding) this.#finish(note, 0);
+    for (const channel of this.#bent.keys()) this.bend(channel, 0, 0);
   }
 
   /** Never before the start, which may itself still be waiting to be sent. */

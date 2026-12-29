@@ -1,20 +1,40 @@
-import type { Player } from "@connorjohnlind/midi";
+import type { Player, Sync } from "@connorjohnlind/midi";
+import { useValue } from "@connorjohnlind/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
+
+const SYNC_CHECK_MS = 250;
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
 
-/** The step sounding now, or null while the player is off or nothing plays. */
-export const useCurrentStep = (player: Player): number | null => {
+/** The step the song is on, or null when nothing plays or it isn't wanted. */
+export const useSongStep = (wanted: boolean): number | null => {
   const [step, setStep] = useState<number | null>(null);
   useEffect(() => {
     let frame = 0;
     const draw = () => {
-      setStep(player.on ? transport.stepAt(performance.now()) : null);
+      setStep(wanted ? transport.stepAt(performance.now()) : null);
       frame = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [player]);
+  }, [wanted]);
   return step;
+};
+
+/** What the page plays in time with now. */
+export const useSync = (): Sync =>
+  useSyncExternalStore(
+    (onChange) => {
+      const timer = setInterval(onChange, SYNC_CHECK_MS);
+      return () => clearInterval(timer);
+    },
+    () => transport.sync,
+  );
+
+/** Whether a tab shows what a link brought. */
+export const useIsFromLink = (part: Part) => {
+  const link = useValue(opened);
+  return link !== null && "parts" in link && link.parts.includes(part);
 };

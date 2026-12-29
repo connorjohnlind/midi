@@ -15,6 +15,7 @@ export const useDrumPlayback = ({
   isRowMuted,
   loopPlaybackRef,
   mutedRowsByPage,
+  onPlay,
   pageIndex,
   pages,
   playback,
@@ -46,6 +47,7 @@ export const useDrumPlayback = ({
     const player = drumPlayerRef.current;
     if (!player) return;
 
+    onPlay?.(stopPlayback);
     const playbackBpm = resolvePlaybackBpm(pages, pageIndex);
     const { hits, duration } = buildPagePlayback(
       pages[pageIndex],
@@ -105,11 +107,13 @@ export const useDrumPlayback = ({
     isRowMuted,
     loopPlaybackRef,
     mutedRowsByPage,
+    onPlay,
     pageIndex,
     pages,
     playback,
     setVisuallyMutedRowsByPage,
     startPlaybackPulses,
+    stopPlayback,
   ]);
 
   useEffect(() => {

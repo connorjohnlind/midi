@@ -1,17 +1,17 @@
-import { STEPS } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { ControllerSettings } from "./ControllerSettings.tsx";
-import { MAX_TRIM_MS } from "./device.ts";
-import { bpm, connect, connection, device, transport } from "./services.ts";
+import { MOST_EARLY_MS, MOST_LATE_MS } from "./device.ts";
+import { useSync } from "./hooks.ts";
+import { MAX_BPM, MIN_BPM } from "./link.ts";
+import { ConnectionNotice } from "./Notice.tsx";
+import { keep, opened, type Part, putBack } from "./opened.ts";
+import { bpm, connect, connection, device } from "./services.ts";
 import { save, saved } from "./settings.ts";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
 import { DrumsTab } from "./tabs/drums/DrumsTab.tsx";
 import { MelodicsTab } from "./tabs/melodics/MelodicsTab.tsx";
 
-const STATUS_MS = 250;
-const MIN_BPM = 30;
-const MAX_BPM = 300;
 const TABS = { drums: DrumsTab, melodics: MelodicsTab, chords: ChordsTab };
 type TabName = keyof typeof TABS;
 const TAB_OPTIONS = [
@@ -19,13 +19,22 @@ const TAB_OPTIONS = [
   { value: "melodics", label: "Melodics" },
   { value: "chords", label: "Chords" },
 ];
-const TRIMS = Array.from({ length: MAX_TRIM_MS * 2 + 1 }, (_, i) => MAX_TRIM_MS - i).map((ms) => ({
+const TIMINGS = Array.from({ length: MOST_EARLY_MS + MOST_LATE_MS + 1 }, (_, i) => MOST_EARLY_MS - i).map((ms) => ({
   value: ms,
-  label: ms ? `${Math.abs(ms)} ms ${ms > 0 ? "earlier" : "later"}` : "0, on the grid",
+  label: ms ? `${Math.abs(ms)} ms ${ms > 0 ? "earlier" : "later"}` : "0, no change",
 }));
 
+const linkedTab = (): TabName | null => {
+  const link = opened.get();
+  return link && "parts" in link ? link.parts[0] : null;
+};
+
 export const App = () => {
-  const [tab, setTab] = useState<TabName>(saved.tab && saved.tab in TABS ? (saved.tab as TabName) : "drums");
+  const [tab, setTab] = useState<TabName>(
+    linkedTab() ?? (saved.tab && saved.tab in TABS ? (saved.tab as TabName) : "drums"),
+  );
+  const link = useValue(opened);
+  useEffect(() => setTab((shown) => linkedTab() ?? shown), [link]);
   const { state } = useValue(connection);
   const Tab = TABS[tab];
 
@@ -43,12 +52,13 @@ export const App = () => {
         uniformWidth
         fullWidth
       />
-      <Status />
+      <ConnectionNotice />
       {state !== "open" && (
         <Button type="button" disabled={state !== "idle"} onClick={connect}>
           Connect MIDI
         </Button>
       )}
+      <LinkNote />
       <Tab />
       {state === "open" && <DeviceSettings />}
       {state === "open" && <ControllerSettings />}
@@ -56,55 +66,46 @@ export const App = () => {
   );
 };
 
-/** The tempo and bar, or what to do next. */
-const Status = () => {
-  const { state, message } = useValue(connection);
-  const { output } = useValue(device.state);
-  const ownBpm = useValue(bpm);
-  const [{ isOwn, text }, setShown] = useState({ isOwn: true, text: "" });
+const PART_NAMES: Record<Part, string> = { drums: "drums", melodics: "melodies", chords: "chords" };
+const listOf = (names: string[]) => new Intl.ListFormat("en").format(names);
 
-  useEffect(() => {
-    const update = () => {
-      const { clock, ownTempo } = transport;
-      const step = transport.stepAt(performance.now());
-      const bar = step === null ? "" : `bar ${Math.floor(step / STEPS) + 1}`;
-      const tempo = clock.bpm ? `${Math.round(clock.bpm)} BPM from the box` : "Clock found";
-      const next = ownTempo ? bar : clock.running ? `${tempo}, ${bar}` : `${tempo}. Press play on the box.`;
-      setShown((shown) => (shown.isOwn === ownTempo && shown.text === next ? shown : { isOwn: ownTempo, text: next }));
-    };
-    update();
-    const timer = setInterval(update, STATUS_MS);
-    return () => clearInterval(timer);
-  }, []);
-
-  const setup =
-    message || (state === "open" && !output ? "Plug in the box or connect Bluetooth, and it shows up here." : "");
+/** Says that a link's pattern is open, and what to do with it. */
+const LinkNote = () => {
+  const link = useValue(opened);
+  if (!link) return null;
+  if ("problem" in link) {
+    return (
+      <section className="card link-note" aria-label="Link">
+        <p role="alert">This link’s pattern can’t be opened. {link.problem}</p>
+        <div className="actions">
+          <Button type="button" variant="ghost" onClick={putBack}>
+            Close
+          </Button>
+        </div>
+      </section>
+    );
+  }
   return (
-    <div className="status">
-      {isOwn && (
-        <label className="tempo">
-          <input
-            type="number"
-            inputMode="numeric"
-            aria-label="Tempo in BPM"
-            min={MIN_BPM}
-            max={MAX_BPM}
-            defaultValue={ownBpm}
-            onChange={(event) => {
-              const next = event.target.valueAsNumber;
-              if (next >= MIN_BPM && next <= MAX_BPM) bpm.set(next);
-            }}
-          />
-          BPM
-        </label>
-      )}
-      <span role="status">{setup || text}</span>
-    </div>
+    <section className="card link-note" aria-label="Link">
+      <p role="status">
+        Opened {listOf(link.parts.map((part) => PART_NAMES[part]))} from a link
+        {link.bpm ? `, written at ${link.bpm} BPM` : ""}. Yours are still saved, and Keep replaces them.
+      </p>
+      <div className="actions">
+        <Button type="button" onClick={keep}>
+          Keep
+        </Button>
+        <Button type="button" variant="ghost" onClick={putBack}>
+          Back to mine
+        </Button>
+      </div>
+    </section>
   );
 };
 
 const DeviceSettings = () => {
-  const { outputs, output, trim } = useValue(device.state);
+  const { outputs, output, early } = useValue(device.state);
+  const sync = useSync();
   return (
     <section className="settings" aria-label="Connection">
       <Select
@@ -118,7 +119,34 @@ const DeviceSettings = () => {
         onValueChange={device.choose}
         disabled={!output}
       />
-      <Select label="Timing trim" options={TRIMS} value={trim} onValueChange={device.setTrim} disabled={!output} />
+      <Select label="Send notes" options={TIMINGS} value={early} onValueChange={device.setEarly} disabled={!output} />
+      {(sync === "own" || sync === "lost") && <Tempo />}
     </section>
+  );
+};
+
+/** The page's own tempo, for when no box sends a clock. */
+const Tempo = () => {
+  const ownBpm = useValue(bpm);
+  const link = useValue(opened);
+  const [shownLink, setShownLink] = useState({ link, count: 0 });
+  if (shownLink.link !== link) setShownLink({ link, count: shownLink.count + 1 });
+  return (
+    <label className="tempo">
+      Tempo in BPM
+      <input
+        // Opening or closing a link changes the tempo, so the field starts over.
+        key={shownLink.count}
+        type="number"
+        inputMode="numeric"
+        min={MIN_BPM}
+        max={MAX_BPM}
+        defaultValue={ownBpm}
+        onChange={(event) => {
+          const next = event.target.valueAsNumber;
+          if (next >= MIN_BPM && next <= MAX_BPM) bpm.set(next);
+        }}
+      />
+    </label>
   );
 };

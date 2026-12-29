@@ -78,3 +78,20 @@ export function random(...keys: number[]): number {
   }
   return (hash >>> 0) / 2 ** 32;
 }
+
+const EVEN_VELOCITY = 100;
+/** How much less often the loudest notes drop out. */
+const LOUD_STAYS = 0.75;
+
+/**
+ * The velocity a written note plays with, or 0 when Drop skips it. With Drop at 0
+ * and Accent at 0.5 it is the written one. `keys` tell one note from another.
+ */
+export function writtenVelocity(
+  written: number,
+  { drop, accent }: Pick<Macros, "drop" | "accent">,
+  ...keys: number[]
+): number {
+  if (!written || random(...keys) < drop * (1 - (written / 127) * LOUD_STAYS)) return 0;
+  return Math.max(1, Math.min(127, Math.round(EVEN_VELOCITY + (written - EVEN_VELOCITY) * accent * 2)));
+}

@@ -1,7 +1,9 @@
-import { createValue, type MidiDevice, type MidiPort, usualDelay } from "@connorjohnlind/midi";
+import { createValue, type MidiDevice, type MidiPort } from "@connorjohnlind/midi";
 import { save, saved } from "./settings.ts";
 
-export const MAX_TRIM_MS = 40;
+/** How far a device's notes can be sent early or late. */
+export const MOST_EARLY_MS = 80;
+export const MOST_LATE_MS = 40;
 
 /** Whether a device is known to be a knob controller, not a box to play. */
 export const isController = (name: string) => name === saved.controller || /oxi|\be16\b/i.test(name);
@@ -11,15 +13,18 @@ type DeviceState = {
   outputs: MidiDevice[];
   /** The box the page sends to, or null when there is none. */
   output: MidiDevice | null;
-  /** Milliseconds earlier than the connection's usual delay. */
-  trim: number;
+  /** Milliseconds to send ahead, as set for this device. Below 0 is later. */
+  early: number;
 };
 
-/** The box the page sends to, and the timing trim remembered for it. */
+/** The box the page sends to, and the timing set for it. */
 export function createDevice() {
-  const state = createValue<DeviceState>({ inputs: [], outputs: [], output: null, trim: 0 });
+  const state = createValue<DeviceState>({ inputs: [], outputs: [], output: null, early: 0 });
   const leaving = new Set<() => void>();
   let midi: MidiPort | null = null;
+  // A browser that used an earlier version keeps the timing it had. A new one starts every device at 0.
+  const carries = !saved.earlyByDevice && Object.keys(saved).length > 0;
+  if (!saved.earlyByDevice && !carries) save("earlyByDevice", {});
 
   const sendTo = (outputId: string, data: number[], time?: number) => Boolean(midi?.send(outputId, data, time));
   return {
@@ -30,10 +35,7 @@ export function createDevice() {
       return output !== null && sendTo(output.id, data, time);
     },
     /** Milliseconds to send ahead. */
-    early: () => {
-      const { output, trim } = state.get();
-      return output ? usualDelay(output.name) + trim : 0;
-    },
+    early: () => state.get().early,
     /** Runs before the page switches to another device, to end notes on this one. */
     onLeave: (handler: () => void) => void leaving.add(handler),
     connect(port: MidiPort) {
@@ -46,10 +48,10 @@ export function createDevice() {
       if (output) save("output", output.name);
       choose(output);
     },
-    setTrim(trim: number) {
+    setEarly(early: number) {
       const { output } = state.get();
-      if (output) save("trimByDevice", { ...saved.trimByDevice, [output.name]: trim });
-      state.set({ ...state.get(), trim });
+      if (output) save("earlyByDevice", { ...saved.earlyByDevice, [output.name]: early });
+      state.set({ ...state.get(), early });
     },
   };
 
@@ -70,17 +72,25 @@ export function createDevice() {
 
   function choose(output: MidiDevice | null) {
     if (output?.id !== state.get().output?.id) for (const handler of leaving) handler();
-    const trim = output ? (saved.trimByDevice?.[output.name] ?? calibratedTrim(output.name)) : 0;
-    state.set({ ...state.get(), output, trim });
+    if (output && carries) carryOver(output.name);
+    state.set({ ...state.get(), output, early: (output && saved.earlyByDevice?.[output.name]) ?? 0 });
   }
 }
 
 export type Device = ReturnType<typeof createDevice>;
 
-/** Carries over what an earlier version saved as a delay and a trim, so the timing doesn't move. */
-function calibratedTrim(device: string): number {
-  const old = saved.timingByDevice?.[device];
-  if (!old) return 0;
-  const ms = Math.round(old.delay + old.trim - usualDelay(device));
-  return Math.max(-MAX_TRIM_MS, Math.min(MAX_TRIM_MS, ms));
+/** Saves the timing an earlier version used for a device, and for every other one it remembers. */
+function carryOver(device: string) {
+  const known = [device, ...Object.keys(saved.trimByDevice ?? {}), ...Object.keys(saved.timingByDevice ?? {})];
+  const carried = Object.fromEntries(known.map((name) => [name, earlierTiming(name)]));
+  save("earlyByDevice", { ...carried, ...saved.earlyByDevice });
+}
+
+/** Earlier versions sent 22 ms early to anything that didn't look plugged in, and added a trim. */
+function earlierTiming(device: string): number {
+  const trim = saved.trimByDevice?.[device];
+  const older = saved.timingByDevice?.[device];
+  const builtIn = /digitakt|digitone|h4midi/i.test(device) ? 0 : 22;
+  const ms = trim === undefined && older ? older.delay + older.trim : builtIn + (trim ?? 0);
+  return Math.max(-MOST_LATE_MS, Math.min(MOST_EARLY_MS, Math.round(ms)));
 }

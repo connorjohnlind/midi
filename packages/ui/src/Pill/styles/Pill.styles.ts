@@ -80,9 +80,25 @@ const label = (isActive: boolean, accentColor?: string): CSSProperties => {
     display: "flex",
     alignItems: "center",
     alignSelf: "stretch",
-    gap: 2,
+    position: "relative",
     whiteSpace: "nowrap",
   };
+};
+
+const content = (loading: boolean): CSSProperties => ({
+  display: "flex",
+  alignItems: "center",
+  gap: 2,
+  opacity: loading ? 0 : 1,
+});
+
+const loadingOverlay: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  pointerEvents: "none",
 };
 
 const labelSubscript: CSSProperties = {
@@ -116,6 +132,8 @@ export const styles = {
   prefix,
   prefixSubscript,
   label,
+  content,
+  loadingOverlay,
   labelSubscript,
   badge,
 };

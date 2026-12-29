@@ -2,7 +2,7 @@ import { type KnobId, type LineId, START } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
 import { KNOB_ROWS } from "./knobs.ts";
-import { melodics } from "./melodics.ts";
+import { melodics, WRITTEN_KNOBS } from "./melodics.ts";
 
 const CONTROLLER_CHANNELS = [2, 3];
 const LINES: LineId[] = [0, 1];
@@ -12,8 +12,10 @@ const MUTATE_AGAIN = 0.3;
 const valueOf = (line: LineId, id: KnobId) =>
   id === "swing" ? swing.get() : melodics.state.get().lines[line].knobs[id];
 
-export const setKnob = (line: LineId, id: KnobId, value: number) =>
-  id === "swing" ? swing.set(value) : melodics.setKnob(line, id, value);
+export function setKnob(line: LineId, id: KnobId, value: number) {
+  if (id === "swing") swing.set(value);
+  else if (!melodics.state.get().lines[line].written || WRITTEN_KNOBS.includes(id)) melodics.setKnob(line, id, value);
+}
 
 for (const line of LINES) {
   let mutate = MUTATE_AGAIN;

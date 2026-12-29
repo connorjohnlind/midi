@@ -3,14 +3,16 @@
  * functions: the same input always gives the same chords.
  */
 import type { Chord } from "./harmony.ts";
+import { STEPS } from "./rhythm.ts";
 
 export const VOICES = 5;
 export const MAX_CHORDS = 8;
 /** The lengths a chord can have, in 16ths. */
 export const CHORD_LENGTHS = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32];
-const LOWEST = 28;
-const HIGHEST = 88;
-const BASS_HIGHEST = 52;
+/** The notes a voice can reach. */
+export const LOWEST_NOTE = 28;
+export const HIGHEST_NOTE = 88;
+export const BASS_HIGHEST = 52;
 
 const FLATS = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
 const SHARPS = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
@@ -25,6 +27,8 @@ export type LoopChord = {
   /** MIDI notes from low to high: the bass, then voices 1 to 4. */
   notes: number[];
   pins: boolean[];
+  /** How many 16ths each note stays on the chord before it. None when left out. */
+  linger?: number[];
 };
 
 export type ChordType = {
@@ -98,15 +102,15 @@ const MOVES = [
   { name: "Tritone", major: [6], minor: [6], swap: false },
 ];
 
-const mod = (n: number, by: number) => ((n % by) + by) % by;
-const pitchClass = (note: number) => mod(note, 12);
-const unique = (list: number[]) => [...new Set(list)];
-const sum = (list: number[]) => list.reduce((total, n) => total + n, 0);
-const pitchClasses = (notes: number[]) => unique(notes.map(pitchClass));
+export const mod = (n: number, by: number) => ((n % by) + by) % by;
+export const pitchClass = (note: number) => mod(note, 12);
+export const unique = (list: number[]) => [...new Set(list)];
+export const sum = (list: number[]) => list.reduce((total, n) => total + n, 0);
+export const pitchClasses = (notes: number[]) => unique(notes.map(pitchClass));
 const upFrom = (root: number, tones: number[]) => unique(tones).sort((a, b) => mod(a - root, 12) - mod(b - root, 12));
-const tonesOf = (root: number, type: ChordType) => type.tones.map((tone) => pitchClass(root + tone));
+export const tonesOf = (root: number, type: ChordType) => type.tones.map((tone) => pitchClass(root + tone));
 
-function typeOf(id: string): ChordType {
+export function typeOf(id: string): ChordType {
   const type = CHORD_TYPES.find((each) => each.id === id);
   if (!type) throw new Error(`Unknown chord type: ${id}`);
   return type;
@@ -166,10 +170,14 @@ export function noteName(note: number, notes: number[], octave = false) {
   return namesFor(identify(notes))[pitchClass(note)] + (octave ? Math.floor(note / 12) - 1 : "");
 }
 
-/** Every way to place a chord in four voices between two notes, with a cost for muddy or lopsided spacing. */
-function voicings(root: number, type: ChordType, low: number, high: number) {
+/** The tones four voices must hold: all of them, or all but the fifth in a chord of five. */
+export function neededTones(root: number, type: ChordType) {
   const tones = tonesOf(root, type);
-  const needed = tones.length > 4 ? tones.filter((tone) => tone !== pitchClass(root + 7)) : tones;
+  return tones.length > 4 ? tones.filter((tone) => tone !== pitchClass(root + 7)) : tones;
+}
+
+/** Every way to place `tones` in four voices between two notes, with a cost for muddy or lopsided spacing. */
+export function voicings(tones: number[], needed: number[], low: number, high: number) {
   const pool: number[] = [];
   for (let note = low; note <= high; note++) if (tones.includes(pitchClass(note))) pool.push(note);
   const found: { upper: number[]; cost: number }[] = [];
@@ -188,7 +196,7 @@ function voicings(root: number, type: ChordType, low: number, high: number) {
   return found;
 }
 
-function spacingCost(upper: number[]) {
+export function spacingCost(upper: number[]) {
   const gaps = upper.slice(1).map((note, i) => note - upper[i]);
   let cost = Math.max(0, gaps[2] - gaps[0]) * 0.3 + Math.max(0, upper[3] - upper[0] - 19);
   gaps.forEach((gap, i) => {
@@ -198,7 +206,7 @@ function spacingCost(upper: number[]) {
   return cost;
 }
 
-const travel = (from: number[], to: number[]) => sum(to.map((note, i) => Math.abs(note - from[i])));
+export const travel = (from: number[], to: number[]) => sum(to.map((note, i) => Math.abs(note - from[i])));
 
 type VoiceOptions = {
   /** The notes of the chord that follows. */
@@ -220,11 +228,12 @@ export function voice(
   const from = before.slice(1);
   const held = before.map((_, i) => (pinned?.pins[i] ? pinned.notes[i] : null));
   const near = [...from, ...held.slice(1).filter((note) => note !== null)];
-  const low = Math.max(LOWEST + 12, (held[0] ?? 0) + 1, Math.min(...near) - 6);
-  const high = Math.min(HIGHEST, Math.max(...near) + 6);
+  const low = Math.max(LOWEST_NOTE + 12, (held[0] ?? 0) + 1, Math.min(...near) - 6);
+  const high = Math.min(HIGHEST_NOTE, Math.max(...near) + 6);
+  const type = typeOf(typeId);
   let best: number[] | null = null;
   let least = Infinity;
-  for (const { upper, cost } of voicings(root, typeOf(typeId), low, high)) {
+  for (const { upper, cost } of voicings(tonesOf(root, type), neededTones(root, type), low, high)) {
     if (upper.some((note, i) => held[i + 1] !== null && held[i + 1] !== note)) continue;
     const total = cost + travel(from, upper) + (after ? travel(upper, after.slice(1)) / 2 : 0);
     if (total < least) [best, least] = [upper, total];
@@ -232,9 +241,9 @@ export function voice(
   return best && [held[0] ?? bassNear(root, before[0], best[0]), ...best];
 }
 
-function bassNear(root: number, before: number, below: number) {
+export function bassNear(root: number, before: number, below: number) {
   const options: number[] = [];
-  for (let note = LOWEST; note <= BASS_HIGHEST && note < below; note++) {
+  for (let note = LOWEST_NOTE; note <= BASS_HIGHEST && note < below; note++) {
     if (pitchClass(note) === pitchClass(root)) options.push(note);
   }
   return options.reduce((best, note) => (Math.abs(note - before) < Math.abs(best - before) ? note : best));
@@ -289,9 +298,25 @@ export function describeMove(from: number[], to: number[]) {
 
 /** Moves one voice by semitones, stopping before it meets its neighbors. */
 export function moveVoice(notes: number[], index: number, by: number) {
-  const low = index ? notes[index - 1] + 1 : LOWEST;
-  const high = index < VOICES - 1 ? notes[index + 1] - 1 : HIGHEST;
+  const low = index ? notes[index - 1] + 1 : LOWEST_NOTE;
+  const high = index < VOICES - 1 ? notes[index + 1] - 1 : HIGHEST_NOTE;
   return notes.map((note, i) => (i === index ? Math.max(low, Math.min(high, note + by)) : note));
+}
+
+/** The fewest whole bars that hold every chord. */
+export const barsFor = (chords: LoopChord[]) => Math.ceil(sum(chords.map(({ length }) => length)) / STEPS);
+
+/** The chords as they play in a loop: the last one holds to the end, and any past the end are left out. */
+export function fitLoop(chords: LoopChord[], bars: number): LoopChord[] {
+  let left = bars * STEPS;
+  const played: LoopChord[] = [];
+  chords.forEach((chord, i) => {
+    if (left <= 0) return;
+    const length = i === chords.length - 1 ? left : Math.min(left, chord.length);
+    played.push({ ...chord, length });
+    left -= length;
+  });
+  return played;
 }
 
 /** Which chord a step falls in, and the steps where it starts and ends. Steps are 16ths from the song start. */
@@ -306,7 +331,7 @@ export function chordIndexAt(chords: LoopChord[], step: number) {
 }
 
 /** The pitch classes a chord stands for, with a fifth its voices leave out, from the root up. */
-function tonesIn(notes: number[]) {
+export function tonesIn(notes: number[]) {
   const { root, type } = identify(notes);
   return upFrom(root, type ? tonesOf(root, type) : pitchClasses(notes));
 }

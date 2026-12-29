@@ -15,11 +15,17 @@ const rowAccordion = (open: boolean): CSSProperties => ({
   transition: `grid-template-rows 0.33s ${ANIMATION.EASING}`,
 });
 
+// How far past an open row a step can grow when it plays.
+const ROW_PULSE_ROOM = 24;
+
+// Clips a row while it folds. An open row leaves room for its steps to pulse.
 const rowAccordionInner = (open: boolean): CSSProperties => ({
-  overflow: "hidden",
+  overflow: open ? "visible" : "hidden",
+  clipPath: open ? `inset(-${ROW_PULSE_ROOM}px)` : "inset(0px)",
+  minWidth: 0,
   minHeight: 0,
   opacity: open ? 1 : 0,
-  transition: `opacity 0.33s ${ANIMATION.EASING}`,
+  transition: `opacity 0.33s ${ANIMATION.EASING}, clip-path 0.33s ${ANIMATION.EASING}`,
 });
 
 const LABELS_COLUMN_WIDTH = 26;

@@ -4,6 +4,8 @@ import type { MidiPart } from "../types.ts";
 export const DEFAULT_OCTAVES = 4;
 export const DEFAULT_START_OCTAVE = 2;
 export const DEFAULT_VELOCITY = 0.75;
+// Shorter loads show no spinner, so it never flashes.
+export const LOADING_DELAY_MS = 100;
 
 // Phones scroll the keyboard sideways rather than let keys get narrower.
 export const MIN_WHITE_KEY_WIDTH = 24;

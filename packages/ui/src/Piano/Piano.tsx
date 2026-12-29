@@ -14,6 +14,7 @@ import {
   DEFAULT_OCTAVES,
   DEFAULT_START_OCTAVE,
   DEFAULT_VELOCITY,
+  LOADING_DELAY_MS,
   MIN_LIT_SECONDS,
   RELEASE_GAP_SECONDS,
   MIDI_PARTS,
@@ -73,6 +74,7 @@ export const Piano = ({
   playRange,
   accentColor = TOKENS.COLORS.UI.ACCENT,
   createPlayer,
+  onPlay,
   borderless,
   audioControls,
   activeChordSelection,
@@ -316,7 +318,9 @@ export const Piano = ({
     const player = playerRef.current;
     if (!player) return null;
     if (!loadPromiseRef.current) {
-      setPlayerLoading(true);
+      const spinnerTimer = window.setTimeout(() => {
+        if (playerRef.current === player) setPlayerLoading(true);
+      }, LOADING_DELAY_MS);
       let failed = false;
       const loadPromise = player.load();
       loadPromiseRef.current = loadPromise;
@@ -327,6 +331,7 @@ export const Piano = ({
           failed = true;
         })
         .finally(() => {
+          window.clearTimeout(spinnerTimer);
           // Only the active player clears its own flag — a stale player's cleanup
           // already cleared it.
           if (playerRef.current !== player) return;
@@ -386,8 +391,10 @@ export const Piano = ({
     const player = playerRef.current;
     if (!player || notes.length === 0) return;
 
+    onPlay?.(stopPlayback);
     const request = playRequestRef.current + 1;
     playRequestRef.current = request;
+    player.resume?.();
     const loadPromise = loadPlayer();
     if (!loadPromise) return;
 
@@ -807,6 +814,7 @@ export const Piano = ({
           prefix={prefix}
           prefixSubscript={prefixSubscript}
           mode={isSelected ? "single" : undefined}
+          loading={isSelected && !isScaleItem && playerLoading}
           badge={badgeIndex >= 0 ? badgeIndex + 1 : undefined}
           onClick={() => handleClick(rowIndex, columnIndex, itemIndex)}
           onHoverChange={(hovered) => setHoveredSelection(hovered ? selection : null)}
