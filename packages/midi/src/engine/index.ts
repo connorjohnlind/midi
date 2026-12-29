@@ -7,4 +7,32 @@ export * from "./rhythm.ts";
 export * from "./take.ts";
 export * from "./transport.ts";
 export * from "./value.ts";
-export * from "./chords.ts";
+export {
+  CHORD_LENGTHS,
+  CHORD_TYPES,
+  HIGHEST_NOTE,
+  LOWEST_NOTE,
+  MAX_CHORDS,
+  VOICES,
+  barsFor,
+  chordAt,
+  chordIndexAt,
+  createChord,
+  describeMove,
+  doors,
+  fitLoop,
+  identify,
+  moveVoice,
+  nameOf,
+  nameParts,
+  noteName,
+  scalesFor,
+  voice,
+  type ChordIdentity,
+  type ChordType,
+  type Door,
+  type LoopChord,
+} from "./chords.ts";
+export * from "./chordTools.ts";
+export * from "./chordPath.ts";
+export * from "./chordMotion.ts";

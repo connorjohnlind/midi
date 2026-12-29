@@ -1,6 +1,6 @@
 # midi
 
-Drums and evolving melodic lines, sent as MIDI from Chrome or Brave on an Android
+Drums, evolving melodic lines and chords, sent as MIDI from Chrome or Brave on an Android
 phone to the Digitakt II or Digitone II. The app sends MIDI only and makes no sound.
 
 Open it at https://midi.connorlind.com.
@@ -153,7 +153,8 @@ Then, whenever a part is ready:
 - **Swing:** a take includes the page's swing, and with quantizing off the box records it as
   micro timing. Set swing on the page or in the box's pattern, not both.
 - **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
-  box keeps one length for all the notes of a step. After a take, Melodics keeps following
+  box keeps one length for all the notes of a step. A voice that lingers is recorded from
+  where it arrives. The Play knobs are recorded as you hear them. After a take, Melodics keeps following
   the chords.
 - **Drums:** a take is what the lines would play at that place in the song, with Drop,
   Accent and Polymeter as they fall. The box then repeats exactly that.
@@ -170,6 +171,8 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | 1 | Drums: 1 to 6 |
 | 2 | Melodics line A: 1 to 16, in the page's order |
 | 3 | Melodics line B: 1 to 16 |
+| 4 | Chords, Play: 1 to 16 |
+| 5 | Chords, Write: 1 to 16 |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
   in order.
@@ -177,7 +180,10 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
   sends its values back so the controller can follow. If it can't, a knob takes over once
   it reaches the page's value, so nothing jumps.
 - **Learn presses** sets up pressing the knobs: press each one in order. A press resets
-  its knob. Pressing Mutate locks the row, and pressing it again lets it move.
+  its knob. Pressing Mutate on Melodics locks the row, and pressing it again lets it move. On
+  the Write page a press does what a double tap does on the page.
+- **The Write page works best with steps,** because its knobs have no ends. With positions,
+  every four are one step, and a knob stops at its own end.
 - **The controller's clock is ignored,** so the page keeps following the box.
 
 ## Timing
@@ -199,15 +205,19 @@ The Chords tab builds a loop of one to eight chords and plays it on your synth. 
 page makes no sound itself, and says so when no synth is connected. Set the synth's
 track to play chords, and its channel to the tab's, 4 to start with.
 
-- **Strands:** each colored line is one voice, with the bass below. Tap a chord to
-  hear it. Drag a note to move it, or press and hold to pin it.
-- **Doors:** the moves out of the chord before, from near, sharing two notes, to
-  farthest, sharing none. Tap one to hear the chord before, then
-  the new one, then Keep, or tap it again to
-  go back. Pinned notes stay.
-- **Above the strands:** move the selected chord left or right, delete it, or add a copy
-  after it. Undo brings back any change.
-- **Chord:** picks any root and type, and sets the length.
+Two views show the same loop, and the switch above them changes between them:
+
+- **Piano:** the selected chord on the keys. Arrows show where each voice came from in the
+  chord before, and a dot marks a voice that stays.
+- **Roll:** the whole loop on a piano roll, with the bass in its own part below. A note
+  that stays from one chord to the next is one bar.
+
+In both, tap a chord's name to select and hear it. Drag a note to move that voice, or tap
+where it should go. Press and hold a note to pin it, so every tool leaves it alone.
+
+- **Above the chords:** move the selected chord left or right, add a copy after it, delete
+  it, or undo any change. **A** and **B** hold two versions of the loop, each with its own
+  Undo. B starts as a copy of A.
 - **Loop length:** the menu beside Record, in bars of 16 steps. Set it to match the box's
   pattern; it never changes by itself. The last chord holds to the end, and chords past the
   end are dimmed and aren't played. A loop from a link opens at the whole bars that hold its
@@ -215,7 +225,52 @@ track to play chords, and its channel to the tab's, 4 to start with.
 - **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
 
+- **Voices:** all on one channel, or a channel each, counted up from the first. Drift needs
+  a channel each.
+
 While the loop plays, the Melodics tab follows its chords.
+
+### Tools
+
+| Tool | What it does to the selected chord |
+| --- | --- |
+| Doors | Moves out of the chord before, from near, sharing two notes, to farthest, sharing none. Tap one to hear the move, then Keep |
+| Shade | The same chord from darker and brighter scales, around its root or in the key set on the Melodics tab |
+| Color | The chord types on its root, from bare to clouded, or any root and type |
+| Bass | Other bass notes under it. Hold puts its bass under every chord |
+| Line | Walks one voice down or up through the chords after it, or holds it, and finds chords that hold each note |
+| Bridge | Puts chords between it and another one, each a small step on. They share its time, so the loop keeps its length |
+| Shift | Moves the whole shape, with the bass or without |
+
+Doors, Line and Bridge are shown and heard first, and change the loop only when you tap
+Keep.
+
+### Knobs
+
+**Write** changes the selected chord. Drag a knob up or down. A double tap undoes its last
+change, except on the voices and Bass, where it pins the note, on Chord, which it plays, on
+Reach, which it puts back, and on Door and Line, which it keeps.
+
+| | | | |
+| --- | --- | --- | --- |
+| Voice 1, the lowest | Voice 2 | Voice 3 | Voice 4 |
+| Bass | Shade | Color | Shift |
+| Chord: which is selected | Door | Reach: how far doors go | Register: the lowest voice over the top, or back |
+| Line, for the selected voice | Spread: from close to wide | Linger: how long the selected voice stays on the chord before | Length |
+
+**Play** moves the whole loop while it plays and never changes what you wrote. While it is
+open, the piano and the roll show what plays, and can't be edited. A double tap puts a knob
+back, and with every knob at its start the loop plays as written.
+
+| | | | |
+| --- | --- | --- | --- |
+| Density: extra strikes in each bar | Shift: moves them later | Pace: half, normal or double speed | Drop: leaves strikes out |
+| Swing | Accent: how much quieter the extra strikes are | Gate: from short to held | Strum: each voice after the one below |
+| Color | Spread | Linger: the inner voices arrive late | Register |
+| Mutate: now and then goes through a door for one chord | Shade, in the key | Drift: each voice slowly out of tune | Voices: four, three or two over the bass |
+
+Drift bends pitch, so it assumes the synth's bend range is two semitones. At half speed a
+loop takes twice its bars, and so does Record.
 
 ## Findings
 

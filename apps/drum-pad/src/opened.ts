@@ -2,7 +2,7 @@ import { createValue } from "@connorjohnlind/midi";
 import { readLink } from "./link.ts";
 import { bpm, savedTempo, swing } from "./services.ts";
 import { hold, save, saved, type Settings } from "./settings.ts";
-import { chordsPlayer, chordsTake, keepLoop, openLoop, savedLoop } from "./tabs/chords/chords.ts";
+import { chordsPlayer, chordsTake, keepLoop, openLoop, putBackLoop } from "./tabs/chords/chords.ts";
 import { drumsPlayer, drumsTake, keepDrums, openPattern, putBackDrums } from "./tabs/drums/drums.ts";
 import { keepLines, melodicsPlayer, melodicsTake, openLines, putBackLines } from "./tabs/melodics/melodics.ts";
 
@@ -17,10 +17,7 @@ const PARTS = {
   chords: {
     replaces: ["chords"],
     keep: keepLoop,
-    putBack: () => {
-      const { loop, bars } = savedLoop();
-      openLoop(loop, bars);
-    },
+    putBack: putBackLoop,
   },
 } satisfies Record<string, { replaces: (keyof Settings)[]; keep: () => void; putBack: () => void }>;
 export type Part = keyof typeof PARTS;

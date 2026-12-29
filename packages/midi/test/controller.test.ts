@@ -107,3 +107,19 @@ test("learned knobs and presses replace the defaults", () => {
   controller.receive([0x91, 37, 0]);
   assert.deepEqual(pressed, [1]);
 });
+
+test("a knob without a range is turned in steps, and nothing is sent back to it", () => {
+  for (const [mode, messages, steps] of [
+    ["relative-2s", [1, 126], [1, -2]],
+    ["absolute", [60, 62, 64, 72, 60], [1, 2, -3]],
+  ] as const) {
+    const turned: number[] = [];
+    const sent: number[][] = [];
+    const controller = createController((data) => sent.push(data), { mode });
+    controller.setPage(5, [{ turn: (by) => turned.push(by) }]);
+    for (const value of messages) controller.receive([0xb4, 102, value]);
+    controller.refresh();
+    assert.deepEqual(turned, steps);
+    assert.deepEqual(sent, []);
+  }
+});
