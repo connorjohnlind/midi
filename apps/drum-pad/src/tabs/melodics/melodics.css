@@ -1,3 +1,12 @@
+.line-card {
+  display: grid;
+  gap: 12px;
+}
+.line-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
 .lane-list {
   display: grid;
   gap: 6px;
@@ -16,16 +25,6 @@
   display: block;
   font-size: 10px;
   font-weight: 400;
-}
-.lane-foot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-.lane-foot b {
-  color: var(--text-primary);
 }
 /* Same columns as a 16-step row, so the lanes line up. */
 .notes-lane {

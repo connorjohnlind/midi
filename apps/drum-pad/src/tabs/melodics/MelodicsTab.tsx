@@ -1,12 +1,13 @@
-import { cellAt, cycleBars, lanesOf, type LineId, type Mode, NOTE_NAMES, START, STEPS } from "@connorjohnlind/midi";
+import { cellAt, lanesOf, type LineId, type Mode, NOTE_NAMES, START, STEPS } from "@connorjohnlind/midi";
 import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
 import { type ReactNode, useState } from "react";
-import { ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
+import { BarsSelect, ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { useIsFromLink, useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony, swing } from "../../services.ts";
-import { TakeBar } from "../../TakeBar.tsx";
+import { TakeNotice } from "../../Notice.tsx";
+import { TakeButton } from "../../TakeButton.tsx";
 import { setKnob } from "./controls.ts";
-import { barsText, hintOf, KNOB_ROWS, labelOf } from "./knobs.ts";
+import { hintOf, KNOB_ROWS, labelOf } from "./knobs.ts";
 import { melodics, melodicsPlayer, melodicsTake, startRow, TAKE_BARS, takeBars, WRITTEN_KNOBS } from "./melodics.ts";
 import { NotesLane } from "./NotesLane.tsx";
 import { WrittenNotes } from "./WrittenNotes.tsx";
@@ -63,63 +64,53 @@ export const MelodicsTab = () => {
 
   return (
     <>
-      <div className="actions">
+      <div className="actions take-actions">
         <PlayButton player={melodicsPlayer} />
-        <Toggle
-          options={LINES}
-          value={String(id)}
-          onValueChange={(next) => setId(Number(next) as LineId)}
-          ariaLabel="Line"
-          size="compact"
-          uniformWidth
-          fullWidth
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          aria-pressed={muted}
-          onClick={() => melodics.change(id, { muted: !muted })}
-        >
-          {muted ? "Unmute" : "Mute"} {id ? "B" : "A"}
-        </Button>
+        <TakeButton take={melodicsTake} length={bars * STEPS} />
+        <BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />
       </div>
-
-      <TakeBar take={melodicsTake} length={bars * STEPS}>
-        <Select
-          label="Record length"
-          options={TAKE_BARS.map((count) => ({ value: count, label: barsText(count) }))}
-          value={bars}
-          onValueChange={takeBars.set}
-        />
-      </TakeBar>
-
-      {written ? (
-        <WrittenNotes line={written} step={songStep} muted={muted} />
-      ) : (
-        <div className="card lane-list" style={{ opacity: muted ? 0.5 : 1 }}>
-          <Lane name="Notes" length={lanes.notes}>
-            <NotesLane
-              row={row}
-              knobs={knobs}
-              length={lanes.notes}
-              current={cell}
-              sounding={note !== null}
-              onChange={(next, isMore) => melodics.setRow(id, next, !isMore)}
-            />
-          </Lane>
-          {lane("Gate", lanes.gate, "normal")}
-          {lane("Mask", lanes.mask, "soft")}
-          {lane("Accent", lanes.accent, "normal")}
-          {lane("Slide", lanes.slide, "normal")}
-          {lane("Octave", lanes.octave, "normal")}
-          <p className="lane-foot">
-            <span>Repeats after {barsText(cycleBars(knobs))}</span>
-            <span>
-              Chord <b>{chord.name}</b>
-            </span>
-          </p>
+      <TakeNotice player={melodicsPlayer} take={melodicsTake} length={bars * STEPS} />
+      <div className="card line-card">
+        <div className="line-head">
+          <Toggle
+            options={LINES}
+            value={String(id)}
+            onValueChange={(next) => setId(Number(next) as LineId)}
+            ariaLabel="Line"
+            uniformWidth
+            fullWidth
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            aria-pressed={muted}
+            onClick={() => melodics.change(id, { muted: !muted })}
+          >
+            {muted ? "Unmute" : "Mute"} {id ? "B" : "A"}
+          </Button>
         </div>
-      )}
+        {written ? (
+          <WrittenNotes line={written} step={songStep} muted={muted} />
+        ) : (
+          <div className="lane-list" style={{ opacity: muted ? 0.5 : 1 }}>
+            <Lane name="Notes" length={lanes.notes}>
+              <NotesLane
+                row={row}
+                knobs={knobs}
+                length={lanes.notes}
+                current={cell}
+                sounding={note !== null}
+                onChange={(next, isMore) => melodics.setRow(id, next, !isMore)}
+              />
+            </Lane>
+            {lane("Gate", lanes.gate, "normal")}
+            {lane("Mask", lanes.mask, "soft")}
+            {lane("Accent", lanes.accent, "normal")}
+            {lane("Slide", lanes.slide, "normal")}
+            {lane("Octave", lanes.octave, "normal")}
+          </div>
+        )}
+      </div>
 
       {!(written && isFromLink) && (
         <div className="actions">

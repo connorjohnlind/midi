@@ -142,20 +142,27 @@ test("edits a loop, and undoes every change", () => {
   assert.deepEqual(chords.get().loop, first);
 });
 
-test("the loop fits whole bars, and its length can be set and undone", () => {
+test("the loop length is the bars you set, and changes only with them", () => {
   openLoop([
     { ...Cm, length: 24 },
     { ...E, length: 28 },
   ]);
   const lengths = () => playedLoop(chords.get()).map(({ length }) => length);
+  assert.equal(chords.get().bars, 4, "a link without a length opens at the whole bars that hold its chords");
   assert.deepEqual(lengths(), [24, 40]);
+  addChord();
+  addChord();
+  assert.equal(chords.get().bars, 4);
+  assert.deepEqual(lengths(), [24, 24, 16]);
+  undo();
+  undo();
   setBars(2);
   assert.deepEqual(lengths(), [24, 8]);
   setBars(1);
   assert.deepEqual(lengths(), [16]);
   undo();
   undo();
-  assert.equal(chords.get().bars, "auto");
+  assert.equal(chords.get().bars, 4);
 });
 
 test("a tapped chord is heard alone, and a door after the chord before it", (t) => {

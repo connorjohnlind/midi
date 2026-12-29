@@ -28,23 +28,12 @@ In Settings > MIDI Config (menu names can vary by OS version):
      Leave the app running.
   3. Open the page in Chrome and choose WIDI Core as the device. Chrome only
      lists Bluetooth devices Android has already connected.
-  4. If the page says a pad was sent but the box is silent, check in CME's
+  4. If the page plays but the box is silent, check in CME's
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
-The line under the tabs says what the page follows: the box, playing or stopped, or this
-page's own tempo when the box sends no clock. Tap Start on a tab and it waits for play on
-the box, then starts and stops with it.
-
-## Pads
-
-On the Drums tab, choose Pads. Pick the channel and what the pads play under them.
-
-| Pads play           | Notes sent | On the Digitakt II               |
-| ------------------- | ---------- | -------------------------------- |
-| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
-| Notes from middle C | 60–75      | Pads play one sound up the scale |
-
-Notes end when a finger lifts, the page is hidden or the device changes.
+Tap Start on a tab and it waits for play on the box, then starts and stops with it. When
+the box sends no clock, the page plays at its own tempo, set beside Device. A line under
+Start says what to do when the two can't play together.
 
 ## Drums
 
@@ -55,8 +44,15 @@ it and press play again so the page knows where the bar starts.
 
 Each of the four lines spreads a number of hits as evenly as possible over its
 steps, so "5 in 16, shifted 2" is a Euclidean rhythm moved two steps later. Each
-line plays a pad, through the same channel and note settings as the pads.
+line plays the pad you choose on it.
 New pattern picks new hit counts and shifts.
+
+Channel and Pads play set what the pads send:
+
+| Pads play           | Notes sent | On the Digitakt II               |
+| ------------------- | ---------- | -------------------------------- |
+| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
+| Notes from middle C | 60–75      | Pads play one sound up the scale |
 
 | Knob      | From 0 to 100                                                    |
 | --------- | ---------------------------------------------------------------- |
@@ -126,26 +122,30 @@ while it keeps looping. Leave the box in live recording, and the page does the t
 
 On a Digitone II, once:
 
-1. Set the pattern to the length the page names, such as 64 steps for 4 bars.
+1. Set the pattern to the loop's length: 16 steps for each bar.
 2. Turn off Live Rec Overdub in Settings > Personalize, so new notes replace old ones.
 3. Hold **RECORD** and press **PLAY** to start live recording.
 
 Then, whenever a part is ready:
 
-1. Tap **Record**. At the top of the loop the page plays one cycle, then goes silent.
+1. Tap **Record**, beside Start. The button counts down to the top of the loop, shows each
+   bar as the page plays one cycle, then the page goes silent. Tap it before then to cancel.
    If the part was playing from Start, Record takes over from it there.
-2. The box plays the part back. Change it, and tap **Record again** for a new take.
+2. The box plays the part back. Change it, and tap **Again** for a new take.
 
 - **Old notes stay on steps the new part doesn't use,** and no MIDI message clears them.
   Hold **NO** and the track's TRIG key for one loop to erase them, then record.
 - **The box records everything it hears,** so tapped chords, Doors and Start are recorded
   too while live recording is on.
-- **Timing:** a take uses the device's Send notes setting. With quantizing on, small
-  errors don't matter: while holding RECORD, press PLAY twice to turn it on or off.
+- **Timing:** a take uses the device's Send notes setting. At 0, a note leaves the page only
+  after its step's clock has arrived, so it records on its step without quantizing. Setting
+  notes earlier can move them ahead of it.
+- **Swing:** a take includes the page's swing, and with quantizing off the box records it as
+  micro timing. Set swing on the page or in the box's pattern, not both.
 - **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
   box keeps one length for all the notes of a step. After a take, Melodics keeps following
   the chords.
-- **Melodics:** Record length sets the bars. Mute a line to leave it out.
+- **Melodics:** the menu beside Record sets the bars. Mute a line to leave it out.
 - **If the box restarts or the page is hidden** during a take, it waits and starts over.
 
 ## Play it from a knob controller
@@ -194,10 +194,10 @@ track to play chords, and its channel to the tab's, 4 to start with.
   the new one, then Keep, or tap it again to
   go back. Pinned notes stay.
 - **Chord:** picks any root and type, and sets the length.
-- **Loop length:** in bars of 16 steps, so the loop lines up with the box's pattern. The
-  last chord holds to the end, and chords past the end aren't played. "Auto"
-  rounds up to whole bars. "Exact" repeats right after the last chord, so an uneven loop
-  drifts against the pattern. Beside it is the bar and beat playing now.
+- **Loop length:** the menu beside Record, in bars of 16 steps. Set it to match the box's
+  pattern; it never changes by itself. The last chord holds to the end, and chords past the
+  end are dimmed and aren't played. A loop from a link opens at the whole bars that hold its
+  chords.
 - **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
 

@@ -13,13 +13,6 @@
 .voice-4 {
   --voice: #e98a6b;
 }
-.no-synth {
-  border-color: rgba(224, 179, 84, 0.5);
-  color: var(--text-secondary);
-}
-.no-synth strong {
-  color: var(--text-primary);
-}
 .strands-card {
   display: grid;
   gap: 12px;
@@ -189,11 +182,12 @@
   font-size: 12px;
 }
 .loop-bar {
-  align-items: end;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
 }
 .loop-bar output {
-  height: 32px;
-  line-height: 32px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

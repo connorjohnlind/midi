@@ -1,17 +1,17 @@
-import { STEPS, type Sync } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useState } from "react";
 import { ControllerSettings } from "./ControllerSettings.tsx";
 import { MOST_EARLY_MS, MOST_LATE_MS } from "./device.ts";
+import { useSync } from "./hooks.ts";
 import { MAX_BPM, MIN_BPM } from "./link.ts";
+import { ConnectionNotice } from "./Notice.tsx";
 import { keep, opened, type Part, putBack } from "./opened.ts";
-import { bpm, connect, connection, device, transport } from "./services.ts";
+import { bpm, connect, connection, device } from "./services.ts";
 import { save, saved } from "./settings.ts";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
 import { DrumsTab } from "./tabs/drums/DrumsTab.tsx";
 import { MelodicsTab } from "./tabs/melodics/MelodicsTab.tsx";
 
-const STATUS_MS = 250;
 const TABS = { drums: DrumsTab, melodics: MelodicsTab, chords: ChordsTab };
 type TabName = keyof typeof TABS;
 const TAB_OPTIONS = [
@@ -52,7 +52,7 @@ export const App = () => {
         uniformWidth
         fullWidth
       />
-      <Status />
+      <ConnectionNotice />
       {state !== "open" && (
         <Button type="button" disabled={state !== "idle"} onClick={connect}>
           Connect MIDI
@@ -103,81 +103,9 @@ const LinkNote = () => {
   );
 };
 
-/** The tempo and bar, or what to do next. */
-const Status = () => {
-  const { state, message } = useValue(connection);
-  const { output } = useValue(device.state);
-  const ownBpm = useValue(bpm);
-  const link = useValue(opened);
-  const [shownLink, setShownLink] = useState({ link, count: 0 });
-  if (shownLink.link !== link) setShownLink({ link, count: shownLink.count + 1 });
-  const [{ sync, text }, setShown] = useState<{ sync: Sync; text: string }>({ sync: "own", text: "" });
-
-  useEffect(() => {
-    const update = () => {
-      const { clock, sync, heardTransport } = transport;
-      const step = transport.stepAt(performance.now());
-      const bar = step === null ? "" : `, bar ${Math.floor(step / STEPS) + 1}`;
-      const tempo = clock.bpm ? ` at ${Math.round(clock.bpm)} BPM` : "";
-      const next = {
-        own: `This page’s tempo${bar}`,
-        playing: `Following the box${tempo}${bar}`,
-        stopped: `${heardTransport ? "The box is stopped" : "Found the box"}${tempo}. Press play on it.`,
-        noClock: "The box sent play, but no clock to follow.",
-        lost: "The box’s clock went quiet.",
-      }[sync];
-      setShown((shown) => (shown.sync === sync && shown.text === next ? shown : { sync, text: next }));
-    };
-    update();
-    const timer = setInterval(update, STATUS_MS);
-    return () => clearInterval(timer);
-  }, []);
-
-  const setup =
-    message || (state === "open" && !output ? "Plug in the box or connect Bluetooth, and it shows up here." : "");
-  const hint = output && syncHint(sync, transport.heardTransport);
-  return (
-    <>
-      <div className="status">
-        {(sync === "own" || sync === "lost") && (
-          <label className="tempo">
-            <input
-              // Opening or closing a link changes the tempo, so the field starts over.
-              key={shownLink.count}
-              type="number"
-              inputMode="numeric"
-              aria-label="Tempo in BPM"
-              min={MIN_BPM}
-              max={MAX_BPM}
-              defaultValue={ownBpm}
-              onChange={(event) => {
-                const next = event.target.valueAsNumber;
-                if (next >= MIN_BPM && next <= MAX_BPM) bpm.set(next);
-              }}
-            />
-            BPM
-          </label>
-        )}
-        <span role="status">{setup || text}</span>
-      </div>
-      {hint && !setup && <p className="status-hint">{hint}</p>}
-    </>
-  );
-};
-
-/** What to do when the page and the box aren't playing together. */
-function syncHint(sync: Sync, heardTransport: boolean) {
-  if (sync === "own")
-    return "The box isn’t sending its clock. To play in time with it, turn on Clock Send and Transport Send on it, in Settings > MIDI Config > Sync.";
-  if (sync === "stopped" && !heardTransport)
-    return "If it’s already playing, stop it and press play again. If nothing changes, turn on Transport Send on it, in Settings > MIDI Config > Sync.";
-  if (sync === "noClock") return "Turn on Clock Send on it, in Settings > MIDI Config > Sync, then press play again.";
-  if (sync === "lost") return "Press play on the box again, or tap Stop and Start here to use this page’s tempo.";
-  return "";
-}
-
 const DeviceSettings = () => {
   const { outputs, output, early } = useValue(device.state);
+  const sync = useSync();
   return (
     <section className="settings" aria-label="Connection">
       <Select
@@ -192,6 +120,33 @@ const DeviceSettings = () => {
         disabled={!output}
       />
       <Select label="Send notes" options={TIMINGS} value={early} onValueChange={device.setEarly} disabled={!output} />
+      {(sync === "own" || sync === "lost") && <Tempo />}
     </section>
+  );
+};
+
+/** The page's own tempo, for when no box sends a clock. */
+const Tempo = () => {
+  const ownBpm = useValue(bpm);
+  const link = useValue(opened);
+  const [shownLink, setShownLink] = useState({ link, count: 0 });
+  if (shownLink.link !== link) setShownLink({ link, count: shownLink.count + 1 });
+  return (
+    <label className="tempo">
+      Tempo in BPM
+      <input
+        // Opening or closing a link changes the tempo, so the field starts over.
+        key={shownLink.count}
+        type="number"
+        inputMode="numeric"
+        min={MIN_BPM}
+        max={MAX_BPM}
+        defaultValue={ownBpm}
+        onChange={(event) => {
+          const next = event.target.valueAsNumber;
+          if (next >= MIN_BPM && next <= MAX_BPM) bpm.set(next);
+        }}
+      />
+    </label>
   );
 };

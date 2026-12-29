@@ -1,16 +1,16 @@
 import {
+  barsFor,
   CHORD_LENGTHS,
   chordAt,
   createChord,
   createTake,
   createValue,
   fitLoop,
-  type LoopBars,
   type LoopChord,
-  loopLength,
   MAX_CHORDS,
   Notes,
   voice,
+  STEPS,
   VOICES,
 } from "@connorjohnlind/midi";
 import { device, harmony, transport } from "../../services.ts";
@@ -21,10 +21,12 @@ const FIRST_CHANNEL = 4;
 const HEARD_MS = 900;
 const MOST_UNDO = 100;
 /** The numbers of bars a loop can be set to. */
-export const LOOP_BARS = [1, 2, 3, 4, 5, 6, 7, 8, 12, 16];
+export const LOOP_BARS = Array.from({ length: 16 }, (_, i) => i + 1);
+/** The usual length of a pattern. */
+const FIRST_BARS = 4;
 
 /** The chords as written, and how long they loop. */
-type Written = { loop: LoopChord[]; bars: LoopBars };
+type Written = { loop: LoopChord[]; bars: number };
 type ChordsState = ChordOutput &
   Written & {
     /** The chord being edited. */
@@ -62,7 +64,7 @@ export const playedLoop = (state: ChordsState): LoopChord[] => fitLoop(shownLoop
 
 /** Plays the loop once for the box to record. */
 export const chordsTake = createTake(transport, {
-  length: () => loopLength(chords.get().loop, chords.get().bars),
+  length: () => chords.get().bars * STEPS,
   begin: () => {
     chordsPlayer.stop();
     return createChordTakePlay({ ...chords.get(), loop: playedLoop(chords.get()) });
@@ -124,7 +126,7 @@ export const remember = () => undoable.set([...undoable.get().slice(1 - MOST_UND
 
 const written = (): Written => ({ loop: chords.get().loop, bars: chords.get().bars });
 
-export function setBars(bars: LoopBars) {
+export function setBars(bars: number) {
   remember();
   change({ bars });
 }
@@ -207,7 +209,7 @@ export function keepDoor() {
 }
 
 /** Shows another loop without playing it. */
-export function openLoop(loop: LoopChord[], bars: LoopBars = "auto") {
+export function openLoop(loop: LoopChord[], bars = barsFor(loop)) {
   silence();
   undoable.set([]);
   change({ loop, bars, selected: 0, trying: null });
@@ -222,7 +224,7 @@ export function keepLoop() {
 }
 
 function firstLoop(): Written {
-  return { loop: [createChord(0, "m")], bars: "auto" };
+  return { loop: [createChord(0, "m")], bars: FIRST_BARS };
 }
 
 /** What was saved on an earlier visit, if it still makes sense. */
@@ -231,6 +233,6 @@ function restore(value: unknown): Partial<ChordOutput & Written> {
   const isChord = (chord: LoopChord) =>
     CHORD_LENGTHS.includes(chord?.length) && chord.notes?.length === VOICES && chord.pins?.length === VOICES;
   const isLoop = Array.isArray(loop) && loop.length > 0 && loop.length <= MAX_CHORDS && loop.every(isChord);
-  const isLength = bars === "auto" || bars === "exact" || LOOP_BARS.includes(bars as number);
-  return isLoop ? { ...output, loop, ...(isLength && { bars }) } : output;
+  // Earlier versions could fit the length to the chords, and saved a word for it.
+  return isLoop ? { ...output, loop, bars: LOOP_BARS.includes(bars!) ? bars! : barsFor(loop) } : output;
 }

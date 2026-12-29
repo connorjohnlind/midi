@@ -13,7 +13,7 @@ export const savedTempo = () => tempoIn(latest());
 export const swing = createValue(tempoIn(saved).swing);
 /** The tempo while no box sends a clock. */
 export const bpm = createValue(tempoIn(saved).bpm);
-/** `message` replaces the status line until the connection works. */
+/** `message` says what to do until the connection works. */
 export const connection = createValue<{ state: "idle" | "opening" | "open" | "unsupported"; message: string }>({
   state: "idle",
   message: "",
