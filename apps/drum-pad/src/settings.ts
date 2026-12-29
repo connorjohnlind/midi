@@ -30,6 +30,7 @@ export type Settings = Partial<{
   pattern: DrumPattern | null;
   /** The pad each named drum of a written pattern plays. */
   drumPads: Record<string, number>;
+  drumsTakeBars: number;
   melodics: MelodicsState;
   melodicsTakeBars: number;
   /** The Chords tab decides its shape. */

@@ -1,75 +1,51 @@
-import {
-  CHORD_LENGTHS,
-  CHORD_TYPES,
-  describeMove,
-  type Door,
-  doors,
-  identify,
-  type LoopChord,
-  MAX_CHORDS,
-  moveVoice,
-  nameOf,
-  NOTE_NAMES,
-  noteName,
-  STEPS,
-} from "@connorjohnlind/midi";
+import { fitLoop, MAX_CHORDS, nameOf, performLoop } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BarsSelect, ChannelSelect, PlayButton } from "../../components.tsx";
-import { useIsOn, useSongStep } from "../../hooks.ts";
 import { TakeNotice } from "../../Notice.tsx";
+import { harmony } from "../../services.ts";
 import { TakeButton } from "../../TakeButton.tsx";
 import {
   addChord,
   chords,
   chordsPlayer,
   chordsTake,
-  keepDoor,
+  lastChange,
   LOOP_BARS,
-  playedLoop,
-  remember,
+  moveChord,
+  playKnobs,
   removeChord,
-  selectVoice,
   setBars,
-  setChord,
-  setNotes,
   setOutput,
+  setView,
   shownLoop,
   silence,
-  stepLength,
-  togglePin,
-  tryDoor,
+  swapVersion,
+  takeSteps,
+  tryLoop,
   undo,
   undoable,
+  type View,
 } from "./chords.ts";
 import "./chords.css";
-import { Strands } from "./Strands.tsx";
+import { KnobCard } from "./KnobCard.tsx";
+import { tools } from "./tools.ts";
+import { Tools } from "./Tools.tsx";
+import { LoopView } from "./views.tsx";
 
-const QUARTERS = ["", "¼", "½", "¾"];
-const ROOTS = NOTE_NAMES.map((label, value) => ({ value, label }));
-const TYPE_OPTIONS = CHORD_TYPES.map(({ id, label }) => ({ value: id, label }));
-const NO_TYPE = { value: "none", label: "no name" };
-const VOICE_OPTIONS = ["Bass", "1", "2", "3", "4"].map((label, i) => ({
-  value: String(i),
-  label: <span className={`voice-label voice-${i}`}>{label}</span>,
-  ariaLabel: i ? `Voice ${label}` : label,
-  flex: "1 1 0",
-}));
-/** By how many notes the two plain chords share. */
-const REACHES = [
-  { value: "2", label: "Near" },
-  { value: "1", label: "Farther" },
-  { value: "0", label: "Farthest" },
-];
 const HELD_NOTES = [
   { value: "ring", label: "Keep ringing" },
   { value: "again", label: "Are struck again" },
 ];
+const SPLIT = [
+  { value: "one", label: "Share a channel" },
+  { value: "each", label: "A channel each" },
+];
 
-/** Writes a loop of chords, one move at a time. */
+/** Writes a loop of chords, one move at a time, and plays it. */
 export const ChordsTab = () => {
   const state = useValue(chords);
-  const { bars, selected, voice, channel, bassChannel, strikeAgain } = state;
+  const { bars, channel, bassChannel, strikeAgain, split } = state;
 
   useEffect(() => {
     const onHidden = () => document.hidden && silence();
@@ -78,31 +54,42 @@ export const ChordsTab = () => {
     return () => {
       document.removeEventListener("visibilitychange", onHidden);
       window.removeEventListener("pagehide", silence);
-      tryDoor(null);
+      tryLoop(null);
     };
   }, []);
 
   return (
-    <>
+    <div className="chords-tab">
       <div className="actions take-actions">
         <PlayButton player={chordsPlayer} />
-        <TakeButton take={chordsTake} length={bars * STEPS} />
+        <TakeButton take={chordsTake} length={takeSteps(state)} />
         <BarsSelect label="Loop length" options={LOOP_BARS} value={bars} onValueChange={setBars} />
       </div>
-      <TakeNotice player={chordsPlayer} take={chordsTake} length={bars * STEPS} />
-      <div className="card strands-card">
+      <TakeNotice player={chordsPlayer} take={chordsTake} length={takeSteps(state)} />
+      <div className="card loop-card">
         <LoopBar />
-        <Strands loop={shownLoop(state)} played={playedLoop(state)} selected={selected} voice={voice} />
-        <VoiceEditor />
+        <Loop />
       </div>
-      <Doors />
-      <ChordEditor />
+      <div className="panels">
+        <Tools />
+        <KnobCard />
+      </div>
       <section className="settings" aria-label="Chords output">
-        <ChannelSelect label="Channel" value={channel} onValueChange={(next) => setOutput({ channel: next })} />
+        <ChannelSelect
+          label={split ? "First channel" : "Channel"}
+          value={channel}
+          onValueChange={(next) => setOutput({ channel: next })}
+        />
         <ChannelSelect
           label="Bass channel"
           value={bassChannel}
           onValueChange={(next) => setOutput({ bassChannel: next })}
+        />
+        <Select
+          label="Voices"
+          options={SPLIT}
+          value={split ? "each" : "one"}
+          onValueChange={(next) => setOutput({ split: next === "each" })}
         />
         <Select
           label="Notes that stay"
@@ -111,199 +98,94 @@ export const ChordsTab = () => {
           onValueChange={(next) => setOutput({ strikeAgain: next === "again" })}
         />
       </section>
-    </>
+    </div>
   );
 };
 
-/** Where the loop is now, and the changes to it as a whole. */
+/** The loop as written, or as the Play knobs make it while they are open. */
+const Loop = () => {
+  const state = useValue(chords);
+  const { page } = useValue(tools);
+  const { root } = useValue(harmony.key);
+  const isPlay = page === "play";
+  const { bars, view, selected, voice } = state;
+  const shown = shownLoop(state);
+  const loop = isPlay ? performLoop(shown, { ...playKnobs(state), pace: 0.5 }, root) : shown;
+  return (
+    <LoopView
+      view={view}
+      loop={loop}
+      played={fitLoop(loop, bars)}
+      selected={selected}
+      voice={voice}
+      canEdit={!isPlay && !state.trying}
+    />
+  );
+};
+
+const VERSIONS = [
+  { value: "0", label: "A", ariaLabel: "Version A" },
+  { value: "1", label: "B", ariaLabel: "Version B" },
+];
+const VIEWS = [
+  {
+    value: "piano",
+    icon: <Icon path="M2.5 3h11v10h-11zM6.2 9v4M9.8 9v4M5 3v6h2.4V3M8.6 3v6H11V3" />,
+    ariaLabel: "Piano",
+  },
+  { value: "roll", icon: <Icon path="M2 4h6M6 8h8M3 12h5" />, ariaLabel: "Piano roll" },
+];
+
+/** Moves, deletes and adds chords, swaps versions and picks the view. */
 const LoopBar = () => {
-  const { loop, bars } = useValue(chords);
-  const canUndo = useValue(undoable).length > 0;
-  const isOn = useIsOn(chordsPlayer);
-  const { phase } = useValue(chordsTake.state);
-  const step = useSongStep(isOn || phase === "recording" || phase === "done");
-  const at = step === null ? null : step % (bars * STEPS);
-  const isWaiting = isOn || phase !== "idle";
-  const place =
-    at === null
-      ? isWaiting
-        ? "Waiting"
-        : "Stopped"
-      : `Bar ${Math.floor(at / STEPS) + 1}, beat ${Math.floor((at % STEPS) / 4) + 1}`;
+  const { loop, selected, slot, view } = useValue(chords);
+  useValue(undoable);
+  const name = `chord ${selected + 1}, ${nameOf(loop[selected].notes)}`;
+  const buttons = [
+    { label: `Move ${name}, left`, path: "M10 3 5 8l5 5", off: selected === 0, run: () => moveChord(-1) },
+    { label: `Move ${name}, right`, path: "m6 3 5 5-5 5", off: selected === loop.length - 1, run: () => moveChord(1) },
+    { label: "Add chord", path: "M8 3v10M3 8h10", off: loop.length === MAX_CHORDS, run: addChord },
+    {
+      label: `Delete ${name}`,
+      path: "M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.7 6.5v4.5M9.3 6.5v4.5",
+      off: loop.length === 1,
+      run: removeChord,
+    },
+    { label: "Undo", path: "M5.5 3 2.5 6l3 3M2.5 6h7a3.7 3.7 0 0 1 0 7.4H6", off: !lastChange(), run: undo },
+  ];
   return (
     <div className="loop-bar">
-      <output aria-label="Place in the loop" aria-live="off">
-        {place}
-      </output>
-      <Button type="button" variant="ghost" disabled={loop.length === MAX_CHORDS} onClick={addChord}>
-        Add chord
-      </Button>
-      <Button type="button" variant="ghost" disabled={!canUndo} onClick={undo}>
-        Undo
-      </Button>
-    </div>
-  );
-};
-
-/** Moves and pins one voice of the selected chord. */
-const VoiceEditor = () => {
-  const { loop, selected, voice, trying } = useValue(chords);
-  const { notes, pins } = loop[selected];
-  const shown = trying ?? notes;
-  const move = (by: number) => {
-    const next = moveVoice(notes, voice, by);
-    if (next[voice] === notes[voice]) return;
-    remember();
-    setNotes(next);
-  };
-  const isLocked = trying !== null;
-  return (
-    <>
-      <Toggle
-        options={VOICE_OPTIONS}
-        value={String(voice)}
-        onValueChange={(next) => selectVoice(Number(next))}
-        ariaLabel="Voice to edit"
-        uniformWidth
-        fullWidth
-      />
-      <div className="stepper">
-        <Button type="button" mode="icon" aria-label="Down a semitone" disabled={isLocked} onClick={() => move(-1)}>
-          −
+      {buttons.map(({ label, path, off, run }) => (
+        <Button key={path} type="button" variant="ghost" aria-label={label} title={label} disabled={off} onClick={run}>
+          <Icon path={path} />
         </Button>
-        <output aria-label="Note">{noteName(shown[voice], shown, true)}</output>
-        <Button type="button" mode="icon" aria-label="Up a semitone" disabled={isLocked} onClick={() => move(1)}>
-          +
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          aria-pressed={pins[voice]}
-          disabled={isLocked}
-          onClick={() => togglePin(voice)}
-        >
-          {pins[voice] ? "Unpin" : "Pin"}
-        </Button>
-      </div>
-    </>
-  );
-};
-
-/** The moves out of the chord before the selected one. */
-const Doors = () => {
-  const { loop, selected, trying } = useValue(chords);
-  const [reach, setReach] = useState("0");
-  const isPlaying = useIsOn(chordsPlayer);
-  if (loop.length === 1) return null;
-  const { length } = loop;
-  const before = loop[(selected - 1 + length) % length];
-  const after = length > 2 ? loop[(selected + 1) % length] : null;
-  const found = doors(before, loop[selected], after).filter(({ shared }) => String(shared) === reach);
-  return (
-    <section className="card doors">
-      <h2>
-        Doors out of {nameOf(before.notes)}, for chord {selected + 1}
-      </h2>
-      <Toggle
-        options={REACHES}
-        value={reach}
-        onValueChange={(next) => {
-          setReach(next);
-          tryDoor(null);
-        }}
-        ariaLabel="How far to go"
-        uniformWidth
-        fullWidth
-      />
-      {found.map((door) => (
-        <DoorCard key={door.name + nameOf(door.notes)} door={door} before={before.notes} trying={trying} />
       ))}
-      {!found.length && <p>None of these hold your pinned notes. Unpin a voice, or look in another group.</p>}
-      {trying && isPlaying && <p role="status">You’ll hear it when the loop reaches chord {selected + 1}.</p>}
-    </section>
-  );
-};
-
-type DoorCardProps = { door: Door; before: number[]; trying: number[] | null };
-
-const DoorCard = ({ door: { name, notes }, before, trying }: DoorCardProps) => {
-  const isTrying = trying !== null && notes.every((note, i) => note === trying[i]);
-  return (
-    <div className={`door${isTrying ? " trying" : ""}`}>
-      <button type="button" aria-pressed={isTrying} onClick={() => tryDoor(isTrying ? null : notes)}>
-        <strong>{nameOf(notes)}</strong>
-        <span>
-          <b>{name}</b>
-          <small>{describeMove(before, notes)}</small>
-        </span>
-      </button>
-      {isTrying && (
-        <Button type="button" onClick={keepDoor}>
-          Keep
-        </Button>
-      )}
+      <Toggle
+        options={VERSIONS}
+        value={String(slot)}
+        onValueChange={swapVersion}
+        ariaLabel="Version of the loop"
+        size="compact"
+        uniformWidth
+        fullWidth
+      />
+      <Toggle
+        options={VIEWS}
+        value={view}
+        onValueChange={(next) => setView(next as View)}
+        ariaLabel="View"
+        size="compact"
+        uniformWidth
+        fullWidth
+      />
     </div>
   );
 };
 
-/** Picks any chord for the selected slot, and its length. */
-const ChordEditor = () => {
-  const state = useValue(chords);
-  const { loop, selected } = state;
-  const [refused, setRefused] = useState<LoopChord | null>(null);
-  const chord = loop[selected];
-  const { root, type } = identify(chord.notes);
-  const choose = (nextRoot: number, nextType: string) =>
-    setRefused(setChord(nextRoot, nextType === NO_TYPE.value ? "" : nextType) ? null : chord);
-  const at = CHORD_LENGTHS.indexOf(chord.length);
-  const played = playedLoop(state)[selected]?.length ?? 0;
+function Icon({ path }: { path: string }) {
   return (
-    <section className="card chord-editor" aria-label={`Chord ${selected + 1}`}>
-      <div className="settings">
-        <Select
-          label={`Chord ${selected + 1} root`}
-          options={ROOTS}
-          value={root}
-          onValueChange={(next) => choose(next, type?.id ?? "")}
-        />
-        <Select
-          label="Type"
-          options={type ? TYPE_OPTIONS : [NO_TYPE, ...TYPE_OPTIONS]}
-          value={type?.id ?? NO_TYPE.value}
-          onValueChange={(next) => choose(root, next)}
-        />
-      </div>
-      {refused === chord && <p role="status">That chord doesn’t hold your pinned notes. Unpin a voice to use it.</p>}
-      <div className="stepper">
-        <Button type="button" mode="icon" aria-label="Shorter" disabled={at === 0} onClick={() => stepLength(-1)}>
-          −
-        </Button>
-        <output aria-label="Length">{beats(chord.length)}</output>
-        <Button
-          type="button"
-          mode="icon"
-          aria-label="Longer"
-          disabled={at === CHORD_LENGTHS.length - 1}
-          onClick={() => stepLength(1)}
-        >
-          +
-        </Button>
-        <Button type="button" variant="ghost" disabled={loop.length === 1} onClick={removeChord}>
-          Delete
-        </Button>
-      </div>
-      {played !== chord.length && (
-        <p role="status">
-          {played
-            ? `Plays for ${beats(played)}, to the end of the loop.`
-            : "Past the end of the loop, so it isn’t played."}
-        </p>
-      )}
-    </section>
+    <svg className="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={path} />
+    </svg>
   );
-};
-
-function beats(length: number) {
-  const count = `${Math.floor(length / 4) || ""}${QUARTERS[length % 4]}`;
-  return `${count} ${length > 4 ? "beats" : "beat"}`;
 }

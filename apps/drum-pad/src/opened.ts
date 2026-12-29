@@ -2,25 +2,22 @@ import { createValue } from "@connorjohnlind/midi";
 import { readLink } from "./link.ts";
 import { bpm, savedTempo, swing } from "./services.ts";
 import { hold, save, saved, type Settings } from "./settings.ts";
-import { chordsPlayer, chordsTake, keepLoop, openLoop, savedLoop } from "./tabs/chords/chords.ts";
-import { changeDrums, drumsPlayer, openPattern, savedDrums } from "./tabs/drums/drums.ts";
+import { chordsPlayer, chordsTake, keepLoop, openLoop, putBackLoop } from "./tabs/chords/chords.ts";
+import { drumsPlayer, drumsTake, keepDrums, openPattern, putBackDrums } from "./tabs/drums/drums.ts";
 import { keepLines, melodicsPlayer, melodicsTake, openLines, putBackLines } from "./tabs/melodics/melodics.ts";
 
 /** What each part of a link stands in for, and how to save it or bring yours back. */
 const PARTS = {
   drums: {
-    replaces: ["seed", "macros", "pattern"],
-    keep: () => changeDrums({}),
-    putBack: () => changeDrums(savedDrums()),
+    replaces: ["seed", "macros", "pattern", "drumsTakeBars"],
+    keep: keepDrums,
+    putBack: putBackDrums,
   },
   melodics: { replaces: ["melodics", "melodicsTakeBars"], keep: keepLines, putBack: putBackLines },
   chords: {
     replaces: ["chords"],
     keep: keepLoop,
-    putBack: () => {
-      const { loop, bars } = savedLoop();
-      openLoop(loop, bars);
-    },
+    putBack: putBackLoop,
   },
 } satisfies Record<string, { replaces: (keyof Settings)[]; keep: () => void; putBack: () => void }>;
 export type Part = keyof typeof PARTS;
@@ -37,7 +34,7 @@ export function openLink(hash: string) {
   const parts = (Object.keys(PARTS) as Part[]).filter((part) => link[part]);
   hold(["bpm", "swing", ...parts.flatMap((part) => PARTS[part].replaces)]);
   for (const player of [drumsPlayer, melodicsPlayer, chordsPlayer]) if (player.on) player.stop();
-  for (const take of [melodicsTake, chordsTake]) take.cancel();
+  for (const take of [drumsTake, melodicsTake, chordsTake]) take.cancel();
   if (link.bpm) bpm.set(link.bpm);
   swing.set(link.swing);
   if (link.drums) openPattern(link.drums);
