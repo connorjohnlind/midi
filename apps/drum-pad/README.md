@@ -136,6 +136,10 @@ On a Digitone II, once:
 2. Turn off Live Rec Overdub in Settings > Personalize, so new notes replace old ones.
 3. Hold **RECORD** and press **PLAY** to start live recording.
 
+For chords and melodies on either box, set the tab's channel to the box's Auto Channel, in
+Settings > MIDI Config > Channels, to record onto whichever track is active, such as a melodic
+preset on the Digitakt II.
+
 Then, whenever a part is ready:
 
 1. Tap **Record**, beside Start. The button counts down to the top of the loop, shows each
