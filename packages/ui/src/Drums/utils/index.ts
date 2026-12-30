@@ -4,6 +4,7 @@ import type { DrumPage, DrumRow, StepDef } from "../types.ts";
 export { isInteractiveKeyboardTarget } from "./keyboardUtils.ts";
 export { getPageMetaText, resolvePlaybackBpm } from "./pageUtils.ts";
 export { buildPagePlayback } from "./playbackUtils.ts";
+export { changePulseWindow, getMuteCycle, getPulseStart, type PulseWindow } from "./pulseUtils.ts";
 export {
   buildInstrumentOrder,
   buildRowsByInstrument,

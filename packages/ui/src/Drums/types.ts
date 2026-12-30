@@ -80,7 +80,7 @@ export type DrumPlayOptions = {
 
 /** Plays a pattern's hits: a sampler, or a MIDI output. */
 export type DrumPlayer = {
-  /** Whether this instrument can be heard. Every one can when left out. */
+  /** Whether this instrument can be heard. Asked after `load`. Every one can when left out. */
   canPlay?: (instrument: string) => boolean;
   load: () => Promise<void>;
   play: (
@@ -88,6 +88,11 @@ export type DrumPlayer = {
     duration: number,
     options?: DrumPlayOptions,
   ) => Promise<{ startTime: number; performanceTime: number }>;
+  /**
+   * When the start of what is playing is heard, on the clock of `performance.now()`, worked out afresh on
+   * each call. It keeps the steps in time after the sound is held up. Null when nothing plays.
+   */
+  getStartTime?: () => number | null;
   stop: () => void;
   setOnIdle: (handler: (() => void) | null) => void;
   setHitFilter: (handler: ((hit: DrumHit) => boolean) | null) => void;
@@ -95,18 +100,20 @@ export type DrumPlayer = {
 };
 
 export type PlaybackHit = DrumHit & {
+  rowKey: string;
   pulseKey: string;
-  pulseTime: number;
   audible: boolean;
   muted: boolean;
 };
 
-export type PlaybackPulseContext = {
+export type StartPlaybackPulses = (playback: {
   hits: PlaybackHit[];
   duration: number;
   performanceTime: number;
   loop: boolean;
-};
+  mutedRowKeys: readonly string[];
+  getStartTime?: () => number | null;
+}) => void;
 
 export type DrumsViewProps = {
   accentColor?: string;
@@ -170,14 +177,10 @@ export type UseDrumPlaybackParams = {
   isRowMuted: (targetPage: number, rowKey: string) => boolean;
   loopPlaybackRef: MutableRefObject<boolean>;
   mutedRowsByPage: Record<number, Record<string, true>>;
+  mutePlaybackPulses: (mutedRowKeys: readonly string[], applyTime: number) => void;
   pageIndex: number;
   pages: DrumPage[];
   playback: boolean;
   setVisuallyMutedRowsByPage: (rowsByPage: Record<number, Record<string, true>>) => void;
-  startPlaybackPulses: (
-    hits: PlaybackPulseContext["hits"],
-    duration: number,
-    performanceTime: number,
-    loop: boolean,
-  ) => void;
+  startPlaybackPulses: StartPlaybackPulses;
 };

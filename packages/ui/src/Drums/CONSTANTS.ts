@@ -11,4 +11,8 @@ export const REVEAL_ANIMATION_MS = 220;
 export const PULSE_ATTACK_MS = 90;
 export const PULSE_HOLD_MS = 54;
 export const PULSE_RELEASE_MS = 150;
-export const PULSE_START_GRACE_MS = 24;
+// How far a pulse starts ahead of its hit, so that it peaks about when the hit is heard.
+export const PULSE_LEAD_MS = 70;
+// How often the pulses are checked against the player's clock, and how far off they may be.
+export const PULSE_SYNC_INTERVAL_MS = 250;
+export const PULSE_SYNC_TOLERANCE_MS = 12;

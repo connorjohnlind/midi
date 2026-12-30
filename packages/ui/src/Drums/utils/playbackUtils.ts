@@ -53,7 +53,6 @@ export const buildPagePlayback = (
         velocity,
         semitones: semitonesForStep(step),
         pulseKey: `${pageIndex}:${row.rowKey}:${step.step}`,
-        pulseTime: (step.step - 1) * stepDuration,
         audible: canPlay(row.instrument),
         muted,
       };
