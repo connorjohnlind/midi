@@ -62,7 +62,7 @@ export const Drums = ({
     toggleRowMute,
   } = useDrumMute();
 
-  const { clearPlaybackPulses, registerStepBorder, startPlaybackPulses } = useDrumPulseAnimation();
+  const { clearPlaybackPulses, mutePlaybackPulses, registerStepBorder, startPlaybackPulses } = useDrumPulseAnimation();
 
   const { isPlaybackLoading, isPlayingPattern, loopPlayback, playActivePage, setLoopPlayback, stopPlayback } =
     useDrumPlayback({
@@ -76,6 +76,7 @@ export const Drums = ({
       isRowMuted,
       loopPlaybackRef,
       mutedRowsByPage,
+      mutePlaybackPulses,
       pageIndex,
       pages,
       playback,

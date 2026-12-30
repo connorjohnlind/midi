@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PULSE_START_GRACE_MS } from "../CONSTANTS.ts";
 import { resolvePlaybackBpm } from "../utils/index.ts";
 import { buildPagePlayback } from "../utils/index.ts";
-import type { PlaybackPulseContext, UseDrumPlaybackParams } from "../types.ts";
+import type { UseDrumPlaybackParams } from "../types.ts";
 import { useDrumMuteSync } from "./useDrumMuteSync.ts";
 
 export const useDrumPlayback = ({
@@ -15,6 +14,7 @@ export const useDrumPlayback = ({
   isRowMuted,
   loopPlaybackRef,
   mutedRowsByPage,
+  mutePlaybackPulses,
   onPlay,
   pageIndex,
   pages,
@@ -26,20 +26,14 @@ export const useDrumPlayback = ({
   const [isPlayingPattern, setIsPlayingPattern] = useState(false);
   const [isPlaybackLoading, setIsPlaybackLoading] = useState(false);
   const playbackRequestRef = useRef(0);
-  const playbackPulseContextRef = useRef<PlaybackPulseContext | null>(null);
-
-  const clearPlaybackPulseContext = useCallback(() => {
-    playbackPulseContextRef.current = null;
-  }, []);
 
   const stopPlayback = useCallback(() => {
     playbackRequestRef.current += 1;
     drumPlayerRef.current?.stop();
     setIsPlayingPattern(false);
     setIsPlaybackLoading(false);
-    clearPlaybackPulseContext();
     clearPlaybackPulses();
-  }, [clearPlaybackPulseContext, clearPlaybackPulses, drumPlayerRef]);
+  }, [clearPlaybackPulses, drumPlayerRef]);
 
   const playActivePage = useCallback(() => {
     if (!playback || isPlaybackLoading) return;
@@ -48,20 +42,10 @@ export const useDrumPlayback = ({
     if (!player) return;
 
     onPlay?.(stopPlayback);
-    const playbackBpm = resolvePlaybackBpm(pages, pageIndex);
-    const { hits, duration } = buildPagePlayback(
-      pages[pageIndex],
-      activeRows,
-      pageIndex,
-      playbackBpm,
-      isRowMuted,
-      player.canPlay,
-    );
     const request = playbackRequestRef.current + 1;
     playbackRequestRef.current = request;
     setIsPlaybackLoading(true);
     setVisuallyMutedRowsByPage(mutedRowsByPage);
-    clearPlaybackPulseContext();
     clearPlaybackPulses();
 
     const loop = loopPlaybackRef.current;
@@ -70,6 +54,15 @@ export const useDrumPlayback = ({
       try {
         await player.load();
         if (playbackRequestRef.current !== request) return;
+        const playbackBpm = resolvePlaybackBpm(pages, pageIndex);
+        const { hits, duration } = buildPagePlayback(
+          pages[pageIndex],
+          activeRows,
+          pageIndex,
+          playbackBpm,
+          isRowMuted,
+          player.canPlay,
+        );
         const mutedRowKeys = getMutedRowKeysForPage(pageIndex);
         player.setMutedRows(mutedRowKeys);
         const { performanceTime } = await player.play(
@@ -80,18 +73,17 @@ export const useDrumPlayback = ({
         if (playbackRequestRef.current !== request) return;
         setIsPlaybackLoading(false);
         setIsPlayingPattern(true);
-        const pulseContext = {
+        startPlaybackPulses({
           hits,
           duration,
-          performanceTime: performanceTime - PULSE_START_GRACE_MS,
+          performanceTime,
           loop,
-        };
-        playbackPulseContextRef.current = pulseContext;
-        startPlaybackPulses(pulseContext.hits, pulseContext.duration, pulseContext.performanceTime, pulseContext.loop);
+          mutedRowKeys,
+          getStartTime: player.getStartTime,
+        });
       } catch {
         if (playbackRequestRef.current === request) {
           setIsPlaybackLoading(false);
-          clearPlaybackPulseContext();
           clearPlaybackPulses();
           setIsPlayingPattern(false);
         }
@@ -99,7 +91,6 @@ export const useDrumPlayback = ({
     })();
   }, [
     activeRows,
-    clearPlaybackPulseContext,
     clearPlaybackPulses,
     drumPlayerRef,
     getMutedRowKeysForPage,
@@ -130,6 +121,7 @@ export const useDrumPlayback = ({
     isPlayingPattern,
     loopPlaybackRef,
     mutedRowsByPage,
+    mutePlaybackPulses,
     pageIndex,
     setVisuallyMutedRowsByPage,
   });
@@ -138,7 +130,6 @@ export const useDrumPlayback = ({
     if (!createPlayer) return;
     const player = createPlayer();
     player.setOnIdle(() => {
-      clearPlaybackPulseContext();
       clearPlaybackPulses();
       setIsPlayingPattern(false);
       setIsPlaybackLoading(false);
@@ -149,27 +140,18 @@ export const useDrumPlayback = ({
       player.setOnIdle(null);
       player.setHitFilter(null);
       clearMuteVisualApplyTimer();
-      clearPlaybackPulseContext();
       clearPlaybackPulses();
       drumPlayerRef.current = null;
     };
-  }, [createPlayer, clearMuteVisualApplyTimer, clearPlaybackPulseContext, clearPlaybackPulses, drumPlayerRef]);
+  }, [createPlayer, clearMuteVisualApplyTimer, clearPlaybackPulses, drumPlayerRef]);
 
   useEffect(() => {
     playbackRequestRef.current += 1;
     drumPlayerRef.current?.stop();
     setIsPlayingPattern(false);
     setIsPlaybackLoading(false);
-    clearPlaybackPulseContext();
     clearPlaybackPulses();
-  }, [clearPlaybackPulseContext, clearPlaybackPulses, drumPlayerRef, pageIndex]);
-
-  const restartPlaybackPulses = useCallback(() => {
-    if (!isPlayingPattern) return;
-    const pulseContext = playbackPulseContextRef.current;
-    if (!pulseContext) return;
-    startPlaybackPulses(pulseContext.hits, pulseContext.duration, pulseContext.performanceTime, pulseContext.loop);
-  }, [isPlayingPattern, startPlaybackPulses]);
+  }, [clearPlaybackPulses, drumPlayerRef, pageIndex]);
 
   return {
     drumPlayerRef,
@@ -178,7 +160,6 @@ export const useDrumPlayback = ({
     loopPlayback,
     loopPlaybackRef,
     playActivePage,
-    restartPlaybackPulses,
     setLoopPlayback,
     stopPlayback,
   };

@@ -157,6 +157,11 @@ export const createDrumPlayer = (): DrumPlayer => {
   };
   // The audio clock as performance.now() would read it.
   const toPerformance = (time: number) => performance.now() + (time - audio().currentTime) * 1000;
+  // The same, for when that time is heard: later than it is played, by the delay of the speakers.
+  const toHeard = (time: number) => {
+    const { contextTime = 0, performanceTime = 0 } = audio().getOutputTimestamp();
+    return performanceTime > 0 ? performanceTime + (time - contextTime) * 1000 : toPerformance(time);
+  };
   return {
     canPlay: (instrument) => Boolean(drumFor(instrument)),
     load: wake,
@@ -206,6 +211,7 @@ export const createDrumPlayer = (): DrumPlayer => {
       timer = setInterval(schedule, 25);
       return { startTime, performanceTime: toPerformance(startTime) };
     },
+    getStartTime: () => (run ? toHeard(run.startTime) : null),
     stop,
     setOnIdle: (handler) => {
       onIdle = handler;

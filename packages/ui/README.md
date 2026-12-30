@@ -21,7 +21,8 @@ import { Knob } from "@connorjohnlind/ui";
 `Piano` and `Drums` are silent until you give them `createPlayer`, a function that
 returns what plays them: your own sampler, a MIDI output, or the synthesized players below. `PianoPlayer` and
 `DrumPlayer` are the types to implement. Keep the function the same between renders,
-because a new one makes a new player.
+because a new one makes a new player. A `DrumPlayer` with `getStartTime` keeps the steps in time with
+what is heard, even after the sound is held up.
 
 `onPlay` is called on every press that is about to make sound, with a function that stops
 it. Use it to stop one instrument when another starts.
@@ -55,10 +56,10 @@ page that loads it from a CDN. `mount` draws a component and returns a function 
 draws it again with new props.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.3.0/theme/theme.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.3.1/theme/theme.css" />
 <div id="piano"></div>
 <script type="module">
-  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.3.0/dist/browser.js";
+  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.3.1/dist/browser.js";
   const update = mount(document.getElementById("piano"), Piano, { octaves: 2 });
 </script>
 ```
