@@ -1,7 +1,7 @@
 import { Toggle } from "@connorjohnlind/ui";
 import { useState } from "react";
 import "./controls.css";
-import { MixPage } from "./pages/MixPage.tsx";
+import { MixPage } from "../../MixPage.tsx";
 import { RhythmPage } from "./pages/RhythmPage.tsx";
 import { VaryPage } from "./pages/VaryPage.tsx";
 import { WritePage } from "./pages/WritePage.tsx";
@@ -19,7 +19,7 @@ export const DrumControls = () => {
         options={Object.keys(PAGES).map((value) => ({ value, label: value }))}
         value={name}
         onValueChange={(next) => setName(next as PageName)}
-        ariaLabel="Page"
+        ariaLabel="Page of controls"
         uniformWidth
         fullWidth
       />

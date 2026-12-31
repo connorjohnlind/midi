@@ -21,6 +21,7 @@ export {
   chordIndexAt,
   createChord,
   describeMove,
+  leadTo,
   doors,
   fitLoop,
   identify,

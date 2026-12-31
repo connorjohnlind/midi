@@ -302,6 +302,13 @@ export const setMuted = (muted: boolean) => change({ muted });
 /** Puts a hit on a step of the row, or takes it out. */
 export const toggleHit = (step: number) => change({ play: tapHit(step, chords.get().play) });
 
+/** Writes a whole bar of hits, or none, so that each chord is struck once as it starts. */
+export function setHits(steps: number[]) {
+  const { taps, ...play } = chords.get().play;
+  const row = { ...play, hits: PLAY_START.hits, start: PLAY_START.start, span: PLAY_START.span };
+  change({ play: steps.length ? { ...row, taps: steps } : row });
+}
+
 /** Sets whether a chord is also struck as it starts, or waits for the next hit. */
 export const setOnChange = (onChange: boolean) => change({ play: { ...chords.get().play, onChange } });
 

@@ -39,7 +39,7 @@ const AllDensity = () => {
   const { all } = useValue(drums);
   return (
     <>
-      <h2>How many</h2>
+      <h2>How many hits</h2>
       <Slider
         label="Density"
         text={change(all.density)}
@@ -65,7 +65,7 @@ const LineDensity = () => {
   const written = cells.filter(({ written }) => written).length;
   return (
     <>
-      <h2>How many. Drag the level: taller steps come first</h2>
+      <h2>Where the hits fall. Drag the level, tall steps first</h2>
       <div
         className="order"
         role="slider"

@@ -434,7 +434,9 @@
   font-size: 12px;
 }
 .hits-text button {
+  display: grid !important;
   flex: none;
+  place-content: center;
   min-height: 28px !important;
   height: 28px !important;
 }
@@ -477,10 +479,179 @@
     margin-top: 4px;
   }
   .piano-open .keyboard {
-    --keyboard-height: 72px;
+    --keyboard-height: 96px;
   }
   .doors {
     max-height: 330px;
     overflow-y: auto;
   }
+}
+
+/* Choosing a chord. */
+.write {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+}
+.circle {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.circle g {
+  cursor: pointer;
+  outline: none;
+}
+.circle g path {
+  fill: #17171c;
+}
+.circle g.in path {
+  fill: var(--white-key);
+}
+.circle g.now path {
+  fill: color-mix(in srgb, var(--accent) 55%, var(--surface));
+}
+.circle g:hover path {
+  stroke: var(--border-hover);
+}
+.circle g:focus-visible path {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.circle g.off {
+  cursor: default;
+  opacity: 0.4;
+}
+.circle text {
+  fill: var(--text-secondary);
+  font: 600 15px/1 var(--font-sans);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.circle text.small {
+  font-size: 13px;
+}
+.circle .in text,
+.circle .now text {
+  fill: var(--text-primary);
+}
+.circle g text.numeral {
+  fill: var(--text-secondary);
+  font-size: 9px;
+}
+.circle g text.places {
+  fill: var(--accent);
+  font-size: 10px;
+}
+.circle g.now text.numeral,
+.circle g.now text.places {
+  fill: var(--text-primary);
+}
+.circle .dot {
+  fill: var(--text-secondary);
+}
+.circle .dot.now {
+  fill: var(--accent);
+}
+.circle .arrow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.move {
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+.move strong {
+  margin-right: 8px;
+  color: var(--text-primary);
+}
+.colors {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.colors button {
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 11px/1 var(--font-sans);
+  cursor: pointer;
+}
+.colors button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.colors button:disabled {
+  opacity: 0.35;
+}
+.layout,
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.stepper {
+  gap: 4px;
+}
+.stepper button {
+  min-width: 0 !important;
+  padding-inline: 2px !important;
+}
+.groups .knob-panel {
+  grid-template-rows: auto;
+  --knob-row: 0;
+}
+.keep {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+}
+.keep .knob-panel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* In line with the knobs, not with their names. */
+.keep > button {
+  margin-bottom: 30px;
+}
+.rhythms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.rhythms button {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 11px/1 var(--font-sans);
+  cursor: pointer;
+}
+.rhythms button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.rhythms svg {
+  display: block;
+  width: 100%;
+}
+.rhythms rect {
+  fill: var(--white-key);
+}
+.rhythms rect.hit {
+  fill: var(--accent);
 }

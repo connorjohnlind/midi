@@ -77,8 +77,9 @@ tab.onChange((instrument) => {
 });
 surface.state.onChange(({ instrument }) => chooseTab(instrument));
 
-/** Everything that can be muted on a tab. */
-export const partsOf = (name: TabName) => instruments[name].parts();
+/** Every part that can be muted, by tab. */
+export const partsByTab = () =>
+  TAB_OPTIONS.map(({ value, label }) => ({ name: value, label, parts: instruments[value].parts() }));
 
 const mix = () => mixKnobs(TAB_OPTIONS.map(({ value }) => instruments[value]));
 setControllerPage(

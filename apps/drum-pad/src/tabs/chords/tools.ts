@@ -11,7 +11,7 @@ import {
   turnTo,
 } from "@connorjohnlind/midi";
 import { harmony } from "../../services.ts";
-import { changeNotes, chords, hear, selectChord, tryDoor, tryLoop } from "./chords.ts";
+import { changeLoop, changeNotes, chords, hear, selectChord, tryDoor, tryLoop } from "./chords.ts";
 
 /** The tools for the selected chord, in the order of the bar. */
 export const TOOLS = ["doors", "shade", "color", "bass", "line", "bridge", "shift"] as const;
@@ -33,10 +33,12 @@ export const WALKS = [
   { by: 1, inScale: true, text: "↑↑" },
 ];
 
+export type ChordsPage = "write" | "rhythm" | "vary" | "mix";
+
 /** How the tools are set. The knobs and the screen share it. */
 export const tools = createValue({
-  /** Whether they are open, in place of the knobs. */
-  isOpen: true,
+  /** What is worked on: the chords, their rhythm, how they vary, or the mutes. */
+  page: "write" as ChordsPage,
   tool: "doors" as Tool,
   /** Its place in `REACHES`. */
   reach: 2,
@@ -111,6 +113,21 @@ export const bridgeRoom = (to: number) => {
   const between = (to > selected ? to : loop.length) - selected - 1;
   return MAX_CHORDS - loop.length + between;
 };
+
+/** Whether there is room and time for a chord between the selected one and the next. */
+export function canAddBetween() {
+  const { loop, selected } = chords.get();
+  return loop.length > 1 && loop.length < MAX_CHORDS && loop[selected].length > 1;
+}
+
+/** Puts one chord, a small step from both, between the selected one and the next. They share its time. */
+export function addBetween() {
+  const { loop, selected } = chords.get();
+  const found = bridge(loop, selected, (selected + 1) % loop.length, 1);
+  if (!found) return;
+  changeLoop(found);
+  selectChord(selected + 1);
+}
 
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 

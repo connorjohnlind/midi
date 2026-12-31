@@ -23,7 +23,7 @@
 .page h2 {
   color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
 }
 .line-row {
   display: grid;
@@ -47,7 +47,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .page-row.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
 }
 .page-row.four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -73,9 +73,9 @@
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
+  white-space: nowrap;
 }
 .stepper small {
-  white-space: nowrap;
   display: block;
   color: var(--text-secondary);
   font-size: 10px;
@@ -332,36 +332,4 @@
 }
 .beat-row i:not(.off, .differs) {
   opacity: 0.4;
-}
-/* Mix */
-.mix section {
-  display: grid;
-  gap: 6px;
-}
-.mix-parts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.mix-line {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 4px;
-  height: 56px;
-  padding: 0;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: none;
-  color: var(--text-secondary);
-  font: 600 12px var(--font-sans);
-  cursor: pointer;
-}
-.mix-line[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: var(--text-primary);
-}
-.mix > button {
-  margin-top: auto;
 }

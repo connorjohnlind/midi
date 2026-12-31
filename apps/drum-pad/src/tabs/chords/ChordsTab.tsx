@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { Icon, MuteButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony } from "../../services.ts";
-import { knobPage } from "../../surface.ts";
 import { TabPage } from "../../TabPage.tsx";
 import { barsText } from "../../text.ts";
 import {
@@ -33,9 +32,8 @@ import {
 } from "./chords.ts";
 import "./chords.css";
 import "./controls.ts";
-import { Hits } from "./Hits.tsx";
-import { setTools, tools } from "./tools.ts";
-import { Tools, TryButtons } from "./Tools.tsx";
+import { Controls } from "./Controls.tsx";
+import { addBetween, canAddBetween, tools } from "./tools.ts";
 import { LoopView } from "./views.tsx";
 
 const VERSIONS = [
@@ -52,7 +50,6 @@ const LENGTHS = LOOP_BARS.map((bars) => ({ value: bars, label: bars ? barsText(b
 export const ChordsTab = () => {
   const state = useValue(chords);
   const { bars, muted, slot, view } = state;
-  const { isOpen } = useValue(tools);
 
   useEffect(() => {
     const onHidden = () => document.hidden && silence();
@@ -92,11 +89,10 @@ export const ChordsTab = () => {
           <MuteButton name="the chords" muted={muted} onClick={() => setMuted(!muted)} />
         </>
       }
-      own={{ label: "Doors", isOpen, setOpen: (next) => setTools({ isOpen: next }), content: <Tools /> }}
-      foot={state.trying ? <TryButtons /> : <LoopButtons />}
+      controls={<Controls />}
+      foot={<LoopButtons />}
     >
       <Loop />
-      <Hits />
     </TabPage>
   );
 };
@@ -104,13 +100,12 @@ export const ChordsTab = () => {
 /** The loop as written, or as the knobs of the Core page make it while they are open and change something. */
 const Loop = () => {
   const state = useValue(chords);
-  const { page } = useValue(knobPage);
-  const { isOpen } = useValue(tools);
+  const { page } = useValue(tools);
   const { root } = useValue(harmony.key);
   const { bars, view, selected, voice } = state;
   const shown = shownLoop(state);
   const isOn = useIsOn(chordsPlayer);
-  const isPlay = page !== "write" && !isOpen && (isOn || isKeepable(state));
+  const isPlay = page !== "write" && (isOn || isKeepable(state));
   const step = useSongStep(isPlay && isOn && state.play.mutate > 0);
   const mutated = step === null ? [] : performanceAt(step).loop;
   const loop = isPlay
@@ -139,6 +134,12 @@ const LoopButtons = () => {
   const buttons = [
     { label: `Move ${name}, left`, path: "M10 3 5 8l5 5", off: selected === 0, run: () => moveChord(-1) },
     { label: `Move ${name}, right`, path: "m6 3 5 5-5 5", off: selected === loop.length - 1, run: () => moveChord(1) },
+    {
+      label: `Add a chord between ${name}, and the next`,
+      path: "M2.5 3v10M13.5 3v10M8 5.5v5M5.5 8h5",
+      off: !canAddBetween(),
+      run: addBetween,
+    },
     { label: "Add chord", path: "M8 3v10M3 8h10", off: loop.length === MAX_CHORDS, run: addChord },
     {
       label: `Delete ${name}`,
