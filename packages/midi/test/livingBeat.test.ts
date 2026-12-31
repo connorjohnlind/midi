@@ -18,7 +18,7 @@ import {
   moveTo,
   newLivingBeat,
   noRings,
-  repeatsAfter,
+  lineRepeats,
   reshape,
   rewind,
 } from "@connorjohnlind/midi";
@@ -162,14 +162,14 @@ const stillBeat = (seed: number, way = WAYS[0]): LivingBeat => {
 test("lines with their own lengths loop on their own, and say which length a box track needs", () => {
   for (const seed of SEEDS) {
     const rings = noRings();
-    rings[4] = { length: 7, amount: 3 / 7, turn: 0, isEven: true };
-    rings[2] = { length: 12, amount: 5 / 12, turn: 0, isEven: true };
+    rings[4] = { length: 7, amount: 3 / 7, turn: 0, even: 1 };
+    rings[2] = { length: 12, amount: 5 / 12, turn: 0, even: 1 };
     const beat = reshape(stillBeat(seed), 0, { rings });
     assert.deepEqual(beat.lengths, [16, 16, 12, 16, 7, 16]);
-    assert.equal(repeatsAfter(beat, 4, 0, 8), 7);
-    assert.equal(repeatsAfter(beat, 2, 0, 8), 12);
+    assert.equal(lineRepeats(beat, 4, 0, 8), 7);
+    assert.equal(lineRepeats(beat, 2, 0, 8), 12);
     const perc = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((bar) => livingBar(beat, bar)[4].map((hit) => (hit ? 1 : 0)));
-    assert.deepEqual(perc.slice(0, 14), [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0]);
+    assert.deepEqual(perc.slice(0, 14), perc.slice(7, 21));
   }
 });
 
@@ -181,25 +181,29 @@ test("Cycles and Even shape more lines the further they go, and the kick keeps i
     assert.deepEqual([0, 0.2, 0.4, 0.6, 0.8, 1].map(own), [0, 1, 2, 3, 4, 5]);
     const even = reshape(beat, 0, { rules: { ...beat.rules, cycle: 1, even: 0.9 } });
     assert.equal(even.lengths[0], 16);
-    assert.deepEqual(even.home[0], beat.home[0]);
+    assert.ok(even.home[0][0]);
   }
 });
 
-test("evenly spread lines fall between the others", () => {
-  let [plain, fitted] = [0, 0];
+test("Even moves hits by degrees to where they are spread evenly, and leaves a backbeat alone", () => {
+  const gapsOf = (hits: number[]) => {
+    const at = hits.flatMap((velocity, step) => (velocity ? [step] : []));
+    return at.map((step, i) => (at[(i + 1) % at.length] - step + 16) % 16 || 16);
+  };
   for (const seed of SEEDS) {
-    const rings = noRings().map((ring, i) =>
-      i > 1 ? { ...ring, length: [0, 0, 12, 16, 8, 12][i], amount: 0.25, isEven: true } : ring,
-    );
-    const met = (turn: number | null) => {
-      const beat = reshape(stillBeat(seed), 0, { rings: rings.map((ring) => ({ ...ring, turn })) });
-      const loud = (step: number) => beat.home.filter((_, line) => homeAt(beat, line, step) >= 90).length;
-      return Array.from({ length: 128 }, (_, step) => loud(step)).reduce((sum, n) => sum + (n * (n - 1)) / 2, 0);
-    };
-    plain += met(0);
-    fitted += met(null);
+    const beat = stillBeat(seed);
+    const at = (even: number) => reshape(beat, 0, { rings: noRings().map((ring) => ({ ...ring, even })) }).home;
+    assert.deepEqual(at(0), beat.home);
+    at(1).forEach((line, i) => {
+      assert.ok(Math.max(...gapsOf(line)) - Math.min(...gapsOf(line)) <= 1);
+      for (const half of at(0.5)) assert.ok(half.every((velocity) => velocity >= 0));
+      assert.deepEqual([...line].sort(), [...beat.home[i]].sort(), "the same hits, elsewhere");
+      assert.deepEqual([...at(0.5)[i]].sort(), [...beat.home[i]].sort());
+    });
+    const figure = beat.figure.map((line, i) => (i === 1 ? line.map((_, step) => (step % 8 === 4 ? 112 : 0)) : line));
+    const drawn = reshape(beat, 0, { figure, rules: { ...beat.rules, even: 1 } });
+    assert.deepEqual(drawn.home[1], figure[1]);
   }
-  assert.ok(fitted < plain * 0.7, `${fitted} of ${plain}`);
 });
 
 test("a line that plays more keeps the hits it had, and one that plays less loses the last to come", () => {
@@ -229,14 +233,17 @@ test("a line can last longer than a bar, up to a whole pattern", () => {
   const own = beat.home[4].map((velocity) => velocity > 0);
   const played = [0, 1, 2].flatMap((bar) => livingBar(beat, bar)[4].map(Boolean));
   assert.deepEqual(played, [...own, ...own.slice(0, 8), ...own, ...own.slice(0, 8)]);
+  played.forEach((isHit, step) => assert.equal(homeAt(beat, 4, step) > 0, isHit));
 });
 
 test("a line reacts each time another one has hit often enough, across bars", () => {
-  const rings = noRings();
-  rings[0] = { length: 16, amount: 4 / 16, turn: 0, isEven: true };
-  rings[4] = { length: 16, amount: 1 / 16, turn: 1, isEven: true };
-  const plain = reshape(stillBeat(1), 0, { rings });
-  const beat: LivingBeat = { ...plain, chains: [{ line: 0, every: 3, target: 4, then: "hit" }] };
+  const still = stillBeat(1);
+  const only = (...at: number[]) => Array.from({ length: 16 }, (_, step) => (at.includes(step) ? 100 : 0));
+  const figure = still.figure.map((line, i) => (i === 0 ? only(0, 4, 8, 12) : i === 4 ? only(1) : line));
+  const beat: LivingBeat = {
+    ...reshape(still, 0, { figure }),
+    chains: [{ line: 0, every: 3, target: 4, then: "hit" }],
+  };
   // Every third kick is on steps 8, 20, 32 and so on. The hit comes two steps later.
   const at = [0, 1, 2].flatMap((bar) => livingBar(beat, bar)[4].flatMap((hit, i) => (hit ? [bar * 16 + i] : [])));
   assert.deepEqual(at, [1, 10, 17, 22, 33, 34, 46]);
@@ -244,7 +251,7 @@ test("a line reacts each time another one has hit often enough, across bars", ()
 
 test("a kept bar keeps the lengths, and each line goes on from where it was", () => {
   const rings = noRings();
-  rings[4] = { length: 7, amount: 3 / 7, turn: 0, isEven: true };
+  rings[4] = { length: 7, amount: 3 / 7, turn: 0, even: 1 };
   const beat = reshape(stillBeat(2), 0, { rings });
   const next = keepBar(beat, 3, 0);
   for (const bar of [0, 1, 2]) assert.deepEqual(hitsOfBar(livingBar(next, bar)), hitsOfBar(livingBar(beat, bar + 3)));

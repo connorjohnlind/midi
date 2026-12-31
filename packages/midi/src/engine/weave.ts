@@ -58,3 +58,14 @@ export function weave(lines: boolean[][], how: "apart" | "together"): number[] {
     return best;
   });
 }
+
+/**
+ * After how many steps a line repeats itself, or null when it doesn't within half of `steps`. A box track with that
+ * length plays the line from its first time around alone. `soundAt` gives the same value for steps that sound the same.
+ */
+export function repeatsAfter(soundAt: (step: number) => string | number, steps: number): number | null {
+  const sounds = Array.from({ length: steps }, (_, step) => soundAt(step));
+  for (let length = 1; length <= steps / 2; length++)
+    if (sounds.every((sound, step) => step < length || sound === sounds[step - length])) return length;
+  return null;
+}

@@ -9,15 +9,15 @@ import { DrumControls } from "./DrumControls.tsx";
 import { drums, drumsPlayer, drumsTake, takeBars } from "./drums.ts";
 import "./living/living.css";
 import { LivingLine, WHYS } from "./living/LivingLine.tsx";
-import { canUndoLiving, living, newBeat, ROUND, toggleLock, toggleLoop, undoLiving } from "./living/state.ts";
+import { canUndoLiving, living, newBeat, toggleLock, toggleLoop, undoLiving } from "./living/state.ts";
 
 export const DrumsTab = () => {
   const { muted } = useValue(drums);
-  const { beat, round, shown, isLoop } = useValue(living);
+  const { beat, first, shown, isLoop } = useValue(living);
   const bars = useValue(takeBars);
   const undoable = useValue(canUndoLiving);
   const step = useSongStep(useIsOn(drumsPlayer));
-  const number = round * ROUND + shown;
+  const number = first + shown;
   const isLocked = Object.hasOwn(beat.locks, number);
   return (
     <TabPage
@@ -28,7 +28,7 @@ export const DrumsTab = () => {
       head={
         <div className="actions living-head">
           <Button type="button" variant="ghost" aria-pressed={isLoop} onClick={toggleLoop}>
-            {isLoop ? "Looping these 8" : "Loop these 8"}
+            {isLoop ? "Looping" : "Loop"}
           </Button>
           <Button type="button" variant="ghost" aria-pressed={isLocked} onClick={toggleLock}>
             {isLocked ? "Free this bar" : "Keep this bar"}

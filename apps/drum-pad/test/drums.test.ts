@@ -1,252 +1,160 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STEPS } from "@connorjohnlind/midi";
+import { livingBar, STEPS } from "@connorjohnlind/midi";
 import { controller } from "../src/controller.ts";
-import "../src/tabs/drums/controls.ts";
+import { changeJourney } from "../src/journey.ts";
 import { device, transport } from "../src/services.ts";
-import {
-  addLine,
-  barCount,
-  firstWritten,
-  writeBar,
-  canUndo,
-  choose,
-  clearHits,
-  copyBeat,
-  flip,
-  levelAt,
-  newHits,
-  removeLine,
-  setLevel,
-  setMuted,
-  shapeAll,
-  tapStep,
-  turn,
-  turnAll,
-  undo,
-  valueOf,
-} from "../src/tabs/drums/actions.ts";
+import { partsByTab } from "../src/surface.ts";
+import "../src/tabs/drums/controls.ts";
 import {
   changeDrums,
   drums,
   drumsPlayer,
   drumsTake,
-  linesNow,
-  lineUp,
-  originAt,
   noteOf,
   OWN_CHANNELS,
-  putBackDrums,
+  setMuted,
   takeBars,
 } from "../src/tabs/drums/drums.ts";
-import { readDrums } from "../src/tabs/drums/saved.ts";
+import {
+  canUndoLiving,
+  growFrom,
+  living,
+  newBeat,
+  setMix,
+  setRule,
+  tapLiving,
+  toggleLoop,
+  undoLiving,
+} from "../src/tabs/drums/living/state.ts";
+import { saved } from "../src/settings.ts";
 
 const STEP_MS = 125;
+const barNow = (bar: number) => {
+  const { beat, first } = living.get();
+  return livingBar(beat, first + bar).map((line) => line.map((hit) => hit?.velocity ?? 0));
+};
+const round = () => [0, 1, 2, 3, 4, 5, 6, 7].map(barNow);
 
-test("a take plays what the lines would at that place in the song, then stops", () => {
-  const sent: { step: number; hit: string }[] = [];
-  const start = performance.now();
-  device.connect({
-    inputs: () => [],
-    outputs: () => [{ id: "a", name: "Digitakt II" }],
-    onPortsChanged: () => {},
-    onMessage: () => {},
-    send(_, [status, note, velocity], time = 0) {
-      if (status >> 4 === 9) sent.push({ step: Math.round((time - start) / STEP_MS), hit: `${note}:${velocity}` });
-      return true;
-    },
+const sent: { step: number; hit: string }[] = [];
+const start = performance.now();
+let tick = 0;
+device.connect({
+  inputs: () => [],
+  outputs: () => [{ id: "a", name: "Digitakt II" }],
+  onPortsChanged: () => {},
+  onMessage: () => {},
+  send(_, [status, note, velocity], time = 0) {
+    if (status >> 4 === 9) sent.push({ step: Math.floor((time - start) / STEP_MS + 0.01), hit: `${note}:${velocity}` });
+    return true;
+  },
+});
+const run = (steps: number) => {
+  for (let i = 0; i < steps * 6; i++, tick++) transport.receive("box", [0xf8], start + (tick * STEP_MS) / 6);
+};
+const between = (from: number, to: number) => sent.filter(({ step }) => step >= from && step < to);
+
+test("a take plays the whole road from its first bar, the same every time", () => {
+  takeBars.set(8);
+  toggleLoop();
+  const takes = [0, 1].map(() => {
+    tick = 0;
+    sent.length = 0;
+    transport.receive("box", [0xfa], start);
+    run(3 * STEPS + 5);
+    drumsTake.arm();
+    run(14 * STEPS);
+    assert.equal(drumsTake.state.get().phase, "done");
+    return between(0, 17 * STEPS);
   });
-  let tick = 0;
-  const run = (steps: number) => {
-    for (let i = 0; i < steps * 6; i++, tick++) transport.receive("box", [0xf8], start + (tick * STEP_MS) / 6);
-  };
-  const between = (from: number, to: number) => sent.filter(({ step }) => step >= from && step < to);
-  turnAll("density", 1);
-  turnAll("loops", 1);
-  turnAll("drop", 0.5);
-  takeBars.set(2);
-
-  transport.receive("box", [0xf8], start);
-  transport.receive("box", [0xfa], start);
-  drumsPlayer.start();
-  run(8 * STEPS);
-  const played = between(4 * STEPS, 6 * STEPS);
-  sent.length = 0;
-
-  // The same song again, armed in its fourth bar.
-  tick = 0;
-  transport.receive("box", [0xfa], start);
-  drumsPlayer.stop();
-  run(3 * STEPS + 5);
-  drumsTake.arm();
-  run(5 * STEPS);
-  assert(played.length > 20);
-  assert.deepEqual(sent, played);
-  assert.equal(drumsTake.state.get().phase, "done");
+  assert.ok(takes[0].length > 80);
+  assert.deepEqual(takes[1], takes[0]);
+  toggleLoop();
 });
 
-test("pads play notes on one channel, or one note on their own channels", () => {
+test("the beat goes on changing round after round, and repeats when it loops", () => {
+  const play = (rounds: number) => {
+    tick = 0;
+    transport.receive("box", [0xfa], start);
+    drumsPlayer.start();
+    run(rounds * 8 * STEPS + 1);
+    drumsPlayer.stop();
+  };
+  const first = round();
+  play(1);
+  assert.notDeepEqual(round(), first);
+  toggleLoop();
+  const second = round();
+  play(2);
+  assert.deepEqual(round(), second);
+  toggleLoop();
+});
+
+test("lines play notes on one channel, or one note on their own channels", () => {
   changeDrums({ channel: 10, firstNote: 0 });
   assert.deepEqual(noteOf(3), { channel: 10, note: 3 });
   changeDrums({ firstNote: OWN_CHANNELS });
   assert.deepEqual(noteOf(3), { channel: 4, note: 60 });
 });
 
-const shape = () => linesNow().map(({ cells }) => cells.map(({ hit }) => (hit ? "x" : ".")).join(""));
-const fresh = () => {
-  putBackDrums();
-  drums.set({ ...drums.get(), ...readDrums({}), chosen: 0, forAll: false });
-};
-
-test("what you write stays while Density adds and takes away around it", () => {
-  fresh();
-  clearHits();
-  tapStep(4);
-  tapStep(11, "accent");
-  turn("density", 1);
-  assert.equal(shape()[0], "xxxxxxxxxxxxxxxx");
-  turn("density", 0);
-  assert.equal(shape()[0], "....x......x....");
-  assert.deepEqual([levelAt(4), levelAt(11)], ["hit", "accent"]);
-  tapStep(4);
-  assert.equal(shape()[0], "...........x....");
+test("Undo takes back a turn of a knob at once, a new beat, a step and a kept bar, but not mutes", () => {
+  while (canUndoLiving.get()) undoLiving();
+  const before = round();
+  for (const value of [0.5, 0.7, 1]) setRule("chop", value);
+  assert.notDeepEqual(round(), before);
+  undoLiving();
+  assert.deepEqual(round(), before);
+  for (const change of [newBeat, () => tapLiving(4, 5), () => growFrom(5), () => setMix([0, 1, 0])]) {
+    change();
+    assert.notDeepEqual(round(), before);
+    setMuted(2, true);
+    undoLiving();
+    assert.deepEqual(round(), before);
+    assert.equal(drums.get().muted[2], true);
+    setMuted(2, false);
+  }
+  assert.equal(canUndoLiving.get(), false);
 });
 
-test("silencing a hit Density plays keeps it silent", () => {
-  fresh();
-  assert.equal(levelAt(0), "hit");
-  tapStep(0);
-  turn("density", 1);
-  assert.equal(shape()[0], ".xxxxxxxxxxxxxxx");
-});
-
-test("the knobs shape one line, or all of them", () => {
-  fresh();
-  const before = shape();
-  choose(2);
-  turn("density", 1);
+test("All lines shapes a drum line's length, hits and place, and it keeps its bar's pulse", () => {
+  const lineOf = (i: number) => partsByTab().find(({ name }) => name === "drums")!.parts[i].line!;
+  lineOf(4).setCycle(7);
+  lineOf(4).setEven(1);
+  lineOf(4).setAmount(3 / 7);
+  const heard = Array.from({ length: 21 }, (_, step) => lineOf(4).velocityAt(step) > 0);
+  assert.deepEqual([lineOf(4).cycle, Math.round(lineOf(4).amount * 7)], [7, 3]);
+  assert.deepEqual(heard.slice(0, 7), heard.slice(7, 14));
+  lineOf(4).setShift(2);
+  assert.equal(lineOf(4).shift, 2);
   assert.deepEqual(
-    shape().map((line, i) => line === before[i]),
-    [true, true, false, true],
+    Array.from({ length: 7 }, (_, step) => lineOf(4).velocityAt(step + 2) > 0),
+    heard.slice(0, 7),
   );
-  undo();
-  assert.deepEqual(shape(), before);
-  shapeAll(true);
-  turn("density", 0);
-  assert.equal(shape()[0].split("x").length, 2, "soft hits are written, so only the kick's plain ones go");
-  turn("density", 0.5);
-  assert.deepEqual(shape(), before);
+  assert.ok(lineOf(0).velocityAt(0) > 0);
+  undoLiving();
+  assert.equal(canUndoLiving.get(), false);
 });
 
-test("Morph goes from one beat to the other and back, and edits only the one you hear", () => {
-  fresh();
-  const a = shape();
-  flip();
-  const b = shape();
-  assert.notDeepEqual(a, b);
-  tapStep(1);
-  turn("morph", 0);
-  assert.deepEqual(shape(), a);
-  turn("morph", 0.4);
-  const was = levelAt(3);
-  setLevel(3, was === "off" ? "accent" : "off");
-  assert.notEqual(levelAt(3), was);
-  copyBeat();
-  const same = shape();
-  for (const at of [0, 0.3, 0.7, 1]) {
-    turn("morph", at);
-    assert.deepEqual(shape(), same);
-  }
+test("a road of another length starts from this round, and the beat stays as it was", () => {
+  const before = living.get().beat.home;
+  changeJourney({ bars: 16 });
+  assert.deepEqual([living.get().beat.stray.length, living.get().first], [16, 0]);
+  assert.deepEqual(living.get().beat.home, before);
+  changeJourney({ bars: 8 });
 });
 
-test("lines can be added and removed, and Undo leaves mutes alone", () => {
-  fresh();
-  addLine();
-  assert.deepEqual([drums.get().parts.length, drums.get().chosen, drums.get().parts[4].pad], [5, 4, 4]);
-  tapStep(2);
-  setMuted(0, true);
-  undo();
-  assert.equal(shape()[4], "................");
-  assert.equal(drums.get().parts[0].muted, true);
-  removeLine();
-  assert.deepEqual([shape().length, drums.get().chosen], [4, 3]);
-  undo();
-  assert.equal(shape().length, 5);
-  while (canUndo.get()) undo();
-  undo();
-  assert.equal(shape().length, 4);
+test("a beat is remembered as it is", () => {
+  setRule("leash", 1);
+  tapLiving(3, 9);
+  const { turned, taps, seed } = JSON.parse(JSON.stringify(saved.beat));
+  assert.ok(turned.leash > 0);
+  assert.equal(taps[3].filter((tap: number | null) => tap !== null).length, 1);
+  assert.equal(seed, living.get().beat.seed);
 });
 
-test("a turn of a knob is undone at once", () => {
-  fresh();
-  const start = valueOf("density");
-  for (const value of [0.5, 0.6, 0.7]) turn("density", value);
-  undo();
-  assert.equal(valueOf("density"), start);
-});
-
-test("new hits keep Drop and Accent, and the other lines", () => {
-  fresh();
-  const before = shape();
-  turn("drop", 0.4);
-  newHits();
-  assert.equal(valueOf("drop"), 0.4);
-  assert.deepEqual(shape().slice(1), before.slice(1));
-});
-
-test("a controller writes the steps of the open line, and shapes all lines", () => {
-  fresh();
-  clearHits();
-  controller.setup.set({ ...controller.setup.get(), mode: "relative-2s", presses: ["note 1", "note 2"] });
-  const turnKnob = (channel: number, knob: number, steps: number) =>
-    controller.receive([0xb0 | (channel - 1), 102 + knob, steps < 0 ? 128 + steps : steps]);
-  controller.receive([0x9a, 2, 100]);
-  assert.equal(levelAt(1), "hit");
-  controller.receive([0x9a, 2, 100]);
-  assert.equal(levelAt(1), "off");
-  const heard: string[] = [];
-  for (let i = 0; i < 100; i++) {
-    turnKnob(11, 5, 1);
-    if (heard.at(-1) !== levelAt(5)) heard.push(levelAt(5));
-  }
-  assert.deepEqual(heard, ["off", "ghost", "hit", "accent"]);
-  for (let i = 0; i < 100; i++) turnKnob(11, 5, -1);
-  assert.equal(levelAt(5), "off");
-  turnKnob(1, 0, 20);
-  assert(Math.abs(drums.get().all.density - 0.7) < 1e-9);
-});
-
-test("a controller writes a long line one bar at a time", () => {
-  fresh();
-  clearHits();
-  turn("loops", 1);
-  assert.equal(barCount(), 4);
-  writeBar.set(1);
-  controller.receive([0x9a, 2, 100]);
-  assert.deepEqual([levelAt(17), levelAt(1)], ["hit", "off"]);
-  turn("loops", 0.2);
-  assert.equal(firstWritten(), 0);
-  writeBar.set(0);
-});
-
-test("lining up starts every loop over at the next bar, until the song starts again", () => {
-  fresh();
-  const start = performance.now();
-  let tick = 0;
-  const run = (steps: number) => {
-    for (let i = 0; i < steps * 6; i++, tick++) transport.receive("box", [0xf8], start + (tick * STEP_MS) / 6);
-  };
-  transport.receive("box", [0xfa], start);
-  drumsPlayer.start();
-  run(20);
-  lineUp();
-  assert.deepEqual([originAt(31), originAt(32), originAt(50)], [0, 32, 32]);
-  run(20);
-  lineUp();
-  assert.deepEqual([originAt(47), originAt(48)], [32, 48]);
-  tick = 0;
-  transport.receive("box", [0xfa], start);
-  run(2);
-  assert.equal(originAt(50), 0);
-  drumsPlayer.stop();
+test("a controller turns the rules", () => {
+  controller.setup.set({ ...controller.setup.get(), mode: "relative-2s", presses: [] });
+  setRule("leash", 0.2);
+  controller.receive([0xb0, 103, 20]);
+  assert.ok(Math.abs(living.get().beat.rules.leash - 0.4) < 0.01, `${living.get().beat.rules.leash}`);
 });

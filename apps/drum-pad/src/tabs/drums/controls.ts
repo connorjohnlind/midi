@@ -1,7 +1,19 @@
-import { buttonKnob, LIVING_LINES, rangeKnob, type RuleId, WAYS } from "@connorjohnlind/midi";
+import {
+  amountOf,
+  buttonKnob,
+  homeAt,
+  lineRepeats,
+  LIVING_LINES,
+  rangeKnob,
+  type RuleId,
+  WAYS,
+  type WovenLine,
+} from "@connorjohnlind/midi";
+import { setControllerPage } from "../../controller.ts";
+import { journey } from "../../journey.ts";
 import { registerSurface } from "../../surface.ts";
 import { drums, drumsPlayer, drumsTake, setMuted } from "./drums.ts";
-import { canUndoLiving, living, newBeat, setMix, setRule, startOfRule } from "./living/state.ts";
+import { canUndoLiving, living, newBeat, setMix, setRing, setRule, startOfRule } from "./living/state.ts";
 
 const RULES: [id: RuleId, short: string, label: string][] = [
   ["leash", "Lsh", "Leash"],
@@ -35,6 +47,24 @@ const nextWay = () => {
   );
   return WAYS[next].name;
 };
+
+/** A line as All lines shapes it, together with the lines of the other parts. */
+function lineOf(i: number): WovenLine {
+  const { beat, first } = living.get();
+  const { bars } = journey.get();
+  return {
+    velocityAt: (step) => homeAt(beat, i, step),
+    cycle: beat.lengths[i],
+    setCycle: (length) => setRing(i, { length }),
+    amount: amountOf(beat, i),
+    setAmount: (amount) => setRing(i, { amount }),
+    even: beat.rings[i].even ?? beat.rules.even,
+    setEven: (even) => setRing(i, { even }),
+    shift: beat.turns[i],
+    setShift: (turn) => setRing(i, { turn }),
+    repeats: () => lineRepeats(beat, i, first, bars),
+  };
+}
 
 registerSurface("drums", {
   core: () => [
@@ -74,8 +104,24 @@ registerSurface("drums", {
       label: LIVING_LINES[i],
       muted,
       setMuted: (next) => setMuted(i, next),
+      line: lineOf(i),
     })),
   player: drumsPlayer,
   take: drumsTake,
   sources: [drums, living, canUndoLiving],
 });
+
+const CONTROLLER_CHANNEL = 1;
+setControllerPage(
+  CONTROLLER_CHANNEL,
+  [
+    { get: wayNow, set: turnWay, press: () => void nextWay() },
+    ...RULES.map(([id]) => ({
+      get: () => living.get().beat.rules[id],
+      set: (value: number) => setRule(id, value),
+      press: () => setRule(id, startOfRule(id)),
+    })),
+    { turn: () => {}, press: newBeat },
+  ],
+  [living],
+);

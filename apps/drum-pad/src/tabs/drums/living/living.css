@@ -185,9 +185,6 @@
 .living-line .again span {
   box-shadow: inset 2px 0 0 #6fd3ff;
 }
-.rings > div {
-  grid-template-columns: 64px repeat(3, minmax(0, 1fr));
-}
 .chain {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) 20px minmax(0, 1fr);
@@ -195,17 +192,4 @@
   gap: 6px 8px;
   color: var(--text-secondary);
   font-size: 12px;
-}
-.cycles {
-  width: 100%;
-  height: 84px;
-}
-.cycles rect {
-  fill: rgba(255, 255, 255, 0.05);
-}
-.cycles .odd {
-  fill: rgba(255, 255, 255, 0.13);
-}
-.cycles .on {
-  fill: #8b7cf5;
 }

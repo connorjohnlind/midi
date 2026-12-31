@@ -3,7 +3,6 @@ import {
   changeAt,
   createValue,
   HIT,
-  JOURNEY_BARS,
   keepBar,
   type Listening,
   type LivingBar,
@@ -17,11 +16,11 @@ import {
   reshape,
   rewind,
   type Ring,
-  turnLines,
   lockBar,
   mixRules,
   moveTo,
   newLivingBeat,
+  placeInLoop,
   type RuleId,
   type Rules,
   STEPS,
@@ -33,8 +32,6 @@ import { barOf, heldBar, journey } from "../../../journey.ts";
 import { bpm, harmony, transport } from "../../../services.ts";
 import { latest, save, saved } from "../../../settings.ts";
 
-/** How many bars play before the round repeats or goes on. */
-export const ROUND = JOURNEY_BARS;
 const MOST_UNDOS = 50;
 const ONE_TURN_MS = 800;
 
@@ -42,22 +39,22 @@ type LivingState = {
   beat: LivingBeat;
   /** What each rule was turned by, on top of the way of playing. */
   turned: Partial<Rules>;
-  /** Which 8 bars play, counted from 0. */
-  round: number;
+  /** The bar this round starts on. A round is as long as the road, and then it repeats or goes on. */
+  first: number;
   /** What the lines were as this round began, to play it again. */
   began: LivingBeat["from"];
   /** Whether the round repeats, or the next one goes on from it. */
   isLoop: boolean;
-  /** The bar of the round on the page, from 0 to 7. */
+  /** The bar of the round on the page, from 0. */
   shown: number;
 };
 
 /** What the drums take from the other parts: how far to go, by which road, and where the chords change. */
 function journeyNow() {
   const own = journey.get();
-  const bars = Array.from({ length: ROUND }, (_, bar) => bar);
+  const bars = Array.from({ length: own.bars }, (_, bar) => bar);
   const nameAt = (step: number) => harmony.chordAt(step).name;
-  const arrivals = bars.map((bar) => nameAt((bar + ROUND) * STEPS) !== nameAt((bar + ROUND) * STEPS - 1));
+  const arrivals = bars.map((bar) => nameAt((bar + own.bars) * STEPS) !== nameAt((bar + own.bars) * STEPS - 1));
   return {
     stray: bars.map((bar) => strayAt(own, bar)),
     road: own.seed,
@@ -78,16 +75,18 @@ function readBeat(own?: SavedBeat): LivingState {
   const { seed = FIRST_SEED, mix = FIRST_MIX } = parts;
   const plain = { ...newLivingBeat(seed, mix, rulesFor(mix, turned)), ...parts };
   const beat = { ...rewind(reshape(plain, 0, {})), ...journeyNow() };
-  return { beat, turned, round: 0, began: beat.from, isLoop, shown: 0 };
+  return { beat, turned, first: 0, began: beat.from, isLoop, shown: 0 };
 }
-/** The beat as it was when this round began, as round 1. */
+/** The beat as it was when this round began, with the round as the first. */
 function savedBeat(): SavedBeat {
-  const { beat, turned, isLoop, round } = living.get();
+  const { beat, turned, isLoop, first } = living.get();
   const { seed, mix, figure, rings, phases, kept, web, chains, feel, taps, locks } = beat;
-  const moved = Object.entries(locks).map(([bar, lines]) => [Number(bar) - round * ROUND, lines]);
+  // The loops go on from where they are.
+  const phasesNow = phases.map((_, line) => placeInLoop(beat, line, first, 0));
+  const moved = Object.entries(locks).map(([bar, lines]) => [Number(bar) - first, lines]);
   return {
-    ...{ seed, mix, figure, rings, phases, web, chains, feel, taps, turned, isLoop },
-    kept: beat.since === round * ROUND || !round ? kept : null,
+    ...{ seed, mix, figure, rings, phases: phasesNow, web, chains, feel, taps, turned, isLoop },
+    kept: beat.since === first ? kept : null,
     locks: Object.fromEntries(moved.filter(([bar]) => Number(bar) >= 0)),
   };
 }
@@ -106,8 +105,8 @@ const change = (part: Partial<LivingState>) => living.set({ ...living.get(), ...
 let isPlaying = false;
 let lastStep = -2;
 const barNow = () => {
-  const { round, shown } = living.get();
-  return round * ROUND + (heldBar.get() ?? shown);
+  const { first, shown } = living.get();
+  return first + (heldBar.get() ?? shown);
 };
 
 /** Moves to a step of the song, and gives the bar of the beat that plays there. */
@@ -119,14 +118,15 @@ export function arrive(step: number): number {
     if (living.get().shown !== bar) change({ shown: bar });
   }
   lastStep = step;
-  return living.get().round * ROUND + bar;
+  return living.get().first + bar;
 }
 function nextRound() {
-  const { isLoop, round, beat, began } = living.get();
-  const { arrivals } = journeyNow();
+  const { isLoop, first, beat, began } = living.get();
+  const { arrivals, stray } = journeyNow();
   if (isLoop) return change({ beat: { ...beat, arrivals, from: began } });
-  const { from } = changeAt(beat, (round + 1) * ROUND, {});
-  change({ beat: { ...beat, arrivals }, round: round + 1, began: { ...from, before: [] } });
+  const next = first + stray.length;
+  const { from } = changeAt(beat, next, {});
+  change({ beat: { ...beat, arrivals }, first: next, began: { ...from, before: [] } });
 }
 export const leave = () => (isPlaying = false);
 heldBar.onChange((bar) => bar !== null && !isPlaying && change({ shown: bar }));
@@ -163,8 +163,8 @@ export function undoLiving() {
 
 /** Changes the beat from the bar that plays, and the start of the round with it, for the next time around. */
 function apply(make: (beat: LivingBeat, bar: number) => LivingBeat, other: Partial<LivingState> = {}) {
-  const { beat, began, round } = living.get();
-  const again = make({ ...beat, from: began }, round * ROUND);
+  const { beat, began, first } = living.get();
+  const again = make({ ...beat, from: began }, first);
   change({ beat: make(beat, barNow()), began: { ...again.from, before: [] }, ...other });
   keepBeat();
 }
@@ -173,7 +173,13 @@ function edit(make: (beat: LivingBeat, bar: number) => LivingBeat, what = "", ot
   apply(make, other);
 }
 // The journey belongs to every part, so Undo here leaves it alone.
-journey.onChange(() => apply((beat, bar) => changeAt(beat, bar, journeyNow())));
+journey.onChange(({ bars }) => {
+  const { beat, turned, isLoop, shown } = living.get();
+  // Rounds of another length are counted from this one again.
+  if (bars !== beat.stray.length)
+    change({ ...readBeat(savedBeat()), turned, isLoop, shown: Math.min(shown, bars - 1) });
+  else apply((own, bar) => changeAt(own, bar, journeyNow()));
+});
 
 // What a person can do
 
@@ -184,16 +190,16 @@ export function setMix(shares: number[], what = "mix") {
   if (transport.sync === "own") bpm.set(Math.round(shares.reduce((sum, share, i) => sum + share * WAYS[i].bpm, 0)));
 }
 export const startOfRule = (id: RuleId) => mixRules(living.get().beat.mix)[id];
-const SHAPED: Partial<Record<RuleId, "length" | "hits">> = { cycle: "length", even: "hits" };
+/** These two shape every line at once, over what each was given on its own. */
+const SHAPED: Partial<Record<RuleId, "length" | "even">> = { cycle: "length", even: "even" };
 export function setRule(id: RuleId, value: number) {
   const turned = { ...living.get().turned, [id]: value - startOfRule(id) };
   edit(
     (beat, bar) => {
       const rules = { ...beat.rules, [id]: value };
       const own = SHAPED[id];
-      // These two shape every line at once, over what each was given on its own.
       return own
-        ? reshape(beat, bar, { rules, rings: beat.rings.map((ring) => ({ ...ring, [own]: null, turn: null })) })
+        ? reshape(beat, bar, { rules, rings: beat.rings.map((ring) => ({ ...ring, [own]: null })) })
         : changeAt(beat, bar, { rules });
     },
     id,
@@ -205,13 +211,13 @@ export const setListening = (line: number, listening: Partial<Listening>) =>
     changeAt(beat, bar, { web: beat.web.map((each, i) => (i === line ? { ...each, ...listening } : each)) }),
   );
 
-/** Gives one line its own length, number of hits or turn. */
+/** Gives a line its own length, amount, evenness or turn. Many lines changed together are undone together. */
 export const setRing = (line: number, ring: Partial<Ring>) =>
-  edit((beat, bar) =>
-    reshape(beat, bar, { rings: beat.rings.map((each, i) => (i === line ? { ...each, ...ring } : each)) }),
+  edit(
+    (beat, bar) =>
+      reshape(beat, bar, { rings: beat.rings.map((each, i) => (i === line ? { ...each, ...ring } : each)) }),
+    "lines",
   );
-/** Turns the lines so that they land between each other, or lines them up on beat 1. */
-export const placeLines = (isBetween: boolean) => edit((beat, bar) => turnLines(beat, bar, isBetween));
 export const setFeel = (feel: Feel) => edit((beat, bar) => changeAt(beat, bar, { feel }));
 export const setChain = (index: number, chain: Partial<Chain>) =>
   edit((beat, bar) =>
@@ -227,22 +233,22 @@ export function newWeb() {
 /** Another beat, played the same way. */
 export function newBeat() {
   const seed = newSeed();
-  const { turned, round } = living.get();
+  const { turned, first } = living.get();
   edit((beat) => {
     const next = newLivingBeat(seed, beat.mix, rulesFor(beat.mix, turned));
     return {
       ...next,
       ...journeyNow(),
-      from: { ...next.from, bar: round * ROUND },
-      since: round * ROUND,
+      from: { ...next.from, bar: first },
+      since: first,
     };
   });
 }
 /** Makes a bar of the round the start, and grows the round again from it. */
 export function growFrom(bar: number) {
   remember();
-  const { beat, round } = living.get();
-  const next = keepBar(beat, round * ROUND + bar, round * ROUND);
+  const { beat, first } = living.get();
+  const next = keepBar(beat, first + bar, first);
   change({ beat: next, began: next.from });
   keepBeat();
 }
@@ -292,13 +298,13 @@ export function openBeat(bars: number[][][], length: number) {
     bar.map((line) =>
       line.map((velocity) => (velocity ? { velocity, full: velocity, why: "home", late: 0, roll: null } : null)),
     );
-  const rounds = Array.from({ length: ROUND }, (_, bar) => [bar, written(bars[bar % bars.length])]);
+  const rounds = Array.from({ length: journey.get().bars }, (_, bar) => [bar, written(bars[bar % bars.length])]);
   living.set(
     readBeat({
       seed: FIRST_SEED,
       mix: FIRST_MIX,
       figure,
-      rings: LIVING_LINES.map(() => ({ length, hits: "own", turn: 0 })),
+      rings: LIVING_LINES.map(() => ({ length, amount: null, turn: 0, even: 0 })),
       phases: LIVING_LINES.map(() => 0),
       kept: null,
       web: LIVING_LINES.map(() => ({ how: "free", to: 0 })),
