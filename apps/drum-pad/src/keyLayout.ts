@@ -1,3 +1,4 @@
+import { NOTE_NAMES } from "@connorjohnlind/midi";
 import { isBlack } from "./tabs/chords/keys.ts";
 
 /** The keys of a small keyboard, from one C to the C two octaves up. */
@@ -30,3 +31,7 @@ export function keyAt(low: number, x: number, y: number): number {
     (key) => y < key.height + (key.isBlack ? 0 : Infinity) && across >= key.x && across < key.x + key.width,
   )!.note;
 }
+
+/** A note's name and octave, where C4 is 60. */
+export const fullName = (note: number) =>
+  `${NOTE_NAMES[note % NOTE_NAMES.length]}${Math.floor(note / NOTE_NAMES.length) - 1}`;

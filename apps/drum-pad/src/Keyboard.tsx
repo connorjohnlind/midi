@@ -1,10 +1,8 @@
-import { NOTE_NAMES } from "@connorjohnlind/midi";
 import { type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
-import { keyAt, keyLayout, KEY_COUNT } from "./keyLayout.ts";
+import { fullName, KEY_COUNT, keyAt, keyLayout } from "./keyLayout.ts";
 import "./keyboard.css";
 
 const HOLD_MS = 450;
-const OCTAVE = 12;
 
 export type KeyMark = {
   note: number;
@@ -31,8 +29,6 @@ type KeyboardProps = {
   /** Called when a key is held without moving. It ends the press, so no drag follows. */
   onHold?: (note: number) => void;
 };
-
-export const fullName = (note: number) => `${NOTE_NAMES[note % OCTAVE]}${Math.floor(note / OCTAVE) - 1}`;
 
 /** A 25-key piano, as wide as its place. Its height is the CSS variable `--keyboard-height`. */
 export const Keyboard = ({ low, label, className, marks = [], ...handlers }: KeyboardProps) => {

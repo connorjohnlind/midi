@@ -133,6 +133,28 @@ new notes. Every knob is explained in [`design/melodics.md`](../../design/melodi
 - **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
   portamento on LEGATO ONLY.
 
+### Write your own notes
+
+**My notes**, on each line, plays up to 16 notes you write instead of the row. They start as a
+copy of a bar or two of what the line plays, and **Row** goes back to it. Your notes stay saved.
+
+- **Press a key** to write the chosen note, and it moves on to the next. Hold a note's knob
+  while you press a key to write that one and stay where you are.
+- **Notes** has a knob for each note. Drag it to walk up or down the scale. A double tap makes it
+  a rest, or a note again.
+- **Lengths** has the same knobs for how many 16ths each one lasts. Notes play one after another,
+  so the loop is as long as all of them together, up to 8 bars. A loop that isn't whole bars
+  drifts against the other parts.
+- **Shape** has the knobs of the row that also work here. Gate at 60 plays each length in full.
+  Above it, a note rings over the rests after it.
+- **Add** copies the chosen note after itself, **Delete** closes the gap, and **Pin** keeps Mutate
+  away from it. **Back** undoes the last 16 changes.
+- **Notes are steps of the scale from home,** the chord's root, so they follow the chords while
+  the Chords tab plays. A key outside the scale stays outside it. The keyboard is the 25 keys
+  around the line's Register, and every note stays on it.
+- **A MIDI keyboard** connected to the phone or computer writes notes too, while My notes is open.
+  If it arrives through the box's port, choose its channel under **MIDI keyboard**.
+
 ## Record into the box
 
 Record plays one clean cycle for the box to record
@@ -195,6 +217,8 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | 4 | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
 | 5 | Chords, Write: 1 to 16 |
 | 6 | Mix: mutes, on every tab |
+| 7, 8 | Melodics, your notes on line A and on line B: turn to change the note, press for a rest or a note |
+| 9, 10 | Melodics, the lengths of those notes, for line A and line B |
 | 11 | Drums, Write: 16 steps of the open line. Turn for silent, ghost, hit or accent; press to write or silence |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
@@ -249,6 +273,12 @@ again for all lines. Turning 8 reaches the others. Writing shows 16 steps of the
 | 5 Swing, tap for line 1 | 6 Accent, tap for line 2 | 7 Tap for line 3 | 8 Line, tap for line 4 |
 | 9 New hits | 10 Undo | 11 Clear | 12 Bar to write, on lines over 16 steps |
 | | 14 Copy this beat to the other | 15 Morph, tap for beat A or B | |
+
+On Melodics, tap 5 for line A or 6 for line B. While a row plays, tap 9 for a new row and 10 to
+go back. While your own notes play, tap 1 to mute, 9 to return to the row and 10 to undo.
+Writing has a knob for each note: turn for the note, tap for a rest or a note, hold and turn for
+its length, and hold to pin it. **More** has the lengths. The first turn starts your notes from
+what the row plays.
 
 - **Not tried on a real E16 yet.** It was built from OXI's protocol and tested against a
   simulated one. If the E16 doesn't answer, its plain scene goes on working as above.

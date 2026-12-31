@@ -24,8 +24,11 @@ export const WRITTEN_KNOBS: KnobId[] = ["drop", "swing", "accent"];
 
 /** Shows written lines, played as written until a knob is turned. One that is missing is muted. */
 export function openLines(written: [WrittenLine | null, WrittenLine | null]) {
-  const open = (line: Line, i: number): Line =>
-    written[i] ? { ...line, written: written[i], knobs: START, muted: false } : { ...line, muted: true };
+  const open = ({ phrase, ...rest }: Line, i: number): Line => {
+    // Your own notes stay, for when you switch back to them.
+    const line = phrase ? { ...rest, phrase: { ...phrase, isOn: false } } : rest;
+    return written[i] ? { ...line, written: written[i], knobs: START, muted: false } : { ...line, muted: true };
+  };
   const [a, b] = melodics.state.get().lines;
   melodics.state.set({ ...melodics.state.get(), linked: false, lines: [open(a, 0), open(b, 1)] });
   // Record then takes the whole of the longest line.
@@ -49,8 +52,9 @@ export function putBackLines() {
   takeBars.set(takeBars.read(latest()));
 }
 
-/** Fills a line with new notes, in place of a written one too. */
+/** Plays a row of new notes, in place of a written line or your own notes. */
 export function startRow(id: LineId, row: Row = newRow(Math.floor(Math.random() * 2 ** 31))) {
+  melodics.usePhrase(id, false);
   if (melodics.state.get().lines[id].written) melodics.change(id, { written: null });
   melodics.setRow(id, row);
 }
