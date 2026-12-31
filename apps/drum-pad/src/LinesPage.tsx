@@ -53,7 +53,6 @@ export const LinesPage = () => {
   const parts = every();
   const lines = shaped().map(({ line }) => line);
   const cycles = lines.map(({ cycle }) => cycle);
-  const amount = lines.reduce((sum, line) => sum + line.amount, 0) / Math.max(1, lines.length);
   const meets = meetsAfter(cycles);
   return (
     <div className="lines">
@@ -111,25 +110,42 @@ export const LinesPage = () => {
         <Stepper label="Length" onStep={(by) => shape((line) => line.setCycle(within(line.cycle + by)))} />
         <Stepper label="Later" onStep={(by) => shape((line) => shiftTo(line, line.shift + by))} />
       </div>
-      <label className="lines-amount">
-        How much they play
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.01}
-          value={amount}
-          onChange={(event) => {
-            const by = Number(event.target.value) - amount;
-            shape((line) => line.setAmount(Math.max(0, Math.min(1, line.amount + by))));
-          }}
-        />
-      </label>
+      <div className="lines-row">
+        <Fader label="How much" value={(line) => line.amount} onChange={(line, to) => line.setAmount(to)} />
+        <Fader label="How even" value={(line) => line.even} onChange={(line, to) => line.setEven(to)} />
+      </div>
     </div>
   );
 };
 
 const within = (steps: number) => Math.max(1, Math.min(LONGEST_CYCLE, steps));
+
+type FaderProps = {
+  label: string;
+  value: (line: WovenLine) => number;
+  onChange: (line: WovenLine, to: number) => void;
+};
+/** Moves every shaped line by as much, from the middle of where they are. */
+const Fader = ({ label, value, onChange }: FaderProps) => {
+  const values = shaped().map(({ line }) => value(line));
+  const middle = values.reduce((sum, each) => sum + each, 0) / Math.max(1, values.length);
+  return (
+    <label className="lines-fader">
+      {label}
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={middle}
+        onChange={(event) => {
+          const by = Number(event.target.value) - middle;
+          shape((line) => onChange(line, Math.max(0, Math.min(1, value(line) + by))));
+        }}
+      />
+    </label>
+  );
+};
 
 const Stepper = ({ label, onStep }: { label: string; onStep: (by: 1 | -1) => void }) => (
   <div className="lines-stepper" role="group" aria-label={label}>
