@@ -1,21 +1,24 @@
 import {
-  CHORD_LENGTHS,
   type Choices,
   colors,
   HIGHEST_NOTE,
+  hitSteps,
   identify,
   type LoopChord,
+  LONGEST_CHORD,
   LOWEST_NOTE,
   moveVoice,
   noteName,
   paceOf,
   type PlayKnobId,
   type PlayKnobs,
-  pulsesOf,
+  MOST_HITS,
   pushOf,
   revoice,
   shades,
+  spanOf,
   spreads,
+  startOf,
   turnsOf,
   turnTo,
   voiceCount,
@@ -208,16 +211,36 @@ export const WRITE_KNOBS: WriteKnob[] = [
     label: "Length",
     read: ({ length }) => ({
       text: beatsText(length),
-      fill: (CHORD_LENGTHS.indexOf(length) + 1) / CHORD_LENGTHS.length,
+      fill: Math.log2(length) / Math.log2(LONGEST_CHORD),
     }),
     turn: stepLength,
   }),
 ];
 
-/** The knobs that move the whole loop, in the order a controller has them. */
+/** The knobs that say when chords are struck, and how early they change. They are always in reach, above the others. */
+export const RHYTHM_KNOBS: PlayKnobId[] = ["hits", "start", "span", "push"];
+/** The other knobs that move the whole loop, as the page shows them. */
+export const LOOP_KNOBS: PlayKnobId[] = [
+  "drop",
+  "swing",
+  "accent",
+  "pace",
+  "gate",
+  "strum",
+  "linger",
+  "drift",
+  "color",
+  "spread",
+  "register",
+  "shade",
+  "voices",
+  "mutate",
+];
+
+/** The Play knobs in the order a controller's scene has them. */
 export const PLAY_KNOBS: PlayKnobId[] = [
-  "density",
-  "shift",
+  "hits",
+  "start",
   "pace",
   "drop",
   "swing",
@@ -234,15 +257,20 @@ export const PLAY_KNOBS: PlayKnobId[] = [
   "voices",
 ];
 
+export const nameOfKnob = (id: PlayKnobId) => id[0].toUpperCase() + id.slice(1);
 const steps = (count: number) => (count > 0 ? `+${count}` : String(count).replace("-", "−"));
 
 /** What a Play knob shows inside. */
 export function playText(id: PlayKnobId, knobs: PlayKnobs): string {
   switch (id) {
-    case "density":
-      return String(pulsesOf(knobs));
-    case "shift":
-      return String(pushOf(knobs));
+    case "hits":
+      return knobs.taps?.length ? String(hitSteps(knobs).length) : String(Math.round(knobs.hits * MOST_HITS));
+    case "start":
+      return String(startOf(knobs) + 1);
+    case "span":
+      return String(spanOf(knobs));
+    case "push":
+      return steps(pushOf(knobs));
     case "pace":
       return { 0.5: "½×", 1: "1×", 2: "2×" }[paceOf(knobs)]!;
     case "gate":

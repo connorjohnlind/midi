@@ -37,12 +37,13 @@ device.onLeave(() => transport.endNotes());
 export const controls: ((source: string, data: Uint8Array) => boolean)[] = [];
 
 let wakeLock: WakeLockSentinel | null = null;
+let port: MidiPort | null = null;
 
 export async function connect() {
   connection.set({ state: "opening", message: "" });
   let midi: MidiPort;
   try {
-    midi = await openMidi();
+    midi = await openMidi({ sysex: saved.e16Screen });
   } catch (error) {
     const { name, message } = error as Error;
     connection.set({
@@ -53,12 +54,28 @@ export async function connect() {
     });
     return;
   }
+  listen(midi);
+  connection.set({ state: "open", message: "" });
+  keepScreenOn();
+}
+
+/** Opens MIDI again with other permissions. Returns false, and leaves it as it was, when they are refused. */
+export async function reopen(options: { sysex: boolean }): Promise<boolean> {
+  try {
+    listen(await openMidi(options));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function listen(midi: MidiPort) {
+  port?.close();
+  port = midi;
   midi.onMessage((source, data, time) => {
     if (!controls.some((take) => take(source, data))) transport.receive(source, data, time);
   });
   device.connect(midi);
-  connection.set({ state: "open", message: "" });
-  keepScreenOn();
 }
 
 /** Call once when the page opens. */
@@ -70,7 +87,7 @@ export async function start() {
   window.addEventListener("pagehide", () => transport.endNotes());
   setInterval(() => transport.checkClock(), CHECK_MS);
 
-  const permission = await midiPermission();
+  const permission = await midiPermission({ sysex: saved.e16Screen });
   if (permission === "unsupported") {
     connection.set({
       state: "unsupported",

@@ -1,27 +1,204 @@
-import { type MacroId, MACROS } from "@connorjohnlind/midi";
+import { ALL_START, type DrumKnobId, rangeKnob, stepKnob, type SurfaceKnob } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
-import { changeDrums, drums } from "./drums.ts";
-import { PATTERN_MACROS } from "./pattern.ts";
+import { registerSurface } from "../../surface.ts";
+import {
+  barCount,
+  choose,
+  clearHits,
+  copyBeat,
+  firstWritten,
+  flip,
+  type KnobId,
+  LEVELS,
+  levelAt,
+  newHits,
+  setLevel,
+  setMuted,
+  shapeAll,
+  sideNow,
+  startOf,
+  tapStep,
+  turn,
+  turnAll,
+  undo,
+  valueOf,
+  writeBar,
+} from "./actions.ts";
+import { drums, drumsPlayer, drumsTake, labelOf, linesNow, lineUp } from "./drums.ts";
+import { KNOBS, knobText } from "./knobs.ts";
 
-const CONTROLLER_CHANNEL = 1;
+const ALL_CHANNEL = 1;
+const WRITE_CHANNEL = 11;
+const STEP_KNOBS = 16;
+const CLICKS_PER_LEVEL = 6;
+const TOP = LEVELS.length - 1;
 
-/** The knobs in use: a written pattern has fewer. */
-export const macrosFor = (pattern: unknown) =>
-  pattern ? MACROS.filter(({ id }) => PATTERN_MACROS.includes(id)) : MACROS;
-
-export function setMacro(id: MacroId, value: number) {
-  const { macros, pattern } = drums.get();
-  if (id === "swing") swing.set(value);
-  else if (macrosFor(pattern).some((macro) => macro.id === id)) changeDrums({ macros: { ...macros, [id]: value } });
-}
-
+// The scene on channel 1 always turns the knobs for all lines, whichever line is open.
 setControllerPage(
-  CONTROLLER_CHANNEL,
-  MACROS.map(({ id, start }) => ({
-    get: () => (id === "swing" ? swing.get() : drums.get().macros[id]),
-    set: (value) => setMacro(id, value),
-    press: () => setMacro(id, start),
-  })),
+  ALL_CHANNEL,
+  KNOBS.map(({ id }) => {
+    const knob = id as DrumKnobId | "swing";
+    return {
+      get: () => (knob === "swing" ? swing.get() : drums.get().all[knob]),
+      set: (value) => turnAll(knob, value),
+      press: () => turnAll(knob, knob === "swing" ? 0 : ALL_START[knob]),
+    };
+  }),
   [drums, swing],
 );
+
+/** One step of the bar being written: turn for its level, press to write or silence it. */
+function levelKnob(knob: number) {
+  // Between two levels the knob remembers where it is, so small steps add up.
+  let raw = 0;
+  const stepNow = () => firstWritten() + knob;
+  return {
+    get() {
+      const step = stepNow();
+      const level = LEVELS.indexOf(levelAt(step));
+      return Math.round(raw * TOP) === level ? raw : level / TOP;
+    },
+    set(value: number) {
+      const step = stepNow();
+      const before = LEVELS.indexOf(levelAt(step));
+      raw = value;
+      const next = Math.round(value * TOP);
+      if (next !== before) setLevel(step, LEVELS[next], `step ${step} of ${drums.get().chosen}`);
+    },
+    press: () => tapStep(stepNow()),
+  };
+}
+const levelKnobs = Array.from({ length: STEP_KNOBS }, (_, step) => levelKnob(step));
+setControllerPage(WRITE_CHANNEL, levelKnobs, [drums, writeBar]);
+
+const nameOf = (index: number) => labelOf(drums.get().parts[index], index);
+const shapedNow = () => (drums.get().forAll ? "All lines" : nameOf(drums.get().chosen));
+
+/** Chooses a line, or all of them when it is chosen already. */
+const chooseKnob = (index: number) => () => {
+  const { parts, chosen, forAll } = drums.get();
+  if (index >= parts.length) return `No line ${index + 1}`;
+  if (index === chosen && !forAll) shapeAll(true);
+  else choose(index);
+  return shapedNow();
+};
+function muteChosen() {
+  const { parts, chosen } = drums.get();
+  const muted = !parts[chosen].muted;
+  setMuted(chosen, muted);
+  return `${nameOf(chosen)} ${muted ? "muted" : "on"}`;
+}
+
+const SHORT: Partial<Record<KnobId, string>> = {
+  density: "Dens",
+  shift: "Shft",
+  loops: "Loop",
+  drop: "Drop",
+  swing: "Swng",
+  accent: "Accn",
+  morph: "Mrph",
+};
+const dial = (id: KnobId, tap?: SurfaceKnob["tap"]) =>
+  rangeKnob({
+    short: SHORT[id]!,
+    label: KNOBS.find((knob) => knob.id === id)?.label ?? "Morph",
+    get: () => valueOf(id),
+    set: (value) => turn(id, value),
+    start: startOf(id),
+    text: () => knobText(id).centerLabel,
+    tap,
+  });
+/** A knob that only does something when it is pressed. */
+const button = (short: string, label: string, press: () => string | void): SurfaceKnob => ({
+  short,
+  label,
+  read: () => ({ text: "", fill: 0 }),
+  turn: () => {},
+  tap: press,
+});
+
+registerSurface("drums", {
+  core() {
+    const { parts, chosen, forAll } = drums.get();
+    return [
+      dial("density", muteChosen),
+      dial("shift", () => turn("shift", 0)),
+      dial("loops", () => {
+        lineUp();
+        return "Loops lined up";
+      }),
+      dial("drop"),
+      dial("swing", chooseKnob(0)),
+      dial("accent", chooseKnob(1)),
+      button("Ln 3", "Line 3", chooseKnob(2)),
+      // Reaches the lines that have no knob of their own, with all of them at the left end.
+      stepKnob({
+        short: "Line",
+        label: "Line",
+        min: 0,
+        max: parts.length,
+        get: () => (forAll ? 0 : chosen + 1),
+        set: (line) => (line ? choose(line - 1) : shapeAll(true)),
+        text: shapedNow,
+        tap: chooseKnob(3),
+      }),
+      button("New", "New hits", () => {
+        newHits();
+        return `New ${shapedNow()}`;
+      }),
+      button("Undo", "Undo", () => (undo() ? "Undone" : "No more undo")),
+      button("Clr", "Clear", () => {
+        clearHits();
+        return `Clear ${shapedNow()}`;
+      }),
+      // Lines longer than the 16 knobs are written one bar at a time.
+      barCount() > 1
+        ? stepKnob({
+            short: "Bar",
+            label: "Write bar",
+            min: 1,
+            max: barCount(),
+            get: () => firstWritten() / STEP_KNOBS + 1,
+            set: (bar) => writeBar.set(bar - 1),
+            start: 1,
+            tap: () => writeBar.set((firstWritten() / STEP_KNOBS + 1) % barCount()),
+          })
+        : null,
+      null,
+      button("Copy", "Copy beat", () => {
+        copyBeat();
+        return sideNow() ? "B copied to A" : "A copied to B";
+      }),
+      dial("morph", () => {
+        flip();
+        return sideNow() ? "Beat B" : "Beat A";
+      }),
+    ];
+  },
+  write: () =>
+    levelKnobs.map(({ get, set, press }, knob) => {
+      const step = firstWritten() + knob;
+      return step < linesNow()[drums.get().chosen].cells.length
+        ? rangeKnob({
+            short: String(step + 1),
+            label: `Step ${step + 1}`,
+            get,
+            set,
+            clicks: CLICKS_PER_LEVEL * TOP,
+            text: () => levelAt(step),
+            tap: press,
+          })
+        : null;
+    }),
+  parts: () =>
+    drums.get().parts.map(({ name, muted }, i) => ({
+      short: name ?? `Ln ${i + 1}`,
+      label: nameOf(i),
+      muted,
+      setMuted: (next) => setMuted(i, next),
+    })),
+  player: drumsPlayer,
+  take: drumsTake,
+  sources: [drums, swing, writeBar],
+});

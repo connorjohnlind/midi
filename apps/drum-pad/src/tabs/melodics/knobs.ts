@@ -6,6 +6,7 @@ import {
   type KnobId,
   type Knobs,
   lengthsOf,
+  type LineSource,
   NOTE_NAMES,
   pitchCount,
   shiftSteps,
@@ -21,9 +22,25 @@ export const KNOB_ROWS: { title: string; knobs: KnobId[] }[] = [
   { title: "Movement", knobs: ["mutate", "transpose", "pace", "chords"] },
 ];
 
+/** The knobs that work on your own notes. The others make a row. */
+export const PHRASE_KNOBS: KnobId[] = [
+  "shift",
+  "drop",
+  "swing",
+  "accent",
+  "gate",
+  "slide",
+  "register",
+  "mutate",
+  "transpose",
+  "pace",
+  "polymeter",
+];
+
 export const labelOf = (id: KnobId) => id[0].toUpperCase() + id.slice(1);
 /** What a knob's setting means, for the ones that move in steps. */
-export function hintOf(id: KnobId, knobs: Knobs, chord: Chord, followsA: boolean): string {
+export function hintOf(id: KnobId, knobs: Knobs, chord: Chord, followsA: boolean, source: LineSource): string {
+  if (id === "polymeter" && source === "phrase") return `accents in ${lengthsOf(knobs).accent}`;
   switch (id) {
     case "shift":
       return stepsText(shiftSteps(knobs));
@@ -60,4 +77,4 @@ export function hintOf(id: KnobId, knobs: Knobs, chord: Chord, followsA: boolean
   }
 }
 
-const stepsText = (steps: number) => (steps === 1 ? "1 step" : `${steps} steps`);
+export const stepsText = (steps: number) => (steps === 1 ? "1 step" : `${steps} steps`);

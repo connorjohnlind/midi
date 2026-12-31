@@ -9,7 +9,7 @@ import { keepLines, melodicsPlayer, melodicsTake, openLines, putBackLines } from
 /** What each part of a link stands in for, and how to save it or bring yours back. */
 const PARTS = {
   drums: {
-    replaces: ["seed", "macros", "pattern", "drumsTakeBars"],
+    replaces: ["drums", "drumsTakeBars"],
     keep: keepDrums,
     putBack: putBackDrums,
   },

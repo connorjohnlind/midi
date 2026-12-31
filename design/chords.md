@@ -26,7 +26,9 @@ This is a set of writing tools, not a generator. You make every choice. The tab'
 | **Semitone rubs** | [Minor ninths and major sevenths against a held note](https://mtosmt.org/issues/mto.15.21.2/mto.15.21.2.heetderks.html) deepen the melancholy. | Pin, voices |
 | **Late voices** | One voice stays on the old chord a little longer, then falls into place. | Linger |
 | **Weak or missing home** | The home chord is [inverted, buried mid-phrase or never played](https://mtosmt.org/issues/mto.17.23.2/mto.17.23.2.spicer.html). | Order, Bass |
-| **Odd lengths** | Three or five chords, or phrases of uneven length. | Length |
+| **Odd lengths** | Three or five chords, or phrases of uneven length. | Length, Fit chords |
+| **Its own rhythm** | The strikes repeat on a different count from the chords, so the same chords land differently each time round. | Hits, Span |
+| **Early and late changes** | The harmony moves before or after the bar line, while the pulse stays. | Push |
 | **Worn tuning** | Slow pitch drift between voices, like old tape. | Drift |
 
 Two findings shape how the tools behave:
@@ -40,7 +42,7 @@ Two findings shape how the tools behave:
 
 A row of chord names runs along the top of both. A small switch changes between them, and every edit works in both.
 
-- **Piano** shows the selected chord on the keys. An arrow for each voice leads from where it was in the chord before, so you see at a glance which notes hold, which creep and which leap.
+- **Pianos** are three of 25 keys, for the melody, the harmony and the bass, because that is the size of a travel keyboard and of a phone. One is open on a phone and all three on a laptop. They show the selected chord. An arrow for each voice leads from where it was in the chord before, so you see at a glance which notes hold, which creep and which leap.
 - **Roll** shows the whole loop. Time runs left to right, pitch runs upward, and the bass has its own part below. A held note is one long bar, and a voice that lingers starts late.
 
 What you can do in both:
@@ -50,6 +52,15 @@ What you can do in both:
 - **Press and hold a note** to pin it. Pinned notes stay through every other tool.
 - **Record** plays one clean cycle for the box to record, from the top of the loop, then stops.
 - Add, copy, delete and reorder chords. A loop has one to eight.
+
+### Hits
+
+A row of 2 to 32 steps says when chords are struck. The loop says which chord is due. Keeping the two apart is what makes chord rhythm a tool of its own.
+
+- Tap steps, or turn Hits to spread them evenly. The gaps between hits are written out, such as 3 3 4 3 3, because the gaps are what you hear.
+- The row counts from the start of the song, not the loop. A row of 10 over a loop of 64 goes out of step and comes back, and the page says after how long.
+- A chord waits for the next hit unless you choose for it to be struck as it starts too.
+- Push changes the chords early or late and leaves the hits alone.
 
 ### The tools
 
@@ -91,17 +102,18 @@ Everything works on the screen alone. With a controller (input as on the Melodic
 
 | | | | |
 | --- | --- | --- | --- |
-| **1 Density** | **2 Shift** | **3 Pace** | **4 Drop** |
+| **1 Hits** | **2 Start** | **3 Pace** | **4 Drop** |
 | **5 Swing** | **6 Accent** | **7 Gate** | **8 Strum** |
 | **9 Color** | **10 Spread** | **11 Linger** | **12 Register** |
 | **13 Mutate** | **14 Shade** | **15 Drift** | **16 Voices** |
 
-- **Density** spreads extra strikes evenly over each bar, **Shift** moves them later and **Drop** leaves some out. With Density at 0, each chord is struck once.
+- **Hits** spreads strikes evenly over the row, **Start** moves them later and **Drop** leaves some out. With no hits, each chord is struck once.
+- **Span and Push** are on the page and on an E16's screen, because these 16 places are taken.
 - **Pace** plays the loop at half, normal or double speed.
 - **Color, Spread, Register and Shade** start in the middle and move every chord up to four steps either way.
 - **Voices** thins the chords from four notes to two.
 - **Mutate** is off at 0. Turned up, it now and then swaps one chord for one of its doors and never touches a pinned note.
-- Play knobs lie on top of the written loop. At their starting positions you hear exactly what you wrote.
+- Play knobs lie on top of the written loop. At their starting positions you hear exactly what you wrote. **Keep** writes what they do to the notes into the loop, and puts those knobs back.
 
 ## The engine
 
@@ -116,7 +128,7 @@ Everything works on the screen alone. With a controller (input as on the Melodic
 }
 ```
 
-The loop also stores its length, a number of bars you set to match the box's pattern. The last chord holds to the end
+The loop also stores its length, a number of bars you set to match the box's pattern, or 0 to be as long as its chords. In bars, the last chord holds to the end
 of the loop, and chords past it aren't played. The box's play, stop and tempo drive it,
 and bar 1 of the loop is the start of the song.
 
@@ -166,7 +178,7 @@ One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It
 - **`scale` changes with the chord.** It is the major, melodic minor or harmonic minor scale that holds the chord and shares the most notes with the scale before it. Every chord type above fits at least one. Notes run upward from the key's root.
 - **Don't assume a home chord.** Use `root` and `scale`, not the key.
 - While the loop isn't playing, it returns the key's home chord.
-- Late voices don't delay `changesAt`.
+- Late voices and hits don't delay `changesAt`. Push does move it.
 - Answers for steps not yet sent can change while you write, so ask again at every scheduling pass.
 
 ## Sending to the hardware
@@ -175,7 +187,7 @@ One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It
 - **Digitone II is the natural target.** Its [16 voices are shared by all tracks](https://perfectcircuit.com/signal/elektron-digitone-ii-review), so long releases can take voices from other tracks.
 - **One note per channel** puts each voice on its own channel. Digitakt II audio tracks are [monophonic](https://www.soundonsound.com/reviews/elektron-digitakt-ii?amp), so they need it to play a chord. Drift needs it too, because pitch bend moves a whole channel.
 - **Long notes need a new way to end.** `Sequencer` sends each note's end together with its start. A held chord can't work like that, because the tempo or the chord may change first and [Chrome can't cancel a message already sent](https://caniuse.com/mdn-api_midioutput_clear). Keep a list of sounding notes, send each end when it is due, and end them all on stop, page hide or a device change.
-- **A held note stays held.** If a voice doesn't move between chords, don't strike it again unless Density asks for a new hit, or the "Notes that stay" setting does, for sounds that fade while a key is held.
+- **A held note stays held.** If a voice doesn't move between chords, don't strike it again unless a hit asks for it, or the "Notes that stay" setting does, for sounds that fade while a key is held.
 - **The page makes no sound.** Everything is heard on the connected synth, a chord tried in Doors included, and the page says so when none is connected.
 - **The Digitone II comes first.** By default all five notes go to one of its tracks, on channel 4, and the bass can move to its own channel.
 

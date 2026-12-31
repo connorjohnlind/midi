@@ -1,16 +1,18 @@
 export * from "./clock.ts";
+export * from "./drums.ts";
 export * from "./harmony.ts";
 export * from "./lanes.ts";
 export * from "./melodics.ts";
 export * from "./notes.ts";
+export * from "./phrase.ts";
 export * from "./rhythm.ts";
 export * from "./take.ts";
 export * from "./transport.ts";
 export * from "./value.ts";
 export {
-  CHORD_LENGTHS,
   CHORD_TYPES,
   HIGHEST_NOTE,
+  LONGEST_CHORD,
   LOWEST_NOTE,
   MAX_CHORDS,
   VOICES,

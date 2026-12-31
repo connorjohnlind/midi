@@ -1,9 +1,11 @@
-import { fitLoop, MAX_CHORDS, nameOf, performLoop } from "@connorjohnlind/midi";
+import { fitLoop, MAX_CHORDS, nameOf, performLoop, PLAY_START } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
-import { BarsSelect, ChannelSelect, PlayButton } from "../../components.tsx";
+import { ChannelSelect, PlayButton } from "../../components.tsx";
+import { useIsOn, useSongStep } from "../../hooks.ts";
 import { TakeNotice } from "../../Notice.tsx";
 import { harmony } from "../../services.ts";
+import { barsText } from "../../text.ts";
 import { TakeButton } from "../../TakeButton.tsx";
 import {
   addChord,
@@ -13,9 +15,11 @@ import {
   lastChange,
   LOOP_BARS,
   moveChord,
+  performanceAt,
   playKnobs,
   removeChord,
   setBars,
+  setMuted,
   setOutput,
   setView,
   shownLoop,
@@ -28,11 +32,14 @@ import {
   type View,
 } from "./chords.ts";
 import "./chords.css";
+import { HitsCard } from "./HitsCard.tsx";
 import { KnobCard } from "./KnobCard.tsx";
 import { tools } from "./tools.ts";
 import { Tools } from "./Tools.tsx";
 import { LoopView } from "./views.tsx";
 
+const SPEAKER = "M2 6h2.5L8 3v10L4.5 10H2z";
+const LENGTHS = LOOP_BARS.map((bars) => ({ value: bars, label: bars ? barsText(bars) : "Fit chords" }));
 const HELD_NOTES = [
   { value: "ring", label: "Keep ringing" },
   { value: "again", label: "Are struck again" },
@@ -45,7 +52,7 @@ const SPLIT = [
 /** Writes a loop of chords, one move at a time, and plays it. */
 export const ChordsTab = () => {
   const state = useValue(chords);
-  const { bars, channel, bassChannel, strikeAgain, split } = state;
+  const { bars, channel, bassChannel, strikeAgain, split, muted } = state;
 
   useEffect(() => {
     const onHidden = () => document.hidden && silence();
@@ -63,41 +70,61 @@ export const ChordsTab = () => {
       <div className="actions take-actions">
         <PlayButton player={chordsPlayer} />
         <TakeButton take={chordsTake} length={takeSteps(state)} />
-        <BarsSelect label="Loop length" options={LOOP_BARS} value={bars} onValueChange={setBars} />
+        <Select hideLabel label="Loop length" options={LENGTHS} value={bars} onValueChange={setBars} />
+        <Button
+          type="button"
+          variant="ghost"
+          className="mute"
+          aria-label="Mute the chords"
+          title="Mute the chords"
+          aria-pressed={muted}
+          onClick={() => setMuted(!muted)}
+        >
+          <Icon
+            path={
+              muted ? SPEAKER + "m10 6 4 4m0-4-4 4" : SPEAKER + "M10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.3 6.3 0 0 1 0 9"
+            }
+          />
+        </Button>
       </div>
       <TakeNotice player={chordsPlayer} take={chordsTake} length={takeSteps(state)} />
-      <div className="card loop-card">
-        <LoopBar />
-        <Loop />
+      <div className="halves chord-halves">
+        <div className="stack">
+          <div className="card loop-card">
+            <LoopBar />
+            <Loop />
+          </div>
+          <Tools />
+        </div>
+        <div className="stack">
+          <HitsCard />
+          <KnobCard />
+          <section className="settings" aria-label="Chords output">
+            <ChannelSelect
+              label={split ? "First channel" : "Channel"}
+              value={channel}
+              onValueChange={(next) => setOutput({ channel: next })}
+            />
+            <ChannelSelect
+              label="Bass channel"
+              value={bassChannel}
+              onValueChange={(next) => setOutput({ bassChannel: next })}
+            />
+            <Select
+              label="Voices"
+              options={SPLIT}
+              value={split ? "each" : "one"}
+              onValueChange={(next) => setOutput({ split: next === "each" })}
+            />
+            <Select
+              label="Notes that stay"
+              options={HELD_NOTES}
+              value={strikeAgain ? "again" : "ring"}
+              onValueChange={(next) => setOutput({ strikeAgain: next === "again" })}
+            />
+          </section>
+        </div>
       </div>
-      <div className="panels">
-        <Tools />
-        <KnobCard />
-      </div>
-      <section className="settings" aria-label="Chords output">
-        <ChannelSelect
-          label={split ? "First channel" : "Channel"}
-          value={channel}
-          onValueChange={(next) => setOutput({ channel: next })}
-        />
-        <ChannelSelect
-          label="Bass channel"
-          value={bassChannel}
-          onValueChange={(next) => setOutput({ bassChannel: next })}
-        />
-        <Select
-          label="Voices"
-          options={SPLIT}
-          value={split ? "each" : "one"}
-          onValueChange={(next) => setOutput({ split: next === "each" })}
-        />
-        <Select
-          label="Notes that stay"
-          options={HELD_NOTES}
-          value={strikeAgain ? "again" : "ring"}
-          onValueChange={(next) => setOutput({ strikeAgain: next === "again" })}
-        />
-      </section>
     </div>
   );
 };
@@ -110,7 +137,15 @@ const Loop = () => {
   const isPlay = page === "play";
   const { bars, view, selected, voice } = state;
   const shown = shownLoop(state);
-  const loop = isPlay ? performLoop(shown, { ...playKnobs(state), pace: 0.5 }, root) : shown;
+  const isOn = useIsOn(chordsPlayer);
+  const step = useSongStep(isPlay && isOn && state.play.mutate > 0);
+  const mutated = step === null ? [] : performanceAt(step).loop;
+  const loop = isPlay
+    ? performLoop(shown, { ...playKnobs(state), pace: PLAY_START.pace }, root).map((chord, i) => ({
+        ...chord,
+        notes: mutated[i]?.notes ?? chord.notes,
+      }))
+    : shown;
   return (
     <LoopView
       view={view}

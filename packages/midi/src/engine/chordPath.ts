@@ -4,7 +4,6 @@
  */
 import {
   bassNear,
-  CHORD_LENGTHS,
   CHORD_TYPES,
   HIGHEST_NOTE,
   type LoopChord,
@@ -25,6 +24,8 @@ const REPEAT = 6;
 /** The cost of a bass that isn't in the chord above it. */
 const FOREIGN_BASS = 2;
 const CLOSEST_VOICES = 3;
+/** The least time a chord of a bridge gets, in 16ths. */
+const SHORTEST_SHARE = 2;
 
 /** One chord to find: about where its notes lie, which of them are given, and how strongly it stays near them. */
 type Slot = { near: number[]; fixed: (number | null)[]; stay: number };
@@ -187,13 +188,14 @@ export function bridge(loop: LoopChord[], from: number, to: number, count: numbe
   ];
 }
 
-/** Splits a length into lengths a chord can have, as evenly as it goes, with the longest first. */
+/** Splits a length as evenly as it goes, with the longest first, in 8ths unless it is odd. */
 function share(total: number, count: number): number[] | null {
+  const unit = total % 2 ? 1 : 2;
   const lengths: number[] = [];
   for (let left = count; left > 0; left--) {
     const rest = total - sum(lengths);
-    const each = CHORD_LENGTHS.filter((length) => length >= rest / left && (left > 1 || length === rest))[0];
-    if (!each || rest - each < (left - 1) * CHORD_LENGTHS[0]) return null;
+    const each = Math.ceil(rest / left / unit) * unit;
+    if (rest - each < (left - 1) * SHORTEST_SHARE) return null;
     lengths.push(each);
   }
   return lengths;

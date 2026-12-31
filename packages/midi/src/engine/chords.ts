@@ -7,8 +7,8 @@ import { STEPS } from "./rhythm.ts";
 
 export const VOICES = 5;
 export const MAX_CHORDS = 8;
-/** The lengths a chord can have, in 16ths. */
-export const CHORD_LENGTHS = [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32];
+/** The longest a chord can be, in 16ths. It can have any whole length up to this. */
+export const LONGEST_CHORD = 64;
 /** The notes a voice can reach. */
 export const LOWEST_NOTE = 28;
 export const HIGHEST_NOTE = 88;
@@ -306,8 +306,12 @@ export function moveVoice(notes: number[], index: number, by: number) {
 /** The fewest whole bars that hold every chord. */
 export const barsFor = (chords: LoopChord[]) => Math.ceil(sum(chords.map(({ length }) => length)) / STEPS);
 
-/** The chords as they play in a loop: the last one holds to the end, and any past the end are left out. */
+/**
+ * The chords as they play in a loop: the last one holds to the end, and any past the
+ * end are left out. With 0 bars the loop is as long as its chords.
+ */
 export function fitLoop(chords: LoopChord[], bars: number): LoopChord[] {
+  if (!bars) return chords;
   let left = bars * STEPS;
   const played: LoopChord[] = [];
   chords.forEach((chord, i) => {

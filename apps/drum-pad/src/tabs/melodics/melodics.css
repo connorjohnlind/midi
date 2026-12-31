@@ -103,6 +103,7 @@
 }
 .knob-rows {
   display: grid;
+  align-content: start;
   gap: 14px;
 }
 .choice {
@@ -111,4 +112,76 @@
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
+}
+.written u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+}
+.phrase-info,
+.phrase-empty {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.phrase-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.phrase-empty {
+  display: grid;
+  height: 72px;
+  place-content: center;
+  text-align: center;
+}
+.phrase-actions {
+  gap: 8px;
+}
+.note-knobs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 0;
+}
+.note-knobs > div {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 5px 0 3px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.note-knobs svg text {
+  fill: var(--text-primary) !important;
+}
+.note-knobs .chosen {
+  background: var(--accent-bg);
+}
+.note-knobs .sounding {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.note-knobs .chosen.sounding {
+  background: var(--accent-bg);
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+}
+.note-knobs .silent svg {
+  opacity: 0.45;
+}
+.note-knobs .pinned::after {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 26px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
 }

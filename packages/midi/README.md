@@ -15,6 +15,13 @@ import { openMidi, Transport } from "@connorjohnlind/midi";
 its own tempo otherwise. Notes you start end when they are due, and all of them end on
 a stop, a lost clock or a device change.
 
+## Controllers
+
+- `createController` maps the CCs of any 16-knob controller to values.
+- `createSurface` holds the pages, gestures and mutes of a controller that shows what its knobs
+  do, and `createE16` puts one on an OXI E16 in Remote Mode. `rangeKnob` and `stepKnob` describe
+  a knob.
+
 ## Rules
 
 - `src/engine` never imports from `src/midi`, or touches the page.
