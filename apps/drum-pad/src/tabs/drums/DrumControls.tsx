@@ -2,16 +2,14 @@ import { Toggle } from "@connorjohnlind/ui";
 import { useState } from "react";
 import "./controls.css";
 import { MixPage } from "../../MixPage.tsx";
-import { RhythmPage } from "./pages/RhythmPage.tsx";
-import { VaryPage } from "./pages/VaryPage.tsx";
-import { WritePage } from "./pages/WritePage.tsx";
+import { EvolvePage, LinesPage, TimePage } from "./living/pages.tsx";
 
-const PAGES = { Write: WritePage, Rhythm: RhythmPage, Vary: VaryPage, Mix: MixPage };
+const PAGES = { Evolve: EvolvePage, Lines: LinesPage, Time: TimePage, Mix: MixPage };
 type PageName = keyof typeof PAGES;
 
-/** The right card: one page for each part of making a beat. */
+/** The right card: how the beat behaves, how its lines hear each other, and what happens to all of them at once. */
 export const DrumControls = () => {
-  const [name, setName] = useState<PageName>("Write");
+  const [name, setName] = useState<PageName>("Evolve");
   const Page = PAGES[name];
   return (
     <section className="card half drum-controls" aria-label="Controls">

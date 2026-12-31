@@ -1,7 +1,20 @@
-import { createTake, createValue, drumVelocityAt, linesAt, type Play, STEPS } from "@connorjohnlind/midi";
+import {
+  createTake,
+  createValue,
+  linesAt,
+  type LivingBar,
+  livingBar,
+  LIVING_LINES,
+  type Notes,
+  type Play,
+  rollHits,
+  STEPS,
+  type StepTime,
+} from "@connorjohnlind/midi";
 import { transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { createTakeBars } from "../../takeBars.ts";
+import { arrive, leave, living, ROUND, startRound } from "./living/state.ts";
 import { drumFor, type DrumPattern } from "./pattern.ts";
 import { type DrumPart, type DrumSet, readDrums, setFrom } from "./saved.ts";
 
@@ -85,25 +98,44 @@ export function lineUp() {
   origin = { from: originAt(latestStep), next: (Math.floor(latestStep / STEPS) + 1) * STEPS };
 }
 
-const play: Play = (step, { time, stepMs }, notes) => {
-  if (step < latestStep) origin = { from: 0, next: 0 };
-  latestStep = step;
-  const { parts, beats } = drums.get();
-  const lines = linesNow();
-  const from = originAt(step);
-  parts.forEach((part, i) => {
-    const velocity = part.muted ? 0 : drumVelocityAt(beats, lines, i, step, from);
-    if (velocity) notes.hit({ ...noteOf(padOf(part)), velocity, time }, stepMs / 2);
+/** Plays one step of every line, late and with rolls as the bar says. */
+function playStep(bar: LivingBar, step: number, { time, stepMs }: StepTime, notes: Notes) {
+  const { parts } = drums.get();
+  bar.forEach((line, i) => {
+    const hit = line[step];
+    if (!hit || parts[i].muted) return;
+    for (const { at, velocity } of rollHits(hit))
+      notes.hit({ ...noteOf(i), velocity, time: time + (hit.late + at) * stepMs }, stepMs / (hit.roll ? 5 : 2));
   });
-};
+}
 export const takeBars = createTakeBars("drumsTakeBars");
-/** Plays the lines once for the box to record, just as they would play at that place in the song. */
+/** Plays the bars of this round once for the box to record, the same every time. */
 export const drumsTake = createTake(transport, {
   length: () => takeBars.get() * STEPS,
   begin: () => {
+    const { shown } = living.get();
     drumsPlayer.stop();
-    return play;
+    startRound();
+    const { beat, round } = living.get();
+    const from = round * ROUND + Math.min(shown, ROUND - takeBars.get());
+    let start = -1;
+    return (step, at, notes) => {
+      if (start < 0) start = step;
+      playStep(livingBar(beat, from + Math.floor((step - start) / STEPS)), step % STEPS, at, notes);
+    };
   },
 });
+const play: Play = (step, at, notes) => {
+  const bar = arrive(step);
+  playStep(livingBar(living.get().beat, bar), step % STEPS, at, notes);
+};
 export const drumsPlayer = transport.add(play);
-drumsPlayer.onChange(() => drumsPlayer.on && drumsTake.cancel());
+drumsPlayer.onChange(() => {
+  if (drumsPlayer.on) drumsTake.cancel();
+  else leave();
+});
+drums.set({
+  ...drums.get(),
+  parts: LIVING_LINES.map((name, pad) => ({ name, pad, muted: false })),
+  chosen: 0,
+});
