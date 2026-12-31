@@ -1,4 +1,4 @@
-import { livingBar, STEPS } from "@connorjohnlind/midi";
+import { livingBar, placeInLoop, STEPS } from "@connorjohnlind/midi";
 import { Button, useValue } from "@connorjohnlind/ui";
 import { BarsSelect } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
@@ -9,20 +9,10 @@ import { DrumControls } from "./DrumControls.tsx";
 import { drums, drumsPlayer, drumsTake, takeBars } from "./drums.ts";
 import "./living/living.css";
 import { LivingLine, WHYS } from "./living/LivingLine.tsx";
-import { RoundMap } from "./living/RoundMap.tsx";
-import {
-  canUndoLiving,
-  growFromHere,
-  living,
-  newBeat,
-  ROUND,
-  toggleLock,
-  toggleLoop,
-  undoLiving,
-} from "./living/state.ts";
+import { canUndoLiving, living, newBeat, ROUND, toggleLock, toggleLoop, undoLiving } from "./living/state.ts";
 
 export const DrumsTab = () => {
-  const { parts } = useValue(drums);
+  const { muted } = useValue(drums);
   const { beat, round, shown, isLoop } = useValue(living);
   const bars = useValue(takeBars);
   const undoable = useValue(canUndoLiving);
@@ -50,9 +40,6 @@ export const DrumsTab = () => {
           <Button type="button" variant="ghost" onClick={newBeat}>
             New beat
           </Button>
-          <Button type="button" variant="ghost" onClick={growFromHere}>
-            Grow from here
-          </Button>
           <Button type="button" variant="ghost" disabled={!undoable} onClick={undoLiving}>
             Undo
           </Button>
@@ -66,14 +53,15 @@ export const DrumsTab = () => {
             <LivingLine
               key={i}
               index={i}
-              part={parts[i]}
+              isMuted={muted[i]}
               hits={hits}
               taps={beat.taps[i]}
+              place={placeInLoop(beat, i, number, 0)}
+              length={beat.lengths[i]}
               current={step === null ? null : step % STEPS}
             />
           ))}
         </div>
-        <RoundMap beat={beat} round={round} shown={shown} />
         <div className="legend" aria-label="Why each hit is there">
           {Object.entries(WHYS).map(([why, { label }]) => (
             <span key={why}>

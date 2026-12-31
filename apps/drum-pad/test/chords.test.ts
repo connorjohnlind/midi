@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   createChord,
   createTake,
+  hasHits,
   hitGaps,
   hitSteps,
   identify,
@@ -35,6 +36,7 @@ import {
   selectVoice,
   setBars,
   setChord,
+  setHits,
   setNotes,
   shownLoop,
   stepLength,
@@ -56,7 +58,7 @@ import { harmony, transport } from "../src/services.ts";
 import { saved } from "../src/settings.ts";
 import { core } from "../src/tabs/chords/controls.ts";
 import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
-import { tools, tryBridge, tryLine } from "../src/tabs/chords/tools.ts";
+import { addBetween, tools, tryLine } from "../src/tabs/chords/tools.ts";
 
 const TICK = 60000 / 120 / 24;
 const Cm = createChord(0, "m", 4);
@@ -406,7 +408,7 @@ test("every knob can be turned and pressed on any chord", () => {
   }
 });
 
-test("a line or bridge is only kept when asked, and an edit drops it", () => {
+test("a line is only kept when asked, and an edit drops it", () => {
   openLoop([Cm, Cm, Cm, Cm]);
   selectVoice(4);
   assert.ok(tryLine(1));
@@ -419,19 +421,31 @@ test("a line or bridge is only kept when asked, and an edit drops it", () => {
   assert.equal(chords.get().trying, null);
   assert.equal(tools.get().walk, null);
   undo();
-  openLoop([{ ...Cm, length: 16 }, E]);
-  assert.ok(tryBridge(1, 3));
+  assert.ok(tryLine(1));
   keepTrying();
-  assert.equal(chords.get().loop.length, 5);
-  assert.equal(
-    chords
-      .get()
-      .loop.slice(0, 4)
-      .reduce((sum, { length }) => sum + length, 0),
-    16,
-  );
+  assert.equal(chords.get().loop[3].notes[4], Cm.notes[4] - 3);
+  undo();
+});
+
+test("a chord put between two shares the time of the first", () => {
+  openLoop([{ ...Cm, length: 16 }, E]);
+  addBetween();
+  const { loop, selected } = chords.get();
+  assert.equal(loop.length, 3);
+  assert.equal(selected, 1);
+  assert.equal(loop[0].length + loop[1].length, 16);
+  assert.deepEqual(loop[2].notes, E.notes);
   undo();
   assert.equal(chords.get().loop.length, 2);
+});
+
+test("a ready rhythm replaces the row of hits, and none leaves each chord struck once", () => {
+  openLoop([Cm, E]);
+  setPlayKnob("start", 0.4);
+  setHits([0, 6, 12]);
+  assert.deepEqual(hitSteps(chords.get().play), [0, 6, 12]);
+  setHits([]);
+  assert.equal(hasHits(chords.get().play), false);
 });
 
 test("Linger and Pace change what plays, and never the loop as written", () => {

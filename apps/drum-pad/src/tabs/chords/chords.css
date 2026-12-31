@@ -1,13 +1,7 @@
-.tools {
-  grid-template-rows: auto 1fr auto;
-}
-.tool,
-.tools,
 .hits-part {
   display: grid;
   gap: 8px;
 }
-.tools p,
 .hits-part p {
   color: var(--text-secondary);
 }
@@ -266,28 +260,7 @@
   stroke-width: 1.2;
 }
 
-.tools > div:first-child button {
-  padding: 0 2px !important;
-  text-overflow: clip !important;
-}
-.tool {
-  align-content: start;
-}
-.tool-name {
-  font-size: 12px;
-}
 @media (max-width: 379.98px) {
-  .tool-name {
-    font-size: 11px;
-    letter-spacing: -0.02em;
-  }
-  .doors.roll button {
-    grid-template-columns: 34px 1fr !important;
-    padding-inline: 6px !important;
-  }
-  .doors.roll svg {
-    width: 34px;
-  }
   .chart.tight strong {
     font-size: 12px;
   }
@@ -295,136 +268,6 @@
     font-size: 9px;
   }
 }
-.doors {
-  display: grid;
-}
-.doors button {
-  align-items: center;
-  border: 0;
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  line-height: 1.3;
-  text-align: left;
-  cursor: pointer;
-}
-.doors strong {
-  font-size: 14px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.doors small {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-.doors .trying strong {
-  color: var(--accent);
-}
-.doors.piano button {
-  display: grid;
-  grid-template-columns: 76px minmax(60px, 150px) minmax(76px, 1fr);
-  gap: 10px;
-  padding: 7px 6px;
-  border-top: 1px solid var(--border);
-}
-.doors.piano button:first-child {
-  border-top: 0;
-}
-.doors.piano .trying {
-  background: var(--accent-bg);
-}
-.mini-piano {
-  display: block;
-  width: 100%;
-  height: 32px;
-  border-radius: 3px;
-}
-.doors.roll {
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.doors.roll button {
-  display: grid;
-  grid-template-columns: 52px 1fr;
-  gap: 0 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-}
-.doors.roll svg {
-  grid-row: span 2;
-}
-.doors.roll strong {
-  align-self: end;
-}
-.doors.roll small {
-  align-self: start;
-}
-.doors.roll .trying {
-  border-color: rgba(124, 107, 248, 0.6);
-  background: var(--accent-bg);
-}
-.glyph {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-.glyph.holds {
-  stroke: #5c5c6b;
-}
-.options,
-.options button {
-  min-height: 36px;
-  padding: 4px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-.options .now {
-  border-color: rgba(124, 107, 248, 0.6);
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-.options small {
-  display: block;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 400;
-}
-.ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  color: var(--text-secondary);
-  font-size: 11px;
-}
-.line-move {
-  display: grid;
-  grid-template-columns: 5fr 6fr;
-  gap: 8px;
-}
-.line-move button,
-.line-voice button {
-  min-width: 0 !important;
-  padding: 0 4px !important;
-}
-.line-voice > button {
-  padding: 0 12px !important;
-}
-.line-voice {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-}
-
 .hits-text {
   display: flex;
   align-items: center;
@@ -481,132 +324,8 @@
   .piano-open .keyboard {
     --keyboard-height: 96px;
   }
-  .doors {
-    max-height: 330px;
-    overflow-y: auto;
-  }
 }
 
-/* Choosing a chord. */
-.write {
-  display: grid;
-  align-content: space-between;
-  gap: 12px;
-}
-.circle {
-  display: block;
-  width: 100%;
-  max-width: 320px;
-  margin: auto;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.circle g {
-  cursor: pointer;
-  outline: none;
-}
-.circle g path {
-  fill: #17171c;
-}
-.circle g.in path {
-  fill: var(--white-key);
-}
-.circle g.now path {
-  fill: color-mix(in srgb, var(--accent) 55%, var(--surface));
-}
-.circle g:hover path {
-  stroke: var(--border-hover);
-}
-.circle g:focus-visible path {
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-.circle g.off {
-  cursor: default;
-  opacity: 0.4;
-}
-.circle text {
-  fill: var(--text-secondary);
-  font: 600 15px/1 var(--font-sans);
-  text-anchor: middle;
-  dominant-baseline: central;
-}
-.circle text.small {
-  font-size: 13px;
-}
-.circle .in text,
-.circle .now text {
-  fill: var(--text-primary);
-}
-.circle g text.numeral {
-  fill: var(--text-secondary);
-  font-size: 9px;
-}
-.circle g text.places {
-  fill: var(--accent);
-  font-size: 10px;
-}
-.circle g.now text.numeral,
-.circle g.now text.places {
-  fill: var(--text-primary);
-}
-.circle .dot {
-  fill: var(--text-secondary);
-}
-.circle .dot.now {
-  fill: var(--accent);
-}
-.circle .arrow {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-.move {
-  color: var(--text-secondary);
-  font-size: 12px;
-  text-align: center;
-}
-.move strong {
-  margin-right: 8px;
-  color: var(--text-primary);
-}
-.colors {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-.colors button {
-  height: 32px;
-  padding: 0;
-  border: 1px solid var(--card-border);
-  border-radius: 6px;
-  background: none;
-  color: var(--text-primary);
-  font: 600 11px/1 var(--font-sans);
-  cursor: pointer;
-}
-.colors button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-.colors button:disabled {
-  opacity: 0.35;
-}
-.layout,
-.stepper {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.stepper {
-  gap: 4px;
-}
-.stepper button {
-  min-width: 0 !important;
-  padding-inline: 2px !important;
-}
 .groups .knob-panel {
   grid-template-rows: auto;
   --knob-row: 0;
@@ -627,7 +346,7 @@
 .rhythms {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+  gap: 8px;
 }
 .rhythms button {
   display: grid;
@@ -637,7 +356,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text-primary);
-  font: 600 11px/1 var(--font-sans);
+  font: 600 12px/1 var(--font-sans);
   cursor: pointer;
 }
 .rhythms button[aria-pressed="true"] {

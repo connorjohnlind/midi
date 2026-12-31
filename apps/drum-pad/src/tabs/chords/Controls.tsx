@@ -6,18 +6,13 @@ import { MixPage } from "../../MixPage.tsx";
 import { swing } from "../../services.ts";
 import { knobsChanged } from "../../surface.ts";
 import { chords, isKeepable, keepPlay, undoable } from "./chords.ts";
-import { play } from "./controls.ts";
+import { play, showPage } from "./controls.ts";
 import { Hits } from "./Hits.tsx";
 import { Rhythms } from "./Rhythms.tsx";
-import { type ChordsPage, setTools, tools } from "./tools.ts";
+import { CHORDS_PAGES, type ChordsPage, tools } from "./tools.ts";
 import { Write } from "./Write.tsx";
 
-const PAGES: { value: ChordsPage; label: string }[] = [
-  { value: "write", label: "Write" },
-  { value: "rhythm", label: "Rhythm" },
-  { value: "vary", label: "Vary" },
-  { value: "mix", label: "Mix" },
-];
+const PAGES = CHORDS_PAGES.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
 
 /** What each part of the work needs: choosing chords, striking them, changing them as they play, and muting. */
 export const Controls = () => {
@@ -28,7 +23,7 @@ export const Controls = () => {
       <Toggle
         options={PAGES}
         value={page}
-        onValueChange={(next) => setTools({ page: next as ChordsPage })}
+        onValueChange={(next) => showPage(next as ChordsPage)}
         ariaLabel="Page of controls"
         uniformWidth
         fullWidth
@@ -69,14 +64,14 @@ const Vary = () => {
   return (
     <div className="groups">
       <Group title="Every chord">
-        <Places name="all" knobs={[play("color"), play("shade"), play("register"), play("spread")]} />
+        <Places isLarge name="all" knobs={[play("color"), play("shade"), play("register"), play("spread")]} />
       </Group>
       <Group title="Notes in each chord">
-        <Places name="thin" knobs={[play("voices"), play("drop"), play("linger"), play("drift")]} />
+        <Places isLarge name="thin" knobs={[play("voices"), play("drop"), play("linger"), play("drift")]} />
       </Group>
       <Group title="Each time round">
         <div className="keep">
-          <Places name="time" knobs={[play("pace"), play("mutate")]} />
+          <Places isLarge name="time" knobs={[play("pace"), play("mutate")]} />
           <Button type="button" disabled={!canKeep} onClick={keepPlay}>
             Keep in the loop
           </Button>

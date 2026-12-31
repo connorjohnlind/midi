@@ -8,6 +8,8 @@ import {
   createValue,
   fitLoop,
   hasHits,
+  type Journey,
+  JOURNEY_BARS,
   keepHeard,
   keptKnobs,
   LONGEST_CHORD,
@@ -16,6 +18,7 @@ import {
   MAX_CHORDS,
   mod,
   mutateLoop,
+  nameParts,
   Notes,
   paceOf,
   performLoop,
@@ -26,10 +29,12 @@ import {
   tapHit,
   spanOf,
   startOf,
+  strayLoop,
   voice,
   STEPS,
   VOICES,
 } from "@connorjohnlind/midi";
+import { inHold, isAway, journey } from "../../journey.ts";
 import { device, harmony, swing, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import {
@@ -117,10 +122,11 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
   const knobs = playKnobs(state);
   const loop = performLoop(playedLoop(state), knobs, home);
   const steps = loopSteps(loop);
+  const road = journey.get();
   // The players look back at the round before for a chord that still rings.
   const rounds = new Map<number, LoopChord[]>();
   const loopIn = (round: number) => {
-    const mutated = rounds.get(round) ?? mutateLoop(loop, knobs, round);
+    const mutated = rounds.get(round) ?? strayLoop(mutateLoop(loop, knobs, round), road, round * steps);
     if (rounds.size > 4) rounds.clear();
     rounds.set(round, mutated);
     return mutated;
@@ -177,16 +183,34 @@ function placeAfter(before: ChordsState, after: ChordsState, place: number): num
 /** The played chords with the lengths Pace gives them. */
 const timedLoop = (state: ChordsState) => performLoop(playedLoop(state), { ...PLAY_START, pace: state.play.pace }, 0);
 
-let current: { state: ChordsState; home: number; swing: number; perform: ReturnType<typeof createPerformance> } | null =
-  null;
+let current: {
+  state: ChordsState;
+  home: number;
+  swing: number;
+  road: Journey;
+  perform: ReturnType<typeof createPerformance>;
+} | null = null;
 /** What the loop plays at a step now. */
 export function performanceAt(step: number): Performance {
   const state = chords.get();
   const home = harmony.key.get().root;
-  if (current?.state !== state || current.home !== home || current.swing !== swing.get()) {
-    current = { state, home, swing: swing.get(), perform: createPerformance(state, home) };
+  if (
+    current?.state !== state ||
+    current.home !== home ||
+    current.swing !== swing.get() ||
+    current.road !== journey.get()
+  ) {
+    current = { state, home, swing: swing.get(), road: journey.get(), perform: createPerformance(state, home) };
   }
   return current.perform(step, movedAt(step));
+}
+
+/** The name of the chord that is heard at a step of the song in two parts, for the map. */
+export function chordNameAt(step: number) {
+  const { loop, ...rest } = performanceAt(step);
+  const { root, type, bass } = nameParts(loop[chordIndexAt(loop, step + aheadOf({ loop, ...rest })).index].notes);
+  const minor = /^m(?!aj)/.test(type) ? "m" : "";
+  return { name: root + minor, rest: type.slice(minor.length) + bass };
 }
 
 /** The chord that is due at a step, with Push in it, and how far into it the step is. */
@@ -212,8 +236,18 @@ export function meetSteps(state: ChordsState) {
 /** How many 16ths a take lasts: until the hits meet the chords again if a box's pattern can hold that, or the whole loop. */
 export function takeSteps(state: ChordsState) {
   const whole = state.bars ? (state.bars * STEPS) / Math.min(1, paceOf(state.play)) : loopLength(state);
+  // The whole journey, so the box gets the way out and the way home.
+  if (isAway()) return JOURNEY_BARS * STEPS;
   const meet = meetSteps(state);
   return meet > whole && meet <= LONGEST_PATTERN ? meet : whole;
+}
+
+/** Writes the time round the loop that a bar of the journey is in, so the journey goes on from there. */
+export function keepBar(bar: number) {
+  const state = chords.get();
+  const perform = createPerformance({ ...state, play: PLAY_START }, harmony.key.get().root);
+  const { loop } = perform(bar * STEPS);
+  changeLoop(state.loop.map((chord, i) => ({ ...chord, notes: loop[i]?.notes ?? chord.notes })));
 }
 
 /** Plays the loop once for the box to record. */
@@ -226,11 +260,13 @@ export const chordsTake = createTake(transport, {
   },
 });
 const play = createChordPlay(performanceAt);
-export const chordsPlayer = transport.add((step, at, notes) => {
-  if (step < latestStep) moved = { from: 0, by: 0 };
-  latestStep = step;
-  play(step, at, notes);
-});
+export const chordsPlayer = transport.add(
+  inHold((step, at, notes) => {
+    if (step < latestStep) moved = { from: 0, by: 0 };
+    latestStep = step;
+    play(step, at, notes);
+  }),
+);
 chordsPlayer.onChange(() => {
   moved = { from: 0, by: 0 };
   latestStep = -1;
@@ -533,7 +569,7 @@ export function keepLoop() {
 }
 
 function firstLoop(): Written {
-  return { loop: [createChord(0, "m")], bars: FIRST_BARS };
+  return { loop: [createChord(0, "m9")], bars: FIRST_BARS };
 }
 
 /** What was saved on an earlier visit, if it still makes sense. */

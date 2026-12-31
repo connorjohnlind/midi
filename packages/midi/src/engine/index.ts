@@ -1,8 +1,8 @@
 export * from "./clock.ts";
 export * from "./drums.ts";
-export * from "./drumIdeas.ts";
 export * from "./livingBeat.ts";
 export * from "./harmony.ts";
+export * from "./journey.ts";
 export * from "./lanes.ts";
 export * from "./melodics.ts";
 export * from "./notes.ts";
@@ -19,11 +19,11 @@ export {
   MAX_CHORDS,
   VOICES,
   barsFor,
+  bassNear,
   chordAt,
   chordIndexAt,
   createChord,
   describeMove,
-  leadTo,
   doors,
   fitLoop,
   identify,
@@ -32,6 +32,7 @@ export {
   nameParts,
   noteName,
   scalesFor,
+  travel,
   voice,
   type ChordIdentity,
   type ChordType,

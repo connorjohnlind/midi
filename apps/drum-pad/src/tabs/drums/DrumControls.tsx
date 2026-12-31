@@ -2,9 +2,9 @@ import { Toggle } from "@connorjohnlind/ui";
 import { useState } from "react";
 import "./controls.css";
 import { MixPage } from "../../MixPage.tsx";
-import { EvolvePage, LinesPage, TimePage } from "./living/pages.tsx";
+import { CyclesPage, EvolvePage, LinesPage, TimePage } from "./living/pages.tsx";
 
-const PAGES = { Evolve: EvolvePage, Lines: LinesPage, Time: TimePage, Mix: MixPage };
+const PAGES = { Evolve: EvolvePage, Cycles: CyclesPage, Lines: LinesPage, Time: TimePage, Mix: MixPage };
 type PageName = keyof typeof PAGES;
 
 /** The right card: how the beat behaves, how its lines hear each other, and what happens to all of them at once. */

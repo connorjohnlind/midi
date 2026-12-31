@@ -1,6 +1,5 @@
-import type { ControllerSetup, Key, MelodicsState } from "@connorjohnlind/midi";
-import type { DrumPattern } from "./tabs/drums/pattern.ts";
-import type { DrumSet } from "./tabs/drums/saved.ts";
+import type { ControllerSetup, Journey, Key, MelodicsState } from "@connorjohnlind/midi";
+import type { SavedBeat } from "./tabs/drums/living/state.ts";
 
 const SETTINGS_KEY = "drum-pad";
 
@@ -24,16 +23,14 @@ export type Settings = Partial<{
   bpm: number;
   swing: number;
   key: Key;
+  /** Saved by an earlier version. */
+  macros: { swing: number };
+  journey: Journey;
   channel: string;
   notes: string;
-  drums: DrumSet;
-  /** Saved by an earlier version, as are `voices`, `seed` and `pattern`. */
-  macros: Record<"density" | "shift" | "polymeter" | "drop" | "swing" | "accent", number>;
-  voices: { pad: number; muted: boolean }[];
-  seed: number;
-  pattern: DrumPattern | null;
-  /** The pad each named drum plays. */
-  drumPads: Record<string, number>;
+  beat: SavedBeat;
+  /** For each line of the drums. */
+  drumMutes: boolean[];
   drumsTakeBars: number;
   melodics: MelodicsState;
   melodicsTakeBars: number;

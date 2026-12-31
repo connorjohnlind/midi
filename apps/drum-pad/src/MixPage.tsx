@@ -1,6 +1,9 @@
 import { Button, useValue } from "@connorjohnlind/ui";
+import type { CSSProperties } from "react";
 import { Group } from "./Group.tsx";
 import { knobsChanged, partsByTab } from "./surface.ts";
+
+const MOST_ACROSS = 4;
 
 /** Mutes the parts of every tab. It is the same page on each of them. */
 export const MixPage = () => {
@@ -8,10 +11,10 @@ export const MixPage = () => {
   const tabs = partsByTab().filter(({ parts }) => parts.length);
   const muted = tabs.flatMap(({ parts }) => parts).filter((part) => part.muted);
   return (
-    <div className="groups mix">
+    <div className="groups mix" style={{ gridTemplateRows: `repeat(${tabs.length}, 1fr) auto` }}>
       {tabs.map(({ name, label, parts }) => (
         <Group key={name} title={label}>
-          <div className="mutes">
+          <div className="mutes" style={{ "--columns": Math.min(parts.length, MOST_ACROSS) } as CSSProperties}>
             {parts.map((part, i) => (
               <button
                 key={i}
