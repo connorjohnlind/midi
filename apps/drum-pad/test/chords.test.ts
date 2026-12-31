@@ -47,7 +47,8 @@ import {
   undo,
   undoKnob,
 } from "../src/tabs/chords/chords.ts";
-import { createChordPlay, createChordTakePlay, type Performance } from "../src/tabs/chords/player.ts";
+import { shiftWindow, voiceFor, windowFor } from "../src/tabs/chords/keys.ts";
+import { createChordPlay, createChordTakePlay, type Performance, soundingAt } from "../src/tabs/chords/player.ts";
 import { saved } from "../src/settings.ts";
 import { core } from "../src/tabs/chords/controls.ts";
 import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
@@ -644,4 +645,44 @@ test("on an E16 one click is one step, and taps mute, choose when chords strike,
       assert.ok(Number.isFinite(read().fill));
     }
   }
+});
+
+test("a 25-key piano starts where it shows the selected chord, then the loop, near its usual place", () => {
+  assert.equal(windowFor([55, 60, 63, 67], [55, 60, 63, 67], 48), 48);
+  assert.equal(windowFor([36], [36, 32], 24), 24);
+  assert.equal(windowFor([60, 67, 76, 79], [55, 60, 63, 67, 60, 67, 76, 79], 48), 60, "the selected chord comes first");
+  assert.equal(windowFor([50, 55, 60, 65], [50, 55, 60, 65, 84], 48), 48);
+  assert.deepEqual([shiftWindow(48, 1), shiftWindow(72, 1), shiftWindow(24, -1)], [60, 72, 24]);
+});
+
+test("a tapped key only moves a voice of its own piano, without crossing another", () => {
+  assert.equal(voiceFor(Cm.notes, 57, 4, [1, 2, 3, 4]), 1);
+  assert.equal(voiceFor(Cm.notes, 30, 4, [1, 2, 3, 4]), null);
+  assert.equal(voiceFor(Cm.notes, 57, 0, [0]), null);
+  assert.equal(voiceFor(Cm.notes, 41, 0, [0]), 0);
+});
+
+test("the pianos show what sounds: the chord that still rings, and nothing after a short gate or when muted", () => {
+  const performance: Performance = {
+    ...{ loop: [Cm, E], channel: 4, bassChannel: 4, split: false, strikeAgain: false },
+    knobs: play({ hits: 3 / 16, span: 6 / 30 }),
+  };
+  assert.deepEqual(
+    soundingAt(5, () => performance),
+    Cm.notes,
+  );
+  assert.deepEqual(
+    soundingAt(6, () => performance),
+    E.notes,
+  );
+  const silent = [null, null, null, null, null];
+  const short = { ...performance, knobs: { ...performance.knobs!, gate: 0.3 } };
+  assert.deepEqual(
+    soundingAt(5, () => short),
+    silent,
+  );
+  assert.deepEqual(
+    soundingAt(6, () => ({ ...performance, muted: true })),
+    silent,
+  );
 });

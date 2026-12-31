@@ -42,7 +42,7 @@ Two findings shape how the tools behave:
 
 A row of chord names runs along the top of both. A small switch changes between them, and every edit works in both.
 
-- **Piano** shows the selected chord on the keys. An arrow for each voice leads from where it was in the chord before, so you see at a glance which notes hold, which creep and which leap.
+- **Pianos** are three of 25 keys, for the melody, the harmony and the bass, because that is the size of a travel keyboard and of a phone. One is open on a phone and all three on a laptop. They show the selected chord. An arrow for each voice leads from where it was in the chord before, so you see at a glance which notes hold, which creep and which leap.
 - **Roll** shows the whole loop. Time runs left to right, pitch runs upward, and the bass has its own part below. A held note is one long bar, and a voice that lingers starts late.
 
 What you can do in both:

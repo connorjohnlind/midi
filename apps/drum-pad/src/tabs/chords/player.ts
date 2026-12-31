@@ -16,6 +16,7 @@ import {
   waitsForHit,
   TAKE_GAP_TICKS,
   TICKS_PER_STEP,
+  VOICES,
 } from "@connorjohnlind/midi";
 
 const MOST_CHANNEL = 16;
@@ -98,6 +99,15 @@ function lookAt(step: number, read: (step: number) => Performance) {
     /** Where a note struck now ends, in 16ths. */
     until: knobs.gate === 1 ? (waits ? next : due.end) : step + Math.max(SHORTEST_STEPS, (next - step) * knobs.gate),
   };
+}
+
+/** The notes that sound at a step, bass first, with null for a voice that is silent. */
+export function soundingAt(step: number, read: (step: number) => Performance) {
+  const { voices, struck, since, next, knobs } = lookAt(step, read);
+  const isOn = struck > 0 && step < since + Math.max(SHORTEST_STEPS, (next - since) * knobs.gate);
+  return Array.from({ length: VOICES }, (_, i) =>
+    isOn ? (voices.find(({ voice }) => voice === i)?.note ?? null) : null,
+  );
 }
 
 /** Every strike of the time round the loop that a step is in, by chord and how far into it. */

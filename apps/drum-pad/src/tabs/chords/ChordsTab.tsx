@@ -88,39 +88,43 @@ export const ChordsTab = () => {
         </Button>
       </div>
       <TakeNotice player={chordsPlayer} take={chordsTake} length={takeSteps(state)} />
-      <div className="card loop-card">
-        <LoopBar />
-        <Loop />
+      <div className="halves chord-halves">
+        <div className="stack">
+          <div className="card loop-card">
+            <LoopBar />
+            <Loop />
+          </div>
+          <Tools />
+        </div>
+        <div className="stack">
+          <HitsCard />
+          <KnobCard />
+          <section className="settings" aria-label="Chords output">
+            <ChannelSelect
+              label={split ? "First channel" : "Channel"}
+              value={channel}
+              onValueChange={(next) => setOutput({ channel: next })}
+            />
+            <ChannelSelect
+              label="Bass channel"
+              value={bassChannel}
+              onValueChange={(next) => setOutput({ bassChannel: next })}
+            />
+            <Select
+              label="Voices"
+              options={SPLIT}
+              value={split ? "each" : "one"}
+              onValueChange={(next) => setOutput({ split: next === "each" })}
+            />
+            <Select
+              label="Notes that stay"
+              options={HELD_NOTES}
+              value={strikeAgain ? "again" : "ring"}
+              onValueChange={(next) => setOutput({ strikeAgain: next === "again" })}
+            />
+          </section>
+        </div>
       </div>
-      <HitsCard />
-      <div className="panels">
-        <Tools />
-        <KnobCard />
-      </div>
-      <section className="settings" aria-label="Chords output">
-        <ChannelSelect
-          label={split ? "First channel" : "Channel"}
-          value={channel}
-          onValueChange={(next) => setOutput({ channel: next })}
-        />
-        <ChannelSelect
-          label="Bass channel"
-          value={bassChannel}
-          onValueChange={(next) => setOutput({ bassChannel: next })}
-        />
-        <Select
-          label="Voices"
-          options={SPLIT}
-          value={split ? "each" : "one"}
-          onValueChange={(next) => setOutput({ split: next === "each" })}
-        />
-        <Select
-          label="Notes that stay"
-          options={HELD_NOTES}
-          value={strikeAgain ? "again" : "ring"}
-          onValueChange={(next) => setOutput({ strikeAgain: next === "again" })}
-        />
-      </section>
     </div>
   );
 };

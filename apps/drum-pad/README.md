@@ -318,8 +318,8 @@ track to play chords, and its channel to the tab's, 4 to start with.
 
 Two views show the same loop, and the switch above them changes between them:
 
-- **Piano:** the selected chord on the keys. Arrows show where each voice came from in the
-  chord before, and a dot marks a voice that stays.
+- **Pianos:** three of 25 keys, like a small keyboard: melody, harmony and bass. Each names
+  its range, so you can set yours to the same octave.
 - **Roll:** the whole loop on a piano roll, with the bass in its own part below. A note
   that stays from one chord to the next is one bar.
 
@@ -345,6 +345,19 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
 - **Mute,** the speaker beside the loop length, silences the chords. Record still records them.
 
 While the loop plays, the Melodics tab follows its chords, muted or not.
+
+### Pianos
+
+- **On a phone one is open** and the other two are strips. Tap a strip to open it. Choosing
+  the bass with a knob opens its piano too. On a laptop all three are open.
+- **Harmony** has the four voices and **Bass** the lowest note. Arrows show where each voice
+  came from in the chord before, with a dot on the key it left. A dot above a key is a voice
+  that stays.
+- **Melody** lights what the Melodics tab plays, with dots on the notes of the chord, so you
+  can play along.
+- **The octave follows the selected chord.** − and + move it until you select another. A note
+  past the 25 keys is named beside the range, and always sounds where it was written.
+- **While the loop plays with the Play knobs open,** the pianos show what sounds.
 
 ### Hits
 

@@ -1,4 +1,4 @@
-import { type LoopChord, moveVoice, nameOf, nameParts, noteName, VOICES } from "@connorjohnlind/midi";
+import { type LoopChord, moveVoice, nameOf, nameParts, noteName } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { Fragment, type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useIsOn, useSongStep } from "../../hooks.ts";
@@ -21,7 +21,8 @@ import {
 import { harmony } from "../../services.ts";
 import { beatsText } from "./knobs.ts";
 import { strikesAround } from "./player.ts";
-import { isBlack, type PianoKey, pianoKeys, voiceFor } from "./keys.ts";
+import { isBlack, pianoKeys, voiceFor } from "./keys.ts";
+import { Pianos } from "./Pianos.tsx";
 
 const FIRST_WIDTH = 335;
 const HOLD_MS = 450;
@@ -43,7 +44,7 @@ type ViewProps = {
 export const LoopView = ({ view, ...props }: ViewProps & { view: View }) => {
   const { loop, played, selected } = props;
   const columns = columnsOf(loop.map((chord, i) => played[i] ?? chord));
-  const Drawing = view === "piano" ? Piano : Roll;
+  const Drawing = view === "piano" ? Pianos : Roll;
   return (
     <div className={`loop-view ${view}`}>
       <div
@@ -142,7 +143,7 @@ const Playhead = ({ columns }: { columns: Column[] }) => {
   );
 };
 
-type Column = { from: number; share: number };
+export type Column = { from: number; share: number };
 
 const LEAST = NARROWEST / FIRST_WIDTH;
 /** How much of the width a 16th adds to its chord. */
@@ -189,7 +190,7 @@ const ChartCell = ({ index, notes, isSelected, isPlayed }: ChartCellProps) => {
   );
 };
 
-function useWidth(ref: RefObject<Element | null>) {
+export function useWidth(ref: RefObject<Element | null>) {
   const [width, setWidth] = useState(FIRST_WIDTH);
   useLayoutEffect(() => {
     const measure = () => setWidth(Math.round(ref.current!.getBoundingClientRect().width) || FIRST_WIDTH);
@@ -207,7 +208,7 @@ type Drag = { notes: number[]; from: number; moved: boolean; timer: ReturnType<t
  * Editing notes by hand: tap to choose a voice, drag to move it, press and hold to
  * pin it. `stepsTo` turns a distance on the screen into semitones.
  */
-function useNoteDrag(canEdit: boolean, axis: "clientX" | "clientY", stepsTo: (pixels: number) => number) {
+function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
   const drag = useRef<Drag | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const release = () => {
@@ -232,13 +233,13 @@ function useNoteDrag(canEdit: boolean, axis: "clientX" | "clientY", stepsTo: (pi
           togglePin(voice);
           release();
         }, HOLD_MS);
-        drag.current = { notes: loop[chord].notes, from: event[axis], moved: false, timer };
+        drag.current = { notes: loop[chord].notes, from: event.clientY, moved: false, timer };
         setIsDragging(true);
       },
       onPointerMove(event: PointerEvent) {
         const now = drag.current;
         if (!now) return;
-        const by = Math.round(stepsTo(event[axis] - now.from));
+        const by = Math.round(stepsTo(event.clientY - now.from));
         if (!now.moved) {
           if (!by) return;
           now.moved = true;
@@ -253,14 +254,15 @@ function useNoteDrag(canEdit: boolean, axis: "clientX" | "clientY", stepsTo: (pi
   };
 }
 
-/** Moves a voice of the selected chord to a note that was tapped. */
-function moveTo(note: number) {
+/** Moves a voice of the selected chord, one of `among` if given, to a note that was tapped. Returns whether one could. */
+export function moveTo(note: number, among?: number[]): boolean {
   const { loop, selected, voice } = chords.get();
   const { notes } = loop[selected];
-  const moved = voiceFor(notes, note, voice);
-  if (moved === null) return;
+  const moved = voiceFor(notes, note, voice, among);
+  if (moved === null) return false;
   selectVoice(moved);
   changeNotes(notes.with(moved, note));
+  return true;
 }
 
 /** Keeps a finger on a note from scrolling the page. Chrome does that inside an SVG even with touch-action: none. */
@@ -282,113 +284,7 @@ function useStill<T>(value: T, isStill: boolean): T {
   return kept.current;
 }
 
-type DrawingProps = ViewProps & { columns: Column[] };
-
-const ARCS = 34;
-const PIANO = 112;
-const SEMITONES_PER_WHITE = 12 / 7;
-
-/** The selected chord on a piano, with an arrow for every voice that moves there from the chord before. */
-const Piano = ({ loop, selected, voice, canEdit }: DrawingProps) => {
-  const svg = useRef<SVGSVGElement>(null);
-  const width = useWidth(svg);
-  useHeldTouch(svg);
-  const { notes, pins } = loop[selected];
-  const before = loop[(selected - 1 + loop.length) % loop.length].notes;
-  const all = loop.flatMap((chord) => chord.notes);
-  const ends = `${Math.min(...all)} ${Math.max(...all)}`;
-  const white = useRef(1);
-  const { grip, isDragging } = useNoteDrag(
-    canEdit,
-    "clientX",
-    (pixels) => (pixels / white.current) * SEMITONES_PER_WHITE,
-  );
-  const [low, high] = useStill(ends, isDragging).split(" ").map(Number);
-  // A dragged note can pass the ends the piano had.
-  const keys = pianoKeys(Math.min(low, notes[0]), Math.max(high, notes[VOICES - 1]), width);
-  white.current = keys[0].width;
-  const keyOf = (note: number) => keys.find((key) => key.note === note)!;
-  const centerOf = (note: number) => keyOf(note).x + keyOf(note).width / 2;
-  const height = (key: PianoKey) => (key.isBlack ? PIANO * 0.62 : PIANO);
-  const nameSize = Math.min(11, keys[0].width * 0.55);
-
-  return (
-    <svg
-      ref={svg}
-      className="drawing"
-      viewBox={`0 0 ${width} ${ARCS + PIANO}`}
-      height={ARCS + PIANO}
-      role="group"
-      aria-label={`Chord ${selected + 1} on a piano`}
-      onContextMenu={(event) => event.preventDefault()}
-    >
-      {keys.map((key) => {
-        const on = notes.indexOf(key.note);
-        return (
-          <g key={key.note} className="key">
-            <rect
-              className={`${key.isBlack ? "black" : "white"}${on >= 0 ? " on" : ""}`}
-              x={key.x + 0.5}
-              y={ARCS}
-              width={key.width - 1}
-              height={height(key)}
-              rx={2}
-              onClick={canEdit && on < 0 ? () => moveTo(key.note) : undefined}
-            />
-            {on < 0 && before.includes(key.note) && loop.length > 1 && (
-              <circle className="was" cx={key.x + key.width / 2} cy={ARCS + height(key) - 12} r={3.5} />
-            )}
-          </g>
-        );
-      })}
-      {loop.length > 1 &&
-        notes.map((note, i) => (
-          <Arc key={i} from={centerOf(before[i])} to={centerOf(note)} isMoving={before[i] !== note} />
-        ))}
-      {notes.map((note, i) => {
-        const key = keyOf(note);
-        const y = ARCS + height(key) - 12;
-        return (
-          <g key={i}>
-            {i === voice && (
-              <rect
-                className="edited"
-                x={key.x + 1}
-                // Below the black keys, which cover the rest of a white one.
-                y={key.isBlack ? ARCS : ARCS + PIANO * 0.63}
-                width={key.width - 2}
-                height={key.isBlack ? height(key) : PIANO * 0.37 - 1}
-                rx={2}
-              />
-            )}
-            <text className="key-name" x={key.x + key.width / 2} y={y} fontSize={nameSize}>
-              {noteName(note, notes)}
-            </text>
-            {pins[i] && <Pin x={key.x + key.width / 2} y={y - 18} />}
-            <rect
-              {...grip(selected, i)}
-              x={key.x - (key.isBlack ? 3 : 0)}
-              y={key.isBlack ? ARCS : ARCS + PIANO * 0.3}
-              width={key.width + (key.isBlack ? 6 : 0)}
-              height={key.isBlack ? height(key) : PIANO * 0.7}
-            />
-          </g>
-        );
-      })}
-    </svg>
-  );
-};
-
-const Arc = ({ from, to, isMoving }: { from: number; to: number; isMoving: boolean }) => {
-  if (!isMoving) return <circle className="stays" cx={to} cy={ARCS - 8} r={3} />;
-  const top = ARCS - 4 - Math.min(ARCS, 14 + Math.abs(to - from) * 0.16);
-  return (
-    <path
-      className="arc"
-      d={`M${from} ${ARCS - 4}C${from} ${top} ${to} ${top} ${to} ${ARCS - 5}M${to - 3.5} ${ARCS - 9}l3.5 5 3.5-5`}
-    />
-  );
-};
+export type DrawingProps = ViewProps & { columns: Column[] };
 
 const KEYS = 22;
 const UPPER = 216;
@@ -432,7 +328,7 @@ const Roll = ({ loop, played, selected, voice, canEdit, columns }: DrawingProps)
   const width = useWidth(svg);
   useHeldTouch(svg);
   const scale = useRef(1);
-  const { grip, isDragging } = useNoteDrag(canEdit, "clientY", (pixels) => -pixels / scale.current);
+  const { grip, isDragging } = useNoteDrag(canEdit, (pixels) => -pixels / scale.current);
   const regions = useStill(regionsFor(loop), isDragging);
   scale.current = regions[1].row;
   const [bass] = regions;
