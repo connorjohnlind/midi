@@ -1,4 +1,5 @@
 import { createTake, createValue, drumVelocityAt, linesAt, type Play, STEPS } from "@connorjohnlind/midi";
+import { inHold } from "../../journey.ts";
 import { transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { createTakeBars } from "../../takeBars.ts";
@@ -85,6 +86,22 @@ export function lineUp() {
   origin = { from: originAt(latestStep), next: (Math.floor(latestStep / STEPS) + 1) * STEPS };
 }
 
+/** Every hit of a bar of the song, one line above the other, for the map. */
+export function drumMarks(bar: number) {
+  const { parts, beats } = drums.get();
+  const lines = linesNow();
+  return parts.flatMap((part, i) =>
+    Array.from({ length: STEPS }, (_, step) => ({
+      step,
+      height: 1 - i / Math.max(1, parts.length - 1),
+      level: part.muted ? 0 : drumVelocityAt(beats, lines, i, bar * STEPS + step, 0) / 127,
+    })).filter(({ level }) => level),
+  );
+}
+
+/** Makes a bar of the journey the new home. */
+export function keepBar(_bar: number) {}
+
 const play: Play = (step, { time, stepMs }, notes) => {
   if (step < latestStep) origin = { from: 0, next: 0 };
   latestStep = step;
@@ -105,5 +122,5 @@ export const drumsTake = createTake(transport, {
     return play;
   },
 });
-export const drumsPlayer = transport.add(play);
+export const drumsPlayer = transport.add(inHold(play));
 drumsPlayer.onChange(() => drumsPlayer.on && drumsTake.cancel());

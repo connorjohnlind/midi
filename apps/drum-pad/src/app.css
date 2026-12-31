@@ -211,7 +211,8 @@ button.lane-name {
 }
 /* The menus choose their own least width, which is too wide for three in a row on a phone. */
 .half-head button,
-.half > [aria-label="Page of knobs"] button {
+.half > [aria-label="Page of knobs"] button,
+.half > [aria-label="Page of controls"] button {
   min-width: 0 !important;
   padding-inline: 2px !important;
 }
@@ -236,6 +237,157 @@ button.lane-name {
 .mute[aria-pressed="true"] {
   color: #ef5b5b !important;
 }
+/* Ideas to try, in rows: what it does, its name, why it works, and its keys as wide as the row. */
+.ideas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ideas header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  min-height: 20px;
+}
+.ideas h2 {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ideas small,
+.ideas p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ideas header button {
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 13px/16px var(--font-sans);
+  cursor: pointer;
+}
+.ideas header button + button {
+  color: var(--text-secondary);
+}
+.idea-list {
+  height: 440px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
+}
+.idea-list section {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+.idea-list h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-bottom: 4px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.idea {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 14px/18px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.idea:hover {
+  border-color: var(--border-hover);
+}
+.idea > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.idea small {
+  line-height: 16px;
+}
+.idea small + small {
+  flex: none;
+}
+.idea .breaks {
+  color: var(--accent);
+}
+.idea[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.idea[aria-pressed="true"] b {
+  color: var(--accent);
+}
+.idea .keyboard {
+  --keyboard-height: 32px;
+  margin-top: 4px;
+}
+.idea .path {
+  display: block;
+  width: 100%;
+  height: 32px;
+  margin-top: 4px;
+}
+.path rect {
+  fill: var(--white-key);
+}
+.path rect.moves {
+  fill: var(--accent);
+}
+/* A titled part of a page of controls. */
+.groups {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+}
+.group {
+  display: grid;
+  gap: 8px;
+}
+.group h2 {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mix {
+  align-content: stretch;
+}
+.mix .group {
+  grid-template-rows: auto 1fr;
+}
+.mutes {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 8px;
+}
+.mutes button {
+  min-height: 48px;
+  padding: 0 2px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 12px/1.1 var(--font-sans);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.mutes button[aria-pressed="true"] {
+  color: #ef5b5b;
+  opacity: 0.7;
+}
 /* What the project shares, under both halves. */
 .project,
 .project > section {
@@ -257,6 +409,12 @@ button.lane-name {
 }
 /* Two halves on a laptop. */
 @media (min-width: 800px) {
+  /* As tall as the drawing beside it. */
+  .idea-list {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+  }
   body {
     --lane-name: 64px;
     --step-gap: 4px;

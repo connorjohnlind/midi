@@ -1,10 +1,11 @@
-import { Button, Toggle, useValue } from "@connorjohnlind/ui";
+import { Button, useValue } from "@connorjohnlind/ui";
 import { useLayoutEffect } from "react";
+import { JourneyMap } from "./JourneyMap.tsx";
 import { ConnectionNotice } from "./Notice.tsx";
 import { keep, opened, type Part, putBack } from "./opened.ts";
 import { ProjectSettings } from "./ProjectSettings.tsx";
 import { connect, connection } from "./services.ts";
-import { chooseTab, tab as shownTab, TAB_OPTIONS, type TabName } from "./tab.ts";
+import { tab as shownTab, type TabName } from "./tab.ts";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
 import { DrumsTab } from "./tabs/drums/DrumsTab.tsx";
 import { MelodicsTab } from "./tabs/melodics/MelodicsTab.tsx";
@@ -30,14 +31,6 @@ export const App = () => {
   return (
     <main>
       <h1 className="unseen">midi</h1>
-      <Toggle
-        options={[...TAB_OPTIONS]}
-        value={tab}
-        onValueChange={(next) => chooseTab(next as TabName)}
-        ariaLabel="Instrument"
-        uniformWidth
-        fullWidth
-      />
       <ConnectionNotice />
       {state !== "open" && (
         <Button type="button" disabled={state !== "idle"} onClick={connect}>
@@ -45,6 +38,7 @@ export const App = () => {
         </Button>
       )}
       <LinkNote />
+      <JourneyMap />
       <Tab />
       <ProjectSettings />
     </main>

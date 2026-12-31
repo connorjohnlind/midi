@@ -77,6 +77,18 @@ tab.onChange((instrument) => {
 });
 surface.state.onChange(({ instrument }) => chooseTab(instrument));
 
+/** Whether any part plays. */
+export const isPlaying = () => Object.values(instruments).some(({ isOn }) => isOn?.());
+/** Starts every part together, or stops them all. */
+export function playAll() {
+  const wasOn = isPlaying();
+  for (const { play, isOn } of Object.values(instruments)) if (!!isOn?.() === wasOn) play?.();
+}
+
+/** Every part that can be muted, by tab. */
+export const partsByTab = () =>
+  TAB_OPTIONS.map(({ value, label }) => ({ name: value, label, parts: instruments[value].parts() }));
+
 const mix = () => mixKnobs(TAB_OPTIONS.map(({ value }) => instruments[value]));
 setControllerPage(
   MIX_CHANNEL,

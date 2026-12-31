@@ -1,7 +1,7 @@
 import { MOST_HITS, PLAY_START, type PlayKnobId, rangeKnob, spanOf, type SurfaceKnob } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
-import { registerSurface } from "../../surface.ts";
+import { goToPage, knobPage, registerSurface } from "../../surface.ts";
 import {
   chords,
   chordsPlayer,
@@ -18,7 +18,7 @@ import {
   undoable,
 } from "./chords.ts";
 import { nameOfKnob, PLAY_KNOBS, playText, WRITE_KNOBS } from "./knobs.ts";
-import { tools } from "./tools.ts";
+import { CHORDS_PAGES, type ChordsPage, setTools, tools } from "./tools.ts";
 
 const PLAY_CHANNEL = 4;
 const WRITE_CHANNEL = 5;
@@ -85,7 +85,8 @@ const clicksOf = (id: PlayKnobId) =>
     shade: 8,
   })[id as string];
 
-const play = (id: PlayKnobId, extra: Partial<Pick<SurfaceKnob, "tap" | "second" | "hint">> = {}) =>
+/** One of the knobs that change how the loop plays. */
+export const play = (id: PlayKnobId, extra: Partial<Pick<SurfaceKnob, "tap" | "second" | "hint">> = {}) =>
   rangeKnob({
     short: SHORT[id],
     label: nameOfKnob(id),
@@ -152,6 +153,23 @@ export const core = (): (SurfaceKnob | null)[] => [
     },
   },
 ];
+
+/** The pages of the screen, with the page of an E16 that has the same work. */
+const SURFACE_PAGES = { write: "write", rhythm: "core", vary: "more", mix: "mix" } as const;
+
+export function showPage(page: ChordsPage) {
+  setTools({ page });
+  goToPage(SURFACE_PAGES[page]);
+}
+let shownInstrument = knobPage.get().instrument;
+// Turning the page on an E16 turns it here. Coming from another tab, each stays on its own.
+knobPage.onChange(({ instrument, page }) => {
+  const before = shownInstrument;
+  shownInstrument = instrument;
+  if (instrument !== "chords" || before !== instrument) return;
+  const found = CHORDS_PAGES.find((each) => SURFACE_PAGES[each] === page);
+  if (found && found !== tools.get().page) setTools({ page: found });
+});
 
 registerSurface("chords", {
   core,

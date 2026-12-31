@@ -1,0 +1,159 @@
+import { describeMove, type LoopChord, nameOf } from "@connorjohnlind/midi";
+import { Toggle, useValue } from "@connorjohnlind/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Keyboard } from "../../Keyboard.tsx";
+import { harmony } from "../../services.ts";
+import { chords, tryLoop } from "./chords.ts";
+import { chordIdeas, type Idea, loopIdeas, nextIdeas } from "./ideas.ts";
+import { isShown, windowFor } from "./keys.ts";
+import { keepIdea, tools, tryIdea } from "./tools.ts";
+
+const HARMONY_LOW = 48;
+const BASS_LOW = 24;
+
+const PARTS = [
+  { value: "next", label: "Next chord" },
+  { value: "change", label: "This chord" },
+  { value: "loop", label: "Whole loop" },
+];
+
+/**
+ * The adventure, one chord at a time: rows of ideas for where to go from the selected chord. One tap
+ * plays an idea, and another keeps it and goes on from there.
+ */
+export const Write = () => {
+  const { loop, selected } = useValue(chords);
+  const key = useValue(harmony.key);
+  const { idea: trying } = useValue(tools);
+  const [chosen, setChosen] = useState("next");
+  const part = loop.length === 1 && chosen === "loop" ? "next" : chosen;
+  const groups = useMemo(
+    () =>
+      part === "next"
+        ? nextIdeas(loop, selected, key)
+        : part === "change"
+          ? chordIdeas(loop, selected)
+          : loopIdeas(loop, selected),
+    [part, loop, selected, key],
+  );
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    list.current?.scrollTo(0, 0);
+  }, [groups]);
+  const now = loop[selected].notes;
+  const next = loop[selected + 1];
+  const title = {
+    next: `After ${nameOf(now)}${next ? `, in place of ${nameOf(next.notes)}` : ""}`,
+    change: `Instead of ${nameOf(now)}`,
+    loop: "One note through every chord",
+  }[part];
+  const tried = groups.flatMap(({ ideas }) => ideas).find(({ id }) => id === trying);
+  const shown = tried?.loop ?? loop;
+  const [first, last] = [shown[0], shown[shown.length - 1]];
+  return (
+    <div className="ideas">
+      <Toggle
+        options={PARTS.map((each) => ({ ...each, disabled: each.value === "loop" && loop.length === 1 }))}
+        value={part}
+        onValueChange={(value) => {
+          tryLoop(null);
+          setChosen(value);
+        }}
+        ariaLabel="What to change"
+        uniformWidth
+        fullWidth
+      />
+      <header>
+        <h2>{title}</h2>
+        {tried ? (
+          <>
+            <button type="button" onClick={keepIdea}>
+              Keep
+            </button>
+            <button type="button" onClick={() => tryLoop(null)}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <small>Tap to hear</small>
+        )}
+      </header>
+      {shown.length > 1 && (
+        <p>
+          Then back to {nameOf(first.notes)}: {lower(describeMove(last.notes, first.notes))}
+        </p>
+      )}
+      <div className="idea-list" ref={list}>
+        {groups.map(({ name, ideas }) => (
+          <section key={name} aria-label={name}>
+            <h3>{name}</h3>
+            {ideas.map((idea) => (
+              <Row key={idea.id} idea={idea} now={now} isTrying={idea.id === trying} />
+            ))}
+          </section>
+        ))}
+        {!groups.length && <p>The loop has all the chords it can hold. Select an earlier one to try another path.</p>}
+      </div>
+    </div>
+  );
+};
+
+const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
+
+const Row = ({ idea, now, isTrying }: { idea: Idea; now: number[]; isTrying: boolean }) => {
+  const { word, why, theme, name, at, voice, loop } = idea;
+  return (
+    <button
+      type="button"
+      className="idea"
+      aria-pressed={isTrying}
+      onClick={() => (isTrying ? keepIdea() : tryIdea(idea))}
+    >
+      <span>
+        <strong>{word}</strong>
+        <b>{isTrying ? "Tap to keep" : name}</b>
+      </span>
+      <span>
+        <small>{why}</small>
+        {theme && <small className={theme === "Breaks it" ? "breaks" : ""}>{theme}</small>}
+      </span>
+      {voice === undefined ? <Keys from={now} to={loop[at].notes} /> : <Path loop={loop} voice={voice} />}
+    </button>
+  );
+};
+
+/** The chord on 25 keys, with the notes that move the brightest. When only the bass moves, it shows the bass. */
+const Keys = ({ from, to }: { from: number[]; to: number[] }) => {
+  const isBass = to.slice(1).every((note, i) => note === from[i + 1]);
+  const notes = isBass ? to.slice(0, 1) : to.slice(1);
+  const low = windowFor(notes, notes, isBass ? BASS_LOW : HARMONY_LOW);
+  const marks = notes
+    .filter((note) => isShown(note, low))
+    .map((note) => ({ note, className: from.includes(note) ? "on" : "on full" }));
+  return <Keyboard low={low} label="" marks={marks} />;
+};
+
+/** Every voice over the whole loop, with the one that leads the brightest. */
+const Path = ({ loop, voice }: { loop: LoopChord[]; voice: number }) => {
+  const notes = loop.map((chord) => (voice ? chord.notes.slice(1) : chord.notes.slice(0, 1)));
+  const all = notes.flat();
+  const low = Math.min(...all);
+  const each = 22 / Math.max(1, Math.max(...all) - low);
+  const width = 100 / loop.length;
+  return (
+    <svg className="path" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
+      {notes.flatMap((chord, i) =>
+        chord.map((note, v) => (
+          <rect
+            key={`${i} ${v}`}
+            className={v === chord.length - 1 ? "moves" : ""}
+            x={i * width}
+            width={width - 1}
+            y={22 - (note - low) * each}
+            height={3}
+          />
+        )),
+      )}
+    </svg>
+  );
+};

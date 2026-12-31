@@ -12,6 +12,7 @@ import {
   STEPS,
   type WrittenLine,
 } from "@connorjohnlind/midi";
+import { inHold } from "../../journey.ts";
 import { harmony, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { createTakeBars } from "../../takeBars.ts";
@@ -61,6 +62,25 @@ export function startRow(id: LineId, row: Row = newRow(Math.floor(Math.random() 
 
 export const takeBars = createTakeBars("melodicsTakeBars");
 
+/** Every note of a bar of the song on both lines, by pitch, for the map. */
+export function melodicMarks(bar: number) {
+  const notes = melodics.state.get().lines.flatMap(({ muted }, id) =>
+    muted
+      ? []
+      : Array.from({ length: STEPS }, (_, step) => {
+          const at = bar * STEPS + step;
+          const written = melodics.sourceOf(id as LineId) === "written" && melodics.writtenAt(id as LineId, at);
+          const found = written || (melodics.sourceOf(id as LineId) !== "written" && melodics.noteOf(id as LineId, at));
+          return found ? { step, note: found.note } : null;
+        }).filter((note) => note !== null),
+  );
+  const [low, high] = [Math.min(...notes.map(({ note }) => note)), Math.max(...notes.map(({ note }) => note))];
+  return notes.map(({ step, note }) => ({ step, height: (note - low) / Math.max(1, high - low), level: 1 }));
+}
+
+/** Makes a bar of the journey the new home. */
+export function keepBar(_bar: number) {}
+
 /** Plays the lines that aren't muted once for the box to record. */
 export const melodicsTake = createTake(transport, {
   length: () => takeBars.get() * STEPS,
@@ -69,5 +89,5 @@ export const melodicsTake = createTake(transport, {
     return melodics.play;
   },
 });
-export const melodicsPlayer = transport.add(melodics.play);
+export const melodicsPlayer = transport.add(inHold(melodics.play));
 melodicsPlayer.onChange(() => melodicsPlayer.on && melodicsTake.cancel());
