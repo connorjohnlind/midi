@@ -3,6 +3,8 @@ export * from "./drums.ts";
 export * from "./harmony.ts";
 export * from "./lanes.ts";
 export * from "./melodics.ts";
+export * from "./melody.ts";
+export * from "./melodyMoves.ts";
 export * from "./notes.ts";
 export * from "./phrase.ts";
 export * from "./rhythm.ts";
