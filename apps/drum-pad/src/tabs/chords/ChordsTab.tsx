@@ -1,8 +1,8 @@
-import { fitLoop, MAX_CHORDS, nameOf, performLoop, PLAY_START } from "@connorjohnlind/midi";
+import { fitLoop, MAX_CHORDS, nameOf, performLoop } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
 import { Icon, MuteButton } from "../../components.tsx";
-import { useIsOn, useSongStep } from "../../hooks.ts";
+import { useIsOn } from "../../hooks.ts";
 import { harmony } from "../../services.ts";
 import { TabPage } from "../../TabPage.tsx";
 import {
@@ -14,7 +14,6 @@ import {
   keepTrying,
   lastChange,
   moveChord,
-  performanceAt,
   playKnobs,
   removeChord,
   setMuted,
@@ -32,7 +31,7 @@ import "./chords.css";
 import "./controls.ts";
 import { Controls } from "./Controls.tsx";
 import { addBetween, canAddBetween, tools } from "./tools.ts";
-import { LoopLength } from "./LoopLength.tsx";
+import { LoopBars } from "./LoopLength.tsx";
 import { LoopView } from "./views.tsx";
 
 const VERSIONS = [
@@ -66,7 +65,7 @@ export const ChordsTab = () => {
       player={chordsPlayer}
       take={chordsTake}
       length={takeSteps(state)}
-      lengthMenu={<LoopLength />}
+      lengthMenu={<LoopBars />}
       head={
         <>
           <Toggle
@@ -96,7 +95,7 @@ export const ChordsTab = () => {
   );
 };
 
-/** The loop as written, or as the knobs of the Core page make it while they are open and change something. */
+/** The loop as written, or as the knobs make it while their pages are open. */
 const Loop = () => {
   const state = useValue(chords);
   const { page, idea, at } = useValue(tools);
@@ -105,14 +104,7 @@ const Loop = () => {
   const shown = shownLoop(state);
   const isOn = useIsOn(chordsPlayer);
   const isPlay = page !== "write" && (isOn || isKeepable(state));
-  const step = useSongStep(isPlay && isOn && state.play.mutate > 0);
-  const mutated = step === null ? [] : performanceAt(step).loop;
-  const loop = isPlay
-    ? performLoop(shown, { ...playKnobs(state), pace: PLAY_START.pace }, root).map((chord, i) => ({
-        ...chord,
-        notes: mutated[i]?.notes ?? chord.notes,
-      }))
-    : shown;
+  const loop = isPlay ? performLoop(shown, playKnobs(state), root) : shown;
   return (
     <LoopView
       view={view}

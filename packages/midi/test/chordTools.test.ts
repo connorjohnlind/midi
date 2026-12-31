@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mutateLoop, performLoop, PLAY_START, strikeAt } from "../src/engine/chordMotion.ts";
+import { performLoop, PLAY_START } from "../src/engine/chordMotion.ts";
+import { createPulse } from "../src/engine/pulse.ts";
 import { bridge, holdBass, line } from "../src/engine/chordPath.ts";
 import { CHORD_TYPES, createChord, identify, type LoopChord, nameOf } from "../src/engine/chords.ts";
 import { basses, colors, revoice, shades, shift, spreads, turnTo } from "../src/engine/chordTools.ts";
@@ -109,18 +110,6 @@ test("a held bass goes under every chord it fits", () => {
 test("the Play knobs change nothing where they start", () => {
   const loop = [Cm, E];
   assert.deepEqual(performLoop(loop, PLAY_START, 0), loop);
-  assert.equal(mutateLoop(loop, PLAY_START, 3), loop);
-  assert.deepEqual(Array.from({ length: 16 }, (_, step) => strikeAt(step, 0, 0, PLAY_START)).filter(Boolean), [100]);
-});
-
-test("Mutate swaps one chord at most, never a pinned note, and the same round always sounds the same", () => {
-  const loop = [Cm, chord(E.notes, 16, [3])];
-  const knobs = { ...PLAY_START, mutate: 1 };
-  const rounds = Array.from({ length: 20 }, (_, round) => mutateLoop(loop, knobs, round));
-  assert.ok(rounds.some((now) => now[1].notes.join() !== E.notes.join()));
-  for (const [i, now] of rounds.entries()) {
-    assert.equal(now[0], Cm);
-    assert.equal(now[1].notes[3], E.notes[3]);
-    assert.deepEqual(mutateLoop(loop, knobs, i), now);
-  }
+  const strike = createPulse(PLAY_START);
+  assert.ok(Array.from({ length: 64 }, (_, step) => strike(step, 0)).every((velocity) => !velocity));
 });

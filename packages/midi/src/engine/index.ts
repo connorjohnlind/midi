@@ -7,6 +7,7 @@ export * from "./lanes.ts";
 export * from "./melodics.ts";
 export * from "./notes.ts";
 export * from "./phrase.ts";
+export * from "./pulse.ts";
 export * from "./rhythm.ts";
 export * from "./take.ts";
 export * from "./transport.ts";

@@ -6,10 +6,9 @@ import {
   createChord,
   createTake,
   createValue,
-  type Follow,
-  followedAt,
+  createPulse,
+  type Pulse,
   fitLoop,
-  hasHits,
   type Journey,
   keepHeard,
   keptKnobs,
@@ -18,25 +17,20 @@ import {
   loopSteps,
   MAX_CHORDS,
   mod,
-  mutateLoop,
   nameParts,
   Notes,
-  paceOf,
   performLoop,
   PLAY_START,
   type PlayKnobId,
   type PlayKnobs,
   pushOf,
-  tapHit,
-  spanOf,
-  startOf,
   strayLoop,
   voice,
   STEPS,
   VOICES,
 } from "@connorjohnlind/midi";
 import { inHold, inTake, journey, takeLength } from "../../journey.ts";
-import { device, harmony, swing, transport } from "../../services.ts";
+import { device, harmony, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { everyPart } from "../../surface.ts";
 import {
@@ -53,21 +47,16 @@ const HEARD_MS = 900;
 const MOST_UNDO = 100;
 /** The numbers of bars a loop can be set to. At 0 it is as long as its chords. */
 export const LOOP_BARS = Array.from({ length: 17 }, (_, i) => i);
-/** The longest pattern of an Elektron box, in steps. */
-const LONGEST_PATTERN = 128;
 /** The usual length of a pattern. */
 const FIRST_BARS = 4;
 
 /** The chords as written, and how long they loop. */
 type Written = { loop: LoopChord[]; bars: number };
-/** What decides when the chords are struck again after they start. */
-export type Following = Follow & {
-  /** The line of another part they listen to, or null to be held. */
+/** The rhythm of the chords, beside its knobs. */
+export type ChordPulse = Omit<Pulse, "heard"> & {
+  /** The line of another part it takes its hits from, or null for a rhythm of its own. */
   to: string | null;
-  /** Steps of the bar that are struck, or left out, by hand. */
-  hand: Record<number, boolean>;
 };
-const HAND_VELOCITY = 90;
 
 type Saved = ChordOutput &
   Written & {
@@ -75,9 +64,9 @@ type Saved = ChordOutput &
     slot: 0 | 1;
     /** The other version, once there is one. */
     other: Written | null;
-    /** The Play knobs. Swing is shared with the other instruments. */
+    /** The Play knobs. */
     play: PlayKnobs;
-    follow: Following;
+    pulse: ChordPulse;
     /** Whether the chords are silent. The other instruments still follow them. */
     muted: boolean;
     view: View;
@@ -101,7 +90,7 @@ const START: Saved = {
   slot: 0,
   other: null,
   play: PLAY_START,
-  follow: { to: null, how: "with", amount: 0.7, hand: {} },
+  pulse: { to: null, how: "with", seed: 1, hand: {} },
   muted: false,
   view: "piano",
 };
@@ -127,7 +116,7 @@ export const shownLoop = ({ loop, trying }: ChordsState): LoopChord[] => trying 
 export const playedLoop = (state: ChordsState): LoopChord[] => fitLoop(shownLoop(state), state.bars);
 
 /** The Play knobs as they are now. */
-export const playKnobs = ({ play }: ChordsState): PlayKnobs => ({ ...play, swing: swing.get() });
+export const playKnobs = ({ play }: ChordsState): PlayKnobs => play;
 
 /** What plays at any step: the loop with the Play knobs on top, some 16ths ahead of the song. */
 export function createPerformance(state: ChordsState, home: number): (step: number, moved?: number) => Performance {
@@ -139,19 +128,20 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
   // The players look back at the round before for a chord that still rings.
   const rounds = new Map<number, LoopChord[]>();
   const loopIn = (round: number) => {
-    const mutated = rounds.get(round) ?? strayLoop(mutateLoop(loop, knobs, round), road, round * steps);
+    const mutated = rounds.get(round) ?? strayLoop(loop, road, round * steps);
     if (rounds.size > 4) rounds.clear();
     rounds.set(round, mutated);
     return mutated;
   };
   return (step, moved = 0) => {
     const loopAt = (at: number) => loopIn(roundAt(at + pushOf(knobs) + moved, steps));
-    const followed = struckBy(state.follow);
+    const pulse = { ...state.pulse, heard: heardLine(state.pulse.to)?.velocityAt };
     return {
       loop: loopAt(step),
       loopAt,
       moved,
-      knobs: { ...knobs, followed },
+      knobs,
+      pulse,
       channel,
       bassChannel,
       split,
@@ -162,24 +152,26 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
 }
 /** The line the chords listen to, as it is now. */
 export const heardLine = (to: string | null) => (to ? everyPart().find(({ id }) => id === to)?.line : undefined);
-/** When the chords are struck again after they start, and how hard. */
-export function struckBy({ hand, to, ...follow }: Following): (step: number) => number {
-  const line = heardLine(to);
-  return (step) =>
-    step < 0
-      ? 0
-      : (hand[step % STEPS] ?? true)
-        ? (line && followedAt(step, line.velocityAt, follow)) || (hand[step % STEPS] ? HAND_VELOCITY : 0)
-        : 0;
+export const setPulse = (part: Partial<ChordPulse>) => change({ pulse: { ...chords.get().pulse, ...part } });
+/** Takes the rhythm from a line. With no hits yet, nothing of it would be heard. */
+export function followLine(to: string | null) {
+  const { play } = chords.get();
+  setPulse({ to });
+  if (to && !play.hits) setPlayKnob("hits", 0.6);
 }
-export const setFollow = (part: Partial<Following>) => change({ follow: { ...chords.get().follow, ...part } });
-/** Strikes a step of every bar by hand, or leaves it out. Tapping back to what the line does gives the step back to it. */
+/** Whether the first voice is struck on a step of the song by its rhythm, not because its chord starts. */
+export function strikesNow({ play, pulse }: ChordsState) {
+  const strike = createPulse(play);
+  const now = { ...pulse, heard: heardLine(pulse.to)?.velocityAt };
+  return (step: number) => strike(step, 0, now);
+}
+/** Strikes a step of every bar by hand, or leaves it out. Tapping back to what the rules do gives the step back to them. */
 export function tapStrike(step: number) {
-  const { follow } = chords.get();
-  const { [step % STEPS]: _before, ...hand } = follow.hand;
-  const isOn = struckBy(follow)(step) > 0;
-  const isOwn = struckBy({ ...follow, hand })(step) > 0;
-  setFollow({ hand: isOwn === !isOn ? hand : { ...hand, [step % STEPS]: !isOn } });
+  const state = chords.get();
+  const { [step % STEPS]: _before, ...hand } = state.pulse.hand;
+  const isOn = strikesNow(state)(step) > 0;
+  const isOwn = strikesNow({ ...state, pulse: { ...state.pulse, hand } })(step) > 0;
+  setPulse({ hand: isOwn === !isOn ? hand : { ...hand, [step % STEPS]: !isOn } });
 }
 /** Which time round the loop a place is in. Late chords at the very start are still in the first. */
 const roundAt = (place: number, steps: number) => Math.max(0, Math.floor(place / steps));
@@ -203,12 +195,12 @@ function stayInPlace(before: ChordsState, after: ChordsState) {
 /** The place in a changed loop that carries on from a place in the one before. */
 function placeAfter(before: ChordsState, after: ChordsState, place: number): number {
   const isSame = (["loop", "trying", "bars", "slot"] as const).every((key) => before[key] === after[key]);
-  if (isSame && paceOf(before.play) === paceOf(after.play)) return place;
-  const [was, now] = [timedLoop(before), timedLoop(after)];
+  if (isSame) return place;
+  const [was, now] = [playedLoop(before), playedLoop(after)];
   const steps = loopSteps(now);
   const round = Math.floor(place / loopSteps(was)) * steps;
   const { index, start } = chordIndexAt(was, place);
-  const inside = Math.floor(((place - start) * paceOf(before.play)) / paceOf(after.play));
+  const inside = Math.floor(place - start);
 
   const [wasShown, nowShown] = [shownLoop(before), shownLoop(after)];
   const chord = wasShown[index];
@@ -225,13 +217,10 @@ function placeAfter(before: ChordsState, after: ChordsState, place: number): num
   if (found < 0 && wasShown.length !== nowShown.length) return from - 1;
   return from + Math.min(inside, now[next].length - 1);
 }
-/** The played chords with the lengths Pace gives them. */
-const timedLoop = (state: ChordsState) => performLoop(playedLoop(state), { ...PLAY_START, pace: state.play.pace }, 0);
 
 let current: {
   state: ChordsState;
   home: number;
-  swing: number;
   road: Journey;
   perform: ReturnType<typeof createPerformance>;
 } | null = null;
@@ -239,13 +228,8 @@ let current: {
 export function performanceAt(step: number): Performance {
   const state = chords.get();
   const home = harmony.key.get().root;
-  if (
-    current?.state !== state ||
-    current.home !== home ||
-    current.swing !== swing.get() ||
-    current.road !== journey.get()
-  ) {
-    current = { state, home, swing: swing.get(), road: journey.get(), perform: createPerformance(state, home) };
+  if (current?.state !== state || current.home !== home || current.road !== journey.get()) {
+    current = { state, home, road: journey.get(), perform: createPerformance(state, home) };
   }
   return current.perform(step, movedAt(step));
 }
@@ -266,24 +250,11 @@ export function dueAt(step: number) {
   return { index, done: (at - start) / (end - start) };
 }
 
-/** How many 16ths the loop lasts, however fast it plays. */
-export const loopLength = (state: ChordsState) => loopSteps(timedLoop(state));
+/** How many 16ths the loop lasts. */
+export const loopLength = (state: ChordsState) => loopSteps(playedLoop(state));
 
-/** How many 16ths pass until the hits and the chords start together again. */
-export function meetSteps(state: ChordsState) {
-  const steps = loopLength(state);
-  const span = spanOf(state.play);
-  let meet = steps;
-  while (hasHits(state.play) && meet % span) meet += steps;
-  return meet;
-}
-
-/** How many 16ths a take lasts: until the hits meet the chords again if a box's pattern can hold that, or the whole loop. */
-export function takeSteps(state: ChordsState) {
-  const whole = state.bars ? (state.bars * STEPS) / Math.min(1, paceOf(state.play)) : loopLength(state);
-  const meet = meetSteps(state);
-  return takeLength(meet > whole && meet <= LONGEST_PATTERN ? meet : whole);
-}
+/** How many 16ths a take lasts: the road, or the whole loop. */
+export const takeSteps = (state: ChordsState) => takeLength(state.bars ? state.bars * STEPS : loopLength(state));
 
 /** Writes the time round the loop that a bar of the journey is in, so the journey goes on from there. */
 export function keepBar(bar: number) {
@@ -370,29 +341,10 @@ export const selectVoice = (index: number) => change({ voice: index });
 
 export const setView = (view: View) => change({ view });
 export const setPlayKnob = (id: PlayKnobId, value: number) => {
-  if (id === "swing") return swing.set(value);
   const { play } = chords.get();
-  if (value === play[id] && !(id === "hits" && play.taps)) return;
-  // Turning Hits goes back to an even row. Start and Span keep the hits that
-  // were tapped in, and Span keeps the step the row starts on.
-  const { taps, ...rest } = { ...play, [id]: value };
-  if (id === "span") rest.start = Math.min(1, startOf(play) / (spanOf(rest) - 1));
-  change({ play: id === "hits" || !taps ? rest : { ...rest, taps } });
+  if (value !== play[id]) change({ play: { ...play, [id]: value } });
 };
 export const setMuted = (muted: boolean) => change({ muted });
-
-/** Puts a hit on a step of the row, or takes it out. */
-export const toggleHit = (step: number) => change({ play: tapHit(step, chords.get().play) });
-
-/** Writes a whole bar of hits, or none, so that each chord is struck once as it starts. */
-export function setHits(steps: number[]) {
-  const { taps, ...play } = chords.get().play;
-  const row = { ...play, hits: PLAY_START.hits, start: PLAY_START.start, span: PLAY_START.span };
-  change({ play: steps.length ? { ...row, taps: steps } : row });
-}
-
-/** Sets whether a chord is also struck as it starts, or waits for the next hit. */
-export const setOnChange = (onChange: boolean) => change({ play: { ...chords.get().play, onChange } });
 
 /** Whether the Play knobs change the chords in a way Keep can write down. */
 export const isKeepable = ({ play }: ChordsState) => canKeep(play);
@@ -401,10 +353,7 @@ export const isKeepable = ({ play }: ChordsState) => canKeep(play);
 export function keepPlay() {
   const state = chords.get();
   if (!isKeepable(state)) return;
-  const step = (chordsPlayer.on && transport.stepAt(performance.now())) || 0;
-  const performed = performanceAt(step);
-  const round = roundAt(step + aheadOf(performed), loopSteps(performed.loop));
-  const { loop, knobs } = keepHeard(state.loop, state.bars, state.play, harmony.key.get().root, round);
+  const { loop, knobs } = keepHeard(state.loop, state.play, harmony.key.get().root);
   remember();
   undoable.set(undoable.get().with(-1, { ...undoable.get().at(-1)!, play: keptKnobs(state.play) }));
   change({ loop, play: { ...state.play, ...knobs }, trying: null });
@@ -532,6 +481,22 @@ export function setLength(steps: number) {
   edit({ length, ...(linger && { linger: linger.map((late) => Math.min(late, Math.floor(length / 2))) }) });
 }
 
+/** Whether every chord can be made this many times as long. */
+export const canScale = (by: number) =>
+  chords.get().loop.every(({ length }) => Number.isInteger(length * by) && length * by <= LONGEST_CHORD);
+/** Makes every chord longer or shorter by as much, and the loop with them. */
+export function scaleLoop(by: number) {
+  const { loop, bars } = chords.get();
+  if (!canScale(by)) return;
+  remember();
+  const next = loop.map((chord) => ({
+    ...chord,
+    length: chord.length * by,
+    linger: chord.linger?.map((late) => Math.floor(late * by)),
+  }));
+  change({ loop: next, bars: LOOP_BARS.includes(bars * by) ? bars * by : barsFor(next), trying: null });
+}
+
 /** Adds a copy of the selected chord after it, and selects the copy. */
 export function addChord() {
   const { loop, selected } = chords.get();
@@ -595,7 +560,7 @@ export function changeLoop(loop: LoopChord[]) {
 export function openLoop(loop: LoopChord[], bars = barsFor(loop)) {
   silence();
   undoable.set([]);
-  change({ loop, bars, play: PLAY_START, muted: false, selected: 0, trying: null });
+  change({ loop, bars, play: PLAY_START, pulse: START.pulse, muted: false, selected: 0, trying: null });
 }
 
 const savedChords = (): Saved => ({ ...START, ...restore(latest().chords) });
@@ -634,13 +599,12 @@ function restore(value: unknown): Partial<Saved> {
     ...written(loop, bars),
     other: written(other?.loop, other?.bars),
     play: restorePlay(play),
-    follow: { ...START.follow, ...rest.follow },
+    pulse: { ...START.pulse, ...rest.pulse },
   };
 }
 
-/** The Play knobs from an earlier visit. Density came before Hits, and struck every chord as it started too. */
-function restorePlay(play: Partial<PlayKnobs> & { density?: number; shift?: number } = {}): PlayKnobs {
-  const { density, shift = 0, ...rest } = play;
-  const knobs = { ...PLAY_START, ...rest };
-  return density ? { ...knobs, hits: density, start: shift, onChange: true } : knobs;
+/** The Play knobs from an earlier visit, without the ones that are gone. */
+function restorePlay(play: Partial<PlayKnobs> = {}): PlayKnobs {
+  const ids = Object.keys(PLAY_START) as PlayKnobId[];
+  return Object.fromEntries(ids.map((id) => [id, play[id] ?? PLAY_START[id]])) as PlayKnobs;
 }

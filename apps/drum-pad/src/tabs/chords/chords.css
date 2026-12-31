@@ -302,34 +302,13 @@
   grid-template-rows: auto;
   --knob-row: 0;
 }
-/* The lines the chords can listen to, and the bar that comes of it. */
-.follow-lines {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.follow-lines button {
-  min-height: 40px;
-  padding: 0 6px;
-  border: 1px solid var(--card-border);
-  border-radius: 6px;
-  background: none;
-  color: var(--text-primary);
-  font: 600 12px/16px var(--font-sans);
-  cursor: pointer;
-}
-.follow-lines button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-.follow-how {
+.pulse-from,
+.loop-length {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
   gap: 12px;
 }
-.follow-bar {
-  display: grid;
+.loop-length {
+  grid-template-columns: 2fr 1fr 1fr;
   gap: 8px;
 }

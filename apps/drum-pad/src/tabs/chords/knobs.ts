@@ -2,23 +2,21 @@ import {
   type Choices,
   colors,
   HIGHEST_NOTE,
-  hitSteps,
   identify,
   type LoopChord,
   LONGEST_CHORD,
   LOWEST_NOTE,
   moveVoice,
   noteName,
-  paceOf,
   type PlayKnobId,
   type PlayKnobs,
-  MOST_HITS,
+  cycleOf,
+  hitsOf,
+  shiftOf,
   pushOf,
   revoice,
   shades,
-  spanOf,
   spreads,
-  startOf,
   turnsOf,
   turnTo,
   voiceCount,
@@ -220,41 +218,41 @@ export const WRITE_KNOBS: WriteKnob[] = [
 /** The Play knobs in the order a controller's scene has them. */
 export const PLAY_KNOBS: PlayKnobId[] = [
   "hits",
-  "start",
-  "pace",
-  "drop",
-  "swing",
-  "accent",
-  "gate",
+  "cycle",
+  "apart",
+  "change",
+  "ring",
+  "echo",
   "strum",
+  "push",
   "color",
-  "spread",
-  "linger",
-  "register",
-  "mutate",
   "shade",
-  "drift",
+  "register",
+  "spread",
   "voices",
+  "linger",
+  "drift",
+  "leash",
 ];
 
-export const nameOfKnob = (id: PlayKnobId) => (id === "leash" ? "How far" : id[0].toUpperCase() + id.slice(1));
+/** The ones whose name isn't their id. */
+const NAMES: Partial<Record<PlayKnobId, string>> = { cycle: "Loop", leash: "Road" };
+export const nameOfKnob = (id: PlayKnobId) => NAMES[id] ?? id[0].toUpperCase() + id.slice(1);
 const steps = (count: number) => (count > 0 ? `+${count}` : String(count).replace("-", "−"));
 
 /** What a Play knob shows inside. */
 export function playText(id: PlayKnobId, knobs: PlayKnobs): string {
   switch (id) {
     case "hits":
-      return knobs.taps?.length ? String(hitSteps(knobs).length) : String(Math.round(knobs.hits * MOST_HITS));
-    case "start":
-      return String(startOf(knobs) + 1);
-    case "span":
-      return String(spanOf(knobs));
+      return hitsOf(knobs) ? String(hitsOf(knobs)) : "held";
+    case "cycle":
+      return String(cycleOf(knobs));
+    case "shift":
+      return steps(shiftOf(knobs));
     case "push":
       return steps(pushOf(knobs));
-    case "pace":
-      return { 0.5: "½×", 1: "1×", 2: "2×" }[paceOf(knobs)]!;
-    case "gate":
-      return knobs.gate === 1 ? "held" : String(Math.round(knobs.gate * 100));
+    case "ring":
+      return knobs.ring === 1 ? "full" : String(Math.round(knobs.ring * 100));
     case "color":
     case "spread":
     case "register":
