@@ -244,3 +244,69 @@ test("no note hangs, and Gate runs from short to held over the rests", () => {
   };
   assert.deepEqual([0, 0.6, 1].map(lengthAt), [1, 4, 8]);
 });
+
+/** A line of your own notes over a chord that changes every bar. */
+const overChords = (setup: (melodics: Melodics) => void = () => {}) => {
+  const harmony = createHarmony({ root: 9, mode: "minor" });
+  harmony.setSource((step) => (Math.floor(step / 16) % 2 ? DM7 : AM7));
+  const melodics = createMelodics(harmony);
+  setup(melodics);
+  return melodics;
+};
+const pitches = (melodics: Melodics, steps: number) => struck(melodics, steps).map(({ data }) => data[1]);
+
+test("your notes stay put while the chords change, unless you let the chords move them", () => {
+  const four = (melodics: Melodics) => {
+    melodics.usePhrase(0, true);
+    melodics.setSlots(0, phrase(slot(0, 8), slot(2, 8)));
+  };
+  const stays = overChords(four);
+  assert.deepEqual(pitches(stays, 32), [45, 48, 45, 48]);
+  const follows = overChords((melodics) => (four(melodics), melodics.setFollows(0, true)));
+  assert.deepEqual(pitches(follows, 32), [45, 48, 38, 41]);
+  for (const melodics of [stays, follows]) {
+    melodics.setKnob(0, "transpose", 1);
+    melodics.setKnob(0, "pace", 1);
+    const heard = pitches(melodics, 64);
+    // Transpose adds 0, 3, 4 and 1 scale steps, half a bar each: A, F, E and D over A minor.
+    if (melodics === stays) assert.deepEqual(heard.slice(0, 4), [45, 53, 52, 50]);
+    for (let step = 0; step < 64; step += 8) {
+      const drawn = melodics.phraseLine(0, step)!.notes.find((note) => note.step === step % 16)!;
+      assert.equal(drawn.note, heard[step / 8]);
+    }
+  }
+});
+
+test("a copy sounds like the row over changing chords too, and keeps those notes", () => {
+  for (let seed = 1; seed < 20; seed++) {
+    const row = overChords((melodics) => melodics.setRow(0, newRow(seed), false));
+    const own = overChords((melodics) => (melodics.setRow(0, newRow(seed), false), melodics.usePhrase(0, true)));
+    const steps = stepsIn(own.slotsOf(0)!);
+    const copy = pitches(own, steps * 2);
+    assert.deepEqual(copy.slice(0, copy.length / 2), pitches(row, steps));
+    assert.deepEqual(copy.slice(copy.length / 2), copy.slice(0, copy.length / 2));
+  }
+});
+
+test("Loops plays the first notes with the rests after them, and lines up at the next bar", () => {
+  const melodics = line((each) => {
+    each.usePhrase(0, true);
+    each.setSlots(0, phrase(slot(0, 3), slot(1, 2), slot(0, 1, { on: false }), slot(2, 2), slot(3, 2)));
+    each.setLoop(0, 2);
+  });
+  assert.deepEqual(melodics.loopOf(0), { count: 2, all: 4 });
+  const times = (steps: number) => struck(melodics, steps).map(({ time }) => time / 6);
+  assert.deepEqual(times(14), [0, 3, 6, 9, 12]);
+  // The bar played last ends at step 13, so the loop starts over at 16 instead of 18.
+  melodics.lineUp();
+  assert.deepEqual(
+    [15, 16, 18, 19].map((step) => melodics.noteOf(0, step)?.cell ?? null),
+    [1, 0, null, 1],
+  );
+  assert.deepEqual(times(20), [0, 3, 6, 9, 12, 15, 18]);
+  melodics.setLoop(0, 99);
+  melodics.setSlots(0, addAfter(melodics.slotsOf(0)!, 4));
+  assert.deepEqual(melodics.loopOf(0), { count: 5, all: 5 });
+  melodics.setLoop(0, 0);
+  assert.equal(melodics.loopOf(0).count, 1);
+});

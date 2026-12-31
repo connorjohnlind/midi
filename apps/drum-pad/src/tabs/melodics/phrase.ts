@@ -137,6 +137,7 @@ export function removeNote(id: LineId) {
 export function clearNotes(id: LineId) {
   separate();
   change(id, "clear", () => Array.from({ length: SLOTS }, emptySlot));
+  melodics.setLoop(id, SLOTS);
   choose(id, 0);
 }
 

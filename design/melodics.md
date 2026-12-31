@@ -81,13 +81,16 @@ returns the line to a row.
 Up to 16 notes you write play instead of the row. The rules are in
 [`phrase.ts`](../packages/midi/src/engine/phrase.ts).
 
-- **A note is a scale step from home,** the chord's root nearest to Register, so the line keeps its
-  shape and follows the chords. A note outside the scale keeps its distance in semitones from the
+- **A note is a scale step from home,** the key's root nearest to Register, so it stays at its pitch
+  while the chords change. With **Chords move them** on, home and the scale are the chord's, so the
+  line keeps its shape and moves with each chord. A note outside the scale keeps its distance in semitones from the
   scale step below it.
 - **Notes follow one another,** each with its own length from 1 to 16 steps. A length of 0 is an
   empty place. There is no grid to place them on, so one knob is one note, and any loop length is
   possible.
 - **Notes stay on 25 keys,** from C to C around Register. One past the edge moves by octaves.
+- **Loops** plays only the first of them. It has Polymeter's place on a controller screen, because
+  it does for your notes what Polymeter does for a row's.
 - **They start as a copy** of what the line plays: two bars when their notes fit in 16, or one. The
   copy leaves out Shift, Drop and Transpose, which then work on it as they did on the row.
 - **Shift, Drop, Swing, Accent, Slide, Register, Transpose and Pace** work as on a row. Polymeter

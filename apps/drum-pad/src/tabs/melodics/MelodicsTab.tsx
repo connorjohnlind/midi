@@ -1,6 +1,6 @@
 import { cellAt, lanesOf, type LineId, type Mode, NOTE_NAMES, START, STEPS } from "@connorjohnlind/midi";
 import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
-import { type ReactNode, useEffect } from "react";
+import { Fragment, type ReactNode, useEffect } from "react";
 import { BarsSelect, ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { useIsFromLink, useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony, swing } from "../../services.ts";
@@ -12,7 +12,7 @@ import { hintOf, KNOB_ROWS, labelOf, PHRASE_KNOBS } from "./knobs.ts";
 import { melodics, melodicsPlayer, melodicsTake, startRow, takeBars, WRITTEN_KNOBS } from "./melodics.ts";
 import { NotesLane } from "./NotesLane.tsx";
 import { keyboardChannel, openLine, page, songStepNow } from "./phrase.ts";
-import { PhraseEditor, PhraseKnobs, PhrasePages, PhraseTools } from "./PhraseEditor.tsx";
+import { LineUp, LoopKnob, PhraseEditor, PhraseKnobs, PhrasePages, PhraseTools } from "./PhraseEditor.tsx";
 import { WrittenNotes } from "./WrittenNotes.tsx";
 import "./melodics.css";
 
@@ -24,6 +24,10 @@ const LINES = [
 const MOVES = [
   { value: "step", label: "Every step" },
   { value: "hit", label: "Every hit" },
+];
+const OFF_ON = [
+  { value: "off", label: "Off" },
+  { value: "on", label: "On" },
 ];
 const KEYBOARDS = [
   { value: 0, label: "Its own port" },
@@ -188,18 +192,21 @@ export const MelodicsTab = () => {
           {knobRows.map(({ title, knobs: ids }) => (
             <KnobGroup key={title} title={title || undefined} columns={written ? 3 : 4}>
               {ids.map((knob) => (
-                <Knob
-                  key={knob}
-                  label={labelOf(knob)}
-                  centerLabel={String(Math.round(knobs[knob] * 100))}
-                  hint={hintOf(knob, knobs, chord, followsA, source)}
-                  value={knobs[knob]}
-                  start={START[knob]}
-                  onChange={(value) => setKnob(id, knob, value)}
-                />
+                <Fragment key={knob}>
+                  {isPhrase && knob === "drop" && <LoopKnob id={id} />}
+                  <Knob
+                    label={labelOf(knob)}
+                    centerLabel={String(Math.round(knobs[knob] * 100))}
+                    hint={hintOf(knob, knobs, chord, followsA, source)}
+                    value={knobs[knob]}
+                    start={START[knob]}
+                    onChange={(value) => setKnob(id, knob, value)}
+                  />
+                </Fragment>
               ))}
             </KnobGroup>
           ))}
+          {isPhrase && phrasePage === "shape" && <LineUp />}
         </div>
       </div>
       <section className="settings" aria-label="Melodics settings">
@@ -220,6 +227,19 @@ export const MelodicsTab = () => {
         {isPhrase && (
           <Select label="MIDI keyboard" options={KEYBOARDS} value={keyboard} onValueChange={keyboardChannel.set} />
         )}
+        {isPhrase && (
+          <Choice label="Chords move them">
+            <Toggle
+              options={OFF_ON}
+              value={melodics.followsChords(id) ? "on" : "off"}
+              onValueChange={(next) => melodics.setFollows(id, next === "on")}
+              ariaLabel="Chords move your notes"
+              size="xs"
+              uniformWidth
+              fullWidth
+            />
+          </Choice>
+        )}
         {source === "row" && (
           <Choice label="Notes move">
             <Toggle
@@ -236,10 +256,7 @@ export const MelodicsTab = () => {
         {source !== "written" && (
           <Choice label="Restart every 8 bars">
             <Toggle
-              options={[
-                { value: "off", label: "Off" },
-                { value: "on", label: "On" },
-              ]}
+              options={OFF_ON}
               value={restart ? "on" : "off"}
               onValueChange={(next) => melodics.state.set({ ...melodics.state.get(), restart: next === "on" })}
               ariaLabel="Restart every 8 bars"

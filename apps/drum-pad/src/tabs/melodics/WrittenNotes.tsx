@@ -16,12 +16,21 @@ type WrittenNotesProps = {
   muted: boolean;
   /** The part of it being edited. */
   chosen?: { step: number; length: number } | null;
+  /** Where it starts again. What comes after is drawn faintly. */
+  until?: number;
   /** Called with the step that was tapped. */
   onChoose?: (step: number) => void;
 };
 
 /** A written melody, one bar to a row, with higher notes higher up. */
-export const WrittenNotes = ({ line: { steps, notes }, step, muted, chosen, onChoose }: WrittenNotesProps) => {
+export const WrittenNotes = ({
+  line: { steps, notes },
+  step,
+  muted,
+  chosen,
+  until = steps,
+  onChoose,
+}: WrittenNotesProps) => {
   const pitches = notes.map(({ note }) => note);
   const low = Math.min(...pitches);
   const span = Math.max(1, Math.max(...pitches) - low);
@@ -67,7 +76,7 @@ export const WrittenNotes = ({ line: { steps, notes }, step, muted, chosen, onCh
                     width: `${((end - start) / (to - from)) * 100}%`,
                     bottom: ((note - low) / span) * (height - NOTE_HEIGHT),
                     height: NOTE_HEIGHT,
-                    opacity: isSounding ? 1 : 0.4 + (velocity / 127) * 0.6,
+                    opacity: step >= until ? 0.25 : isSounding ? 1 : 0.4 + (velocity / 127) * 0.6,
                   }}
                 >
                   {start === step && fullName(note)}

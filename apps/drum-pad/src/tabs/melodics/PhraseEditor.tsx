@@ -6,7 +6,6 @@ import {
   MOST_PHRASE_STEPS,
   MOST_SLOT_STEPS,
   mod,
-  nextStartOf,
   shiftSteps,
   type Slot,
   slotDuring,
@@ -55,20 +54,23 @@ function readPhrase(id: LineId, step: number | null) {
   const slots = melodics.slotsOf(id)!;
   const { knobs, muted } = melodics.state.get().lines[id];
   const at = step ?? 0;
-  const lane = melodics.laneStep(at);
+  const played = melodics.playedOf(id);
+  const since = melodics.phraseStep(at);
   const noteOf = (slot: Slot, i: number) => slotNote(slot, melodics.placeOf(id, i, at));
-  const during = step === null || muted ? -1 : slotDuring(slots, knobs, lane);
-  const start = during < 0 ? null : nextStartOf(slots, during, knobs, lane);
+  const during = step === null || muted ? -1 : slotDuring(played, knobs, since);
+  const start = during < 0 ? null : melodics.startOf(id, during, at);
   // Drop can silence it, and Transpose can move it.
-  const sounding = start === null || start > lane ? null : melodics.noteOf(id, at - lane + start);
-  return { slots, knobs, muted, lane, noteOf, now: sounding ? during : -1, sounding: sounding?.note ?? null };
+  const sounding = start === null || start > at ? null : melodics.noteOf(id, start);
+  return { slots, played, knobs, muted, since, noteOf, now: sounding ? during : -1, sounding: sounding?.note ?? null };
 }
 
 /** The notes you wrote on a roll and on 25 keys, and the buttons for the chosen one. */
 export const PhraseEditor = ({ id, step }: PhraseProps) => {
   const slot = useValue(chosen)[id];
-  const { slots, knobs, muted, lane, noteOf, sounding } = readPhrase(id, step);
+  const { slots, played, knobs, muted, since, noteOf, sounding } = readPhrase(id, step);
   const total = stepsIn(slots);
+  const loop = stepsIn(played);
+  const { count, all } = melodics.loopOf(id);
   const starts = startsOf(slots);
   const now = slots[slot];
   const low = lowestKey(knobs);
@@ -86,7 +88,8 @@ export const PhraseEditor = ({ id, step }: PhraseProps) => {
       {total ? (
         <WrittenNotes
           line={melodics.phraseLine(id, step ?? 0)!}
-          step={step === null ? null : mod(lane - shiftSteps(knobs), total)}
+          step={step === null || !loop ? null : mod(since - shiftSteps(knobs), loop)}
+          until={loop}
           muted={muted}
           chosen={now.length ? { step: starts[slot], length: now.length } : null}
           onChoose={(at) =>
@@ -110,7 +113,10 @@ export const PhraseEditor = ({ id, step }: PhraseProps) => {
           Note {slot + 1}: {!now.length ? "empty" : `${now.on ? fullName(target!) : "rest"}, ${stepsText(now.length)}`}
           {now.pinned ? ", pinned" : ""}
         </span>
-        <span>{lengthText(total)}</span>
+        <span>
+          {lengthText(loop)}
+          {count < all ? `, ${count} of ${all} notes` : ""}
+        </span>
       </p>
       <div className="actions phrase-actions">
         <Action onClick={() => toggleRest(id, slot)}>{isNote(now) ? "Rest" : "Note"}</Action>
@@ -168,11 +174,27 @@ export const PhrasePages = () => (
   />
 );
 
+/** How many of the notes play before they start again, and a way to start them over with the bar. */
+export const LoopKnob = ({ id }: { id: LineId }) => {
+  const { count, all } = melodics.loopOf(id);
+  return (
+    <Knob
+      label="Loops"
+      centerLabel={String(count)}
+      hint={count < all ? `of ${all} notes` : "all notes"}
+      value={all ? count / all : 0}
+      start={1}
+      onChange={(value) => melodics.setLoop(id, Math.round(value * all))}
+    />
+  );
+};
+export const LineUp = () => <Action onClick={melodics.lineUp}>Line up with the bar</Action>;
+
 /** 16 knobs, one for each note: its pitch, or its length. */
 export const PhraseKnobs = ({ id, step }: PhraseProps) => {
   const isNotes = useValue(page) === "notes";
   const slot = useValue(chosen)[id];
-  const { slots, knobs, noteOf, now } = readPhrase(id, step);
+  const { slots, played, knobs, noteOf, now } = readPhrase(id, step);
   const low = lowestKey(knobs);
   return (
     <div className="note-knobs">
@@ -183,7 +205,7 @@ export const PhraseKnobs = ({ id, step }: PhraseProps) => {
         const states = [
           i === slot && "chosen",
           i === now && "sounding",
-          !isNote(each) && "silent",
+          !isNote(played[i]) && "silent",
           each.pinned && "pinned",
         ];
         return (

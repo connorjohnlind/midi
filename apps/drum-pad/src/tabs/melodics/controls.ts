@@ -9,6 +9,7 @@ import {
   rangeKnob,
   SLOTS,
   START,
+  stepKnob,
   type SurfaceKnob,
 } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
@@ -97,9 +98,30 @@ function back(line: LineId) {
   return "Back";
 }
 
+function loopKnob(line: LineId): SurfaceKnob {
+  const { all } = melodics.loopOf(line);
+  return stepKnob({
+    short: "Loop",
+    label: "Loops",
+    min: Math.min(1, all),
+    max: all,
+    start: all,
+    get: () => melodics.loopOf(line).count,
+    set: (next) => melodics.setLoop(line, next),
+    text: (count) => `${count} of ${all}`,
+    tap() {
+      melodics.lineUp();
+      return "Loops lined up";
+    },
+  });
+}
+
 /** What stands in the places of the knobs that only shape a row, while your own notes play. */
 const phraseKnobs = (line: LineId): Partial<Record<KnobId, SurfaceKnob>> => ({
   density: muteKnob(partOf(line)),
+  polymeter: loopKnob(line),
+  // Loops has Polymeter's place, so it moves to one that only a row uses.
+  order: coreKnob(line, "polymeter"),
   notes: {
     short: "Row",
     label: "Back to the row",

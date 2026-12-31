@@ -1,4 +1,4 @@
-import type { Harmony } from "./harmony.ts";
+import { type Harmony, homeChord } from "./harmony.ts";
 import {
   barsPerTick,
   mutate,
@@ -6,12 +6,15 @@ import {
   noteAt,
   shiftSteps,
   START,
+  transposeAt,
   type Knobs,
   type LineNote,
   type Row,
 } from "./lanes.ts";
 import type { Notes, SoundingNote } from "./notes.ts";
 import {
+  isNote,
+  looped,
   mutateSlots,
   nextStartOf,
   phraseNoteAt,
@@ -56,7 +59,15 @@ export type Line = {
   /** Plays instead of the row, when there is one. */
   written?: WrittenLine | null;
   /** The notes you wrote. They play instead of all the rest while `isOn`. */
-  phrase?: { slots: Slot[]; past: Slot[][]; isOn: boolean };
+  phrase?: {
+    slots: Slot[];
+    past: Slot[][];
+    isOn: boolean;
+    /** How many of the notes play before they start again. All of them when it is missing. */
+    loop?: number | null;
+    /** Whether the chords move the notes. Otherwise they stay where they were written, in the key. */
+    follows?: boolean;
+  };
 };
 /** What a line plays. */
 export type LineSource = "row" | "written" | "phrase";
@@ -91,6 +102,10 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
   const last: [LineNote | null, LineNote | null] = [null, null];
   const sounding: [SoundingNote | null, SoundingNote | null] = [null, null];
 
+  // Where the notes you wrote last started over, and where they will next. A song that starts again does it by itself.
+  let origin = { from: 0, next: 0 };
+  let latestStep = -1;
+
   const change = (id: LineId, part: Partial<Line>) => {
     const lines: [Line, Line] = [...state.get().lines];
     lines[id] = { ...lines[id], ...part };
@@ -118,24 +133,41 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
   };
   /** The notes you wrote on the line it reads, or null before there are any. */
   const slotsOf = (id: LineId) => state.get().lines[ownerOf(id)].phrase?.slots ?? null;
-  /** Back returns to the notes before, unless `remember` is false. */
-  const setSlots = (id: LineId, slots: Slot[], remember = true) => {
+  /** The ones that play. */
+  const playedOf = (id: LineId) => looped(slotsOf(id)!, state.get().lines[ownerOf(id)].phrase!.loop);
+  const changePhrase = (id: LineId, part: Partial<NonNullable<Line["phrase"]>>) => {
     const owner = ownerOf(id);
     const { phrase } = state.get().lines[owner];
-    if (!phrase) return;
-    const past = remember ? [...phrase.past, phrase.slots].slice(-MOST_ROWS) : phrase.past;
-    change(owner, { phrase: { ...phrase, slots, past } });
+    if (phrase) change(owner, { phrase: { ...phrase, ...part } });
   };
-  const placeAt = (id: LineId, step: number) => placeIn(state.get().lines[id].knobs, harmony.chordAt(step));
+  const originAt = (step: number) => {
+    const from = step >= origin.next ? origin.next : origin.from;
+    return Math.max(from, step - laneStep(step));
+  };
+  /** Steps since the notes you wrote last started over. */
+  const phraseStep = (step: number) => step - originAt(step);
+  /** The chord your own notes are measured against. */
+  const phraseChord = (id: LineId, step: number) =>
+    state.get().lines[ownerOf(id)].phrase?.follows ? harmony.chordAt(step) : homeChord(harmony.key.get());
+  /** Back returns to the notes before, unless `remember` is false. */
+  const setSlots = (id: LineId, slots: Slot[], remember = true) => {
+    const { phrase } = state.get().lines[ownerOf(id)];
+    if (!phrase) return;
+    changePhrase(id, { slots, past: remember ? [...phrase.past, phrase.slots].slice(-MOST_ROWS) : phrase.past });
+  };
+  const placeAt = (id: LineId, step: number) => placeIn(state.get().lines[id].knobs, phraseChord(id, step));
   /** The home note, scale and keys that slot `i` has where it plays now, or next. */
-  const placeOf = (id: LineId, i: number, step: number) => {
-    const at = laneStep(step);
-    return placeAt(id, step - at + nextStartOf(slotsOf(id)!, i, state.get().lines[id].knobs, at));
+  const placeOf = (id: LineId, i: number, step: number) => placeAt(id, startOf(id, i, step));
+  /** The song step where slot `i` starts now, or next. One past the end of the loop is placed as if they all played. */
+  const startOf = (id: LineId, i: number, step: number) => {
+    const played = playedOf(id);
+    const slots = played[i].length ? played : slotsOf(id)!;
+    return originAt(step) + nextStartOf(slots, i, state.get().lines[id].knobs, phraseStep(step));
   };
   const noteOf = (id: LineId, step: number) => {
     const { knobs, everyHit } = state.get().lines[id];
     if (sourceOf(id) === "phrase")
-      return phraseNoteAt(slotsOf(id)!, rowOf(id), knobs, laneStep(step), harmony.chordAt(step));
+      return phraseNoteAt(playedOf(id), rowOf(id), knobs, laneStep(step), phraseChord(id, step), phraseStep(step));
     return rowNoteOf(id, step, knobs, everyHit);
   };
   const rowNoteOf = (id: LineId, step: number, knobs: Knobs, everyHit: boolean) => {
@@ -153,15 +185,43 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
     sourceOf,
     slotsOf,
     setSlots,
+    playedOf,
     placeOf,
-    /** The notes you wrote as they sound now, or null before there are any. */
+    startOf,
+    phraseStep,
+    /** How many of the notes you wrote play before they start again, and how many there are. */
+    loopOf(id: LineId) {
+      const all = slotsOf(id)?.filter(isNote).length ?? 0;
+      return { count: Math.min(all, state.get().lines[ownerOf(id)].phrase?.loop ?? all), all };
+    },
+    /** With all of them, notes you add later play too. */
+    setLoop(id: LineId, count: number) {
+      const all = slotsOf(id)?.filter(isNote).length ?? 0;
+      changePhrase(id, { loop: count >= all ? null : Math.max(1, count) });
+    },
+    followsChords: (id: LineId) => state.get().lines[ownerOf(id)].phrase?.follows ?? false,
+    setFollows: (id: LineId, follows: boolean) => changePhrase(id, { follows }),
+    /** Starts the notes you wrote over at the next bar, on both lines. */
+    lineUp() {
+      if (latestStep < 0) return;
+      const from = latestStep >= origin.next ? origin.next : origin.from;
+      origin = { from, next: (Math.floor(latestStep / STEPS) + 1) * STEPS };
+    },
+    /** The notes you wrote with the pitches they have now, Transpose included, or null before there are any. */
     phraseLine(id: LineId, step: number): WrittenLine | null {
       const slots = slotsOf(id);
       if (!slots) return null;
       const starts = startsOf(slots);
       const notes = slots.flatMap((slot, i) =>
         slot.on && slot.length
-          ? [{ step: starts[i], note: slotNote(slot, placeOf(id, i, step)), length: slot.length, velocity: 100 }]
+          ? [
+              {
+                step: starts[i],
+                note: slotNote(slot, placeOf(id, i, step), movedAt(id, startOf(id, i, step))),
+                length: slot.length,
+                velocity: 100,
+              },
+            ]
           : [],
       );
       return { steps: stepsIn(slots), notes };
@@ -174,7 +234,10 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
       else if (isOn) change(owner, { phrase: { slots: copyOf(owner, step), past: [], isOn } });
     },
     /** Writes what the row or the written line plays over your own notes. */
-    copyInto: (id: LineId, step = 0) => setSlots(id, copyOf(ownerOf(id), step)),
+    copyInto(id: LineId, step = 0) {
+      setSlots(id, copyOf(ownerOf(id), step));
+      changePhrase(id, { loop: null });
+    },
     setKnob: (id: LineId, knob: keyof Knobs, value: number) =>
       change(id, { knobs: { ...state.get().lines[id].knobs, [knob]: value } }),
     canGoBack(id: LineId) {
@@ -195,12 +258,19 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
       if (row) change(owner, { row, past });
     },
     play(step: number, at: StepTime, notes: Notes) {
+      if (step < latestStep) origin = { from: 0, next: 0 };
+      latestStep = step;
       for (const id of [0, 1] as const) {
         rewrite(id, step);
         playLine(id, step, at, notes);
       }
     },
   };
+
+  /** The scale steps Transpose adds at a step. */
+  function movedAt(id: LineId, step: number) {
+    return transposeAt(rowOf(id), state.get().lines[id].knobs, laneStep(step));
+  }
 
   /** Mutate runs on a line's own row, on the same slow clock as Transpose. */
   function rewrite(id: LineId, step: number) {
@@ -209,7 +279,7 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
     const source = sourceOf(id);
     if (source === "written" || !knobs.mutate || step % (barsPerTick(knobs) * STEPS)) return;
     if (source === "phrase") {
-      const next = mutateSlots(phrase!.slots, row.seed, knobs, ticks + 1);
+      const next = mutateSlots(phrase!.slots, row.seed, knobs, ticks + 1, phrase!.loop);
       if (next !== phrase!.slots) setSlots(id, next);
     } else {
       const next = mutate(row, knobs, ticks + 1);
@@ -224,7 +294,7 @@ export function createMelodics(harmony: Harmony, first: MelodicsState = melodics
     const shift = shiftSteps(knobs);
     const plain = { ...knobs, drop: 0, transpose: 0 };
     const read = (steps: number) => {
-      const from = Math.max(0, Math.floor((step - shift) / steps) * steps) + shift;
+      const from = originAt(step) + Math.max(0, Math.floor((phraseStep(step) - shift) / steps) * steps) + shift;
       const notes: PhraseNote[] = [];
       for (let at = 0; at < steps; at++) {
         const place = placeAt(id, from + at);

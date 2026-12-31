@@ -145,13 +145,17 @@ copy of a bar or two of what the line plays, and **Row** goes back to it. Your n
 - **Lengths** has the same knobs for how many 16ths each one lasts. Notes play one after another,
   so the loop is as long as all of them together, up to 8 bars. A loop that isn't whole bars
   drifts against the other parts.
-- **Shape** has the knobs of the row that also work here. Gate at 60 plays each length in full.
+- **Shape** has the knobs of the row that also work here. **Loops** sets how many of your notes
+  play before they start again: at 5 of 10, only the first five do, with the rests after them.
+  **Line up with the bar** starts them over at the next bar. Gate at 60 plays each length in full.
   Above it, a note rings over the rests after it.
 - **Add** copies the chosen note after itself, **Delete** closes the gap, and **Pin** keeps Mutate
   away from it. **Back** undoes the last 16 changes.
-- **Notes are steps of the scale from home,** the chord's root, so they follow the chords while
-  the Chords tab plays. A key outside the scale stays outside it. The keyboard is the 25 keys
-  around the line's Register, and every note stays on it.
+- **Chords move them** says what your notes do while the Chords tab plays. Off, they stay at the
+  pitch you wrote while the chords change under them. On, they are steps up and down from each
+  chord's root, so the whole line moves with it. Transpose, Register and Key move them either way.
+- **The keyboard is the 25 keys around the line's Register,** and every note stays on it. The keys
+  can write notes outside the scale too.
 - **A MIDI keyboard** connected to the phone or computer writes notes too, while My notes is open.
   If it arrives through the box's port, choose its channel under **MIDI keyboard**.
 
@@ -275,10 +279,10 @@ again for all lines. Turning 8 reaches the others. Writing shows 16 steps of the
 | | 14 Copy this beat to the other | 15 Morph, tap for beat A or B | |
 
 On Melodics, tap 5 for line A or 6 for line B. While a row plays, tap 9 for a new row and 10 to
-go back. While your own notes play, tap 1 to mute, 9 to return to the row and 10 to undo.
-Writing has a knob for each note: turn for the note, tap for a rest or a note, hold and turn for
-its length, and hold to pin it. **More** has the lengths. The first turn starts your notes from
-what the row plays.
+go back. While your own notes play, tap 1 to mute, 9 to return to the row and 10 to undo. Turn 3
+for Loops, or tap it to line them up. Polymeter is on 11. Writing has a knob for each note: turn
+for the note, tap for a rest or a note, hold and turn for its length, and hold to pin it. **More**
+has the lengths. The first turn starts your notes from what the row plays.
 
 - **Not tried on a real E16 yet.** It was built from OXI's protocol and tested against a
   simulated one. If the E16 doesn't answer, its plain scene goes on working as above.
