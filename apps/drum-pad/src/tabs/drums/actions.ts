@@ -11,6 +11,7 @@ import {
   HIT,
   LINE_START,
   sideAt,
+  STEPS,
   writeStep,
 } from "@connorjohnlind/midi";
 import { swing } from "../../services.ts";
@@ -120,6 +121,12 @@ export function turn(id: KnobId, value: number) {
 /** Chooses a line, for the steps and the knobs. */
 export const choose = (chosen: number) => changeDrums({ chosen, forAll: false });
 export const shapeAll = (forAll: boolean) => changeDrums({ forAll });
+
+/** Which 16 steps of the open line a controller writes, counted from 0. */
+export const writeBar = createValue(0);
+export const barCount = () => Math.ceil(linesNow()[drums.get().chosen].cells.length / STEPS);
+/** The first step a controller writes. A shorter line than before shows its last bar. */
+export const firstWritten = () => Math.min(writeBar.get(), barCount() - 1) * STEPS;
 
 /** The level a step shows, counted from 0 in the chosen line. */
 export function levelAt(step: number): Level {

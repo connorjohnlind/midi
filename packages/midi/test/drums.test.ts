@@ -131,3 +131,14 @@ test("every setting plays whole velocities, the same way each time", () => {
     assert.deepEqual(play(), play());
   }
 });
+
+test("a loop can start over in the middle of the song", () => {
+  const beats = both(withKnobs(writtenLine([100, 0, 0, 0, 0, 0, 0], 1), { accent: 0.5 }));
+  const lines = linesAt(beats, ALL_START, 0);
+  const at = (from?: number) => [14, 16, 21, 23].map((step) => drumVelocityAt(beats, lines, 0, step, from) > 0);
+  assert.deepEqual(at(), [true, false, true, false]);
+  assert.deepEqual(
+    [16, 21, 23].map((step) => drumVelocityAt(beats, lines, 0, step, 16) > 0),
+    [true, false, true],
+  );
+});

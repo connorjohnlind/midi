@@ -1,9 +1,9 @@
-import { PLAY_START } from "@connorjohnlind/midi";
-import { Knob, Toggle, useValue } from "@connorjohnlind/ui";
-import { harmony, swing } from "../../services.ts";
-import { chords, playKnobs, setPlayKnob, shownLoop } from "./chords.ts";
+import { Button, Knob, Toggle, useValue } from "@connorjohnlind/ui";
+import { harmony } from "../../services.ts";
+import { chords, isKeepable, keepPlay, shownLoop } from "./chords.ts";
 import "./controls.ts";
-import { PLAY_KNOBS, playText, WRITE_KNOBS } from "./knobs.ts";
+import { PlayKnobGrid } from "./HitsCard.tsx";
+import { LOOP_KNOBS, WRITE_KNOBS } from "./knobs.ts";
 import { setTools, tools } from "./tools.ts";
 
 const SIZE = 44;
@@ -11,9 +11,8 @@ const PAGES = [
   { value: "write", label: "Write" },
   { value: "play", label: "Play" },
 ];
-const nameOfKnob = (id: string) => id[0].toUpperCase() + id.slice(1);
 
-/** The 16 knobs of a controller: Write changes the selected chord, and Play moves the whole loop. */
+/** Write changes the selected chord, and Play moves the whole loop. */
 export const KnobCard = () => {
   const { page } = useValue(tools);
   return (
@@ -66,27 +65,16 @@ const WriteKnobs = () => {
 
 const PlayKnobs = () => {
   const state = useValue(chords);
-  useValue(swing);
-  const knobs = playKnobs(state);
+  const canKeep = isKeepable(state);
   return (
     <>
-      <div className="chord-knobs">
-        {PLAY_KNOBS.map((id) => (
-          <div key={id}>
-            <Knob
-              label={nameOfKnob(id)}
-              showLabel={false}
-              centerLabel={playText(id, knobs)}
-              value={knobs[id]}
-              start={PLAY_START[id]}
-              size={SIZE}
-              onChange={(value) => setPlayKnob(id, value)}
-            />
-            <span aria-hidden="true">{nameOfKnob(id)}</span>
-          </div>
-        ))}
-      </div>
-      {knobs.drift > 0 && !state.split && <p>Drift needs Voices set to a channel each, below.</p>}
+      <PlayKnobGrid ids={LOOP_KNOBS}>
+        <Button type="button" className="keep" disabled={!canKeep} onClick={keepPlay}>
+          Keep
+        </Button>
+      </PlayKnobGrid>
+      {canKeep && <p>Keep writes the chords as they sound into the loop, and puts the knobs that changed them back.</p>}
+      {state.play.drift > 0 && !state.split && <p>Drift needs Voices set to a channel each, below.</p>}
     </>
   );
 };

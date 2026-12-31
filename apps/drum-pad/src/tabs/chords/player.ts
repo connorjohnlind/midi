@@ -8,15 +8,20 @@ import {
   PLAY_START,
   type Play,
   type PlayKnobs,
+  pushOf,
   type SoundingNote,
   type StepTime,
   strikeAt,
+  STEPS,
+  waitsForHit,
   TAKE_GAP_TICKS,
   TICKS_PER_STEP,
 } from "@connorjohnlind/midi";
 
 const MOST_CHANNEL = 16;
 const SHORTEST_STEPS = 0.5;
+/** How far to look for the hit before or after a step. */
+const REACH = 128;
 /** How much later each voice starts than the one below, with Strum all the way up, in 16ths. */
 const STRUM_STEPS = 0.5;
 /** The pitch bend range most synths start with, in semitones. */
@@ -33,33 +38,51 @@ export type ChordOutput = {
 };
 
 /** What to play at a step. */
-export type Performance = ChordOutput & { loop: LoopChord[]; knobs?: PlayKnobs };
+export type Performance = ChordOutput & { loop: LoopChord[]; knobs?: PlayKnobs; muted?: boolean };
 
 export const channelOf = (voice: number, { channel, bassChannel, split }: ChordOutput) =>
   !voice ? bassChannel : split ? ((channel + voice - 2) % MOST_CHANNEL) + 1 : channel;
 
 /** Everything about the chord at a step that both players need. */
-function lookAt(step: number, { loop, knobs = PLAY_START, ...output }: Performance) {
-  const { index, start, end } = chordIndexAt(loop, step);
+function lookAt(step: number, read: (step: number) => Performance) {
+  const { loop, knobs = PLAY_START, muted, ...output } = read(step);
+  const push = pushOf(knobs);
   const total = loopSteps(loop);
-  const round = step - (((step % total) + total) % total);
-  const strike = (at: number) => strikeAt(at, start, round, knobs);
-  const before = loop[(index - 1 + loop.length) % loop.length];
-  const { notes, linger = [], length } = loop[index];
+  /** The chord that is due at a step, which Push reads early or late. */
+  const dueAt = (at: number) => {
+    const { index, start, end } = chordIndexAt(loop, at + push);
+    return { index, start: start - push, end: end - push };
+  };
+  const strike = (at: number) => {
+    const round = Math.floor((at + push) / total) * total - push;
+    return strikeAt(at, dueAt(at).start, round, knobs);
+  };
+  const waits = waitsForHit(knobs);
+  const due = dueAt(step);
   const velocity = strike(step);
   let struck = velocity;
-  for (let at = step - 1; !struck && at >= start; at--) struck = strike(at);
+  let since = step;
+  // When chords wait for a hit, the one before rings past its own end until then.
+  for (const first = waits ? step - REACH : due.start; !struck && since > first;) struck = strike(--since);
   let next = step + 1;
-  while (next < end && !strike(next)) next++;
+  for (const last = waits ? step + REACH : due.end; next < last && !strike(next);) next++;
+  const { index, start } = dueAt(since);
+  // A chord that rings on from the time round before keeps the notes it had there.
+  const from = since < step ? read(since).loop : loop;
+  const before = from[(index - 1 + from.length) % from.length];
+  const { notes, linger = [], length } = from[index];
   return {
-    start,
-    end,
     knobs,
+    /** Whether a strike also strikes the notes that already ring. */
+    strikesAll: waits || step !== due.start || knobs.gate < 1,
     velocity,
-    /** The velocity of the last strike, or 0 if the chord is silent so far. */
+    /** The velocity of the last strike, or 0 if it is silent so far. */
     struck,
+    /** The steps of the last strike and of the next one, or where the chord ends. */
+    since,
+    next,
     voices: notes.flatMap((note, voice) => {
-      if (isThinned(voice, knobs)) return [];
+      if (muted || isThinned(voice, knobs)) return [];
       const late = before.notes[voice] === note ? 0 : Math.min(linger[voice] ?? 0, length - 1);
       return [
         {
@@ -73,8 +96,20 @@ function lookAt(step: number, { loop, knobs = PLAY_START, ...output }: Performan
       ];
     }),
     /** Where a note struck now ends, in 16ths. */
-    until: knobs.gate === 1 ? end : step + Math.max(SHORTEST_STEPS, (next - step) * knobs.gate),
+    until: knobs.gate === 1 ? (waits ? next : due.end) : step + Math.max(SHORTEST_STEPS, (next - step) * knobs.gate),
   };
+}
+
+/** Every strike of the time round the loop that a step is in, by chord and how far into it. */
+export function strikesAround(step: number, { loop, knobs = PLAY_START }: Performance) {
+  const push = pushOf(knobs);
+  const total = loopSteps(loop);
+  const round = Math.floor((step + push) / total) * total;
+  return Array.from({ length: total }, (_, i) => {
+    const { index, start, end } = chordIndexAt(loop, round + i);
+    const velocity = strikeAt(round + i - push, start - push, round - push, knobs);
+    return { index, done: (round + i - start) / (end - start), velocity, isBar: (round + i - push) % STEPS === 0 };
+  });
 }
 
 /** A position between steps, in ticks. */
@@ -91,10 +126,8 @@ export function createChordPlay(read: (step: number) => Performance): Play {
   const held: SoundingNote[] = [];
   return (step, at, notes: Notes) => {
     const performance = read(step);
-    const now = lookAt(step, performance);
-    const { start, end, knobs, velocity, struck, voices, until } = now;
+    const { knobs, strikesAll, velocity, struck, voices, until } = lookAt(step, read);
     const isHeld = knobs.gate === 1;
-    const isFirst = step === start;
     const sounds = (voice: number) => held[voice] && notes.isSounding(held[voice]);
     held.forEach((note, voice) => {
       if (sounds(voice) && (!struck || !voices.some((each) => each.voice === voice))) notes.end(note, at.tick);
@@ -102,11 +135,11 @@ export function createChordPlay(read: (step: number) => Performance): Play {
     for (const { voice, note, channel, arrives, delay } of voices) {
       notes.bend(channel, performance.split ? driftAt(voice, step, knobs) / BEND_RANGE : 0, at.time);
       if (!struck) continue;
-      const isStruck = velocity > 0 && (!isFirst || !isHeld || performance.strikeAgain);
+      const isStruck = velocity > 0 && (strikesAll || performance.strikeAgain);
       const ringing = sounds(voice) ? held[voice] : null;
       const isSame = ringing?.note === note && ringing.channel === channel;
       if (ringing && isSame && !isStruck) {
-        if (isHeld) ringing.endTick = at.tickOf(end);
+        if (isHeld) ringing.endTick = at.tickOf(until);
         continue;
       }
       // While the page is hidden a note can't ring until its end is due, so each chord is only struck once.
@@ -124,16 +157,17 @@ export function createChordPlay(read: (step: number) => Performance): Play {
 /**
  * Plays a loop for a box to record. Every strike sounds all its notes together and
  * ends them together before the next, because a trig has one length for all its
- * notes. A voice that lingers starts when it arrives.
+ * notes. A voice that lingers starts when it arrives. A chord that rings as the take
+ * starts is struck there, because the box can't hold a note over the end of its loop.
  */
-export const createChordTakePlay =
-  (read: (step: number) => Performance): Play =>
-  (step, at, notes) => {
+export function createChordTakePlay(read: (step: number) => Performance): Play {
+  let isStart = true;
+  return (step, at, notes) => {
     const performance = read(step);
-    const { velocity, struck, voices, end, knobs } = lookAt(step, performance);
+    const { velocity: strike, struck, voices, since, next, knobs } = lookAt(step, read);
+    const velocity = strike || (isStart && step < since + (next - since) * knobs.gate ? struck : 0);
+    isStart = false;
     if (!struck) return;
-    let next = step + 1;
-    while (next < end && !lookAt(next, performance).velocity) next++;
     const length = (next - step) * knobs.gate;
     for (const { voice, note, channel, isLate, arrives, delay } of voices) {
       notes.bend(channel, performance.split ? driftAt(voice, step, knobs) / BEND_RANGE : 0, at.time);
@@ -145,3 +179,4 @@ export const createChordTakePlay =
       );
     }
   };
+}
