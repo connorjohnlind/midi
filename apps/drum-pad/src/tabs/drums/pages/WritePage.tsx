@@ -1,96 +1,118 @@
-import { STEPS } from "@connorjohnlind/midi";
+import { beatIdeas, type DrumIdea, lineIdeas, STEPS } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
-import { useRef } from "react";
 import {
   canMove,
   clearHits,
-  LEVELS,
-  levelAt,
+  dropIdea,
+  hitsOf,
+  ideaLines,
+  keepAsOther,
+  keepIdea,
   levelOfCell,
   moveHits,
   setLength,
-  setLevel,
   setPad,
-  solo,
   shapeAll,
+  sideNow,
+  solo,
+  tryIdea,
+  trying,
 } from "../actions.ts";
-import { drums, linesNow, lineUp, padOf } from "../drums.ts";
-import { dragOn, Stepper, useChosenName, useLoopStep } from "./shared.tsx";
+import { drums, labelOf, linesNow, lineUp, padOf } from "../drums.ts";
+import { roleFor } from "../pattern.ts";
+import { Stepper, useChosenName } from "./shared.tsx";
 
 const BARS = [1, 2, 3, 4].map((bars) => ({ value: String(bars * STEPS), label: bars === 1 ? "1 bar" : String(bars) }));
 const PADS = Array.from({ length: 16 }, (_, pad) => ({ value: pad, label: `Pad ${pad + 1}` }));
-const TOP = LEVELS.length - 1;
 
-/** Put hits where you want them, as loud as you want them. */
+/** Next moves from the beat there is, and what a line needs to be written by hand. */
 export const WritePage = () => {
-  const { parts, chosen } = useValue(drums);
-  const isAlone = parts.length > 1 && parts.every(({ muted }, i) => muted === (i !== chosen));
+  const { parts, beats, all, morph, chosen, forAll } = useValue(drums);
+  const idea = useValue(trying);
   const name = useChosenName();
-  const lines = linesNow();
-  const { cells } = lines[chosen];
-  const step = useLoopStep(cells.length);
-  const strokes = useRef(0);
-  const areEven = lines.every((line) => line.cells.length === cells.length);
-  const rows = Array.from({ length: Math.ceil(cells.length / STEPS) }, (_, row) => row * STEPS);
+  const before = idea?.before ?? { parts, beats, all, morph };
+  const hits = hitsOf(before);
+  const roles = parts.map((part, i) => roleFor(part.name, i));
+  const ideas = forAll ? beatIdeas(hits, roles) : lineIdeas(hits, chosen, roles);
   return (
     <div className="page">
-      <div className="line-row">
-        <strong>{name}</strong>
-        <Button type="button" variant="ghost" aria-pressed={isAlone} onClick={() => solo(chosen)}>
-          Solo
-        </Button>
-        <Select
-          hideLabel
-          label="Pad"
-          options={PADS}
-          value={padOf(parts[chosen])}
-          onValueChange={(pad) => setPad(chosen, pad)}
-        />
-      </div>
-      <h2>Drag up for louder, and down to silence</h2>
-      <div className="loudness">
-        {rows.map((from) => (
-          <div
-            key={from}
-            className="loud-row"
-            {...dragOn(({ x, y, isFirst }) => {
-              if (isFirst) strokes.current++;
-              const at = from + Math.min(STEPS - 1, Math.floor(x * STEPS));
-              // The lowest part of a column is silence, and the rest is the three levels.
-              const level = LEVELS[y < 0.12 ? 0 : Math.min(TOP, 1 + Math.floor(((y - 0.12) / 0.88) * TOP))];
-              if (at < cells.length && levelAt(at) !== level) setLevel(at, level, `stroke ${strokes.current}`);
-            })}
+      <Toggle
+        options={[
+          { value: "all", label: "Whole beat" },
+          { value: "one", label: name },
+        ]}
+        value={forAll ? "all" : "one"}
+        onValueChange={(next) => shapeAll(next === "all")}
+        ariaLabel="Ideas for"
+        size="compact"
+        uniformWidth
+        fullWidth
+      />
+      <div className="ideas">
+        {ideas.map((each) => (
+          <button
+            key={each.name}
+            type="button"
+            className="idea"
+            aria-pressed={idea?.name === each.name}
+            onClick={() => (idea?.name === each.name ? dropIdea() : tryIdea(each))}
           >
-            {cells.slice(from, from + STEPS).map((cell, i) => {
-              const at = from + i;
-              const level = levelOfCell(cell);
-              const change = (by: number) =>
-                setLevel(at, LEVELS[Math.max(0, Math.min(TOP, LEVELS.indexOf(level) + by))]);
-              return (
-                <div
-                  key={at}
-                  className={`loud-step${at === step ? " now" : ""}`}
-                  role="slider"
-                  tabIndex={0}
-                  aria-label={`Step ${at + 1}`}
-                  aria-valuemin={0}
-                  aria-valuemax={TOP}
-                  aria-valuenow={LEVELS.indexOf(level)}
-                  aria-valuetext={level === "off" ? "silent" : level}
-                  onKeyDown={(event) => {
-                    const by = { ArrowUp: 1, ArrowDown: -1 }[event.key];
-                    if (!by) return;
-                    event.preventDefault();
-                    change(by);
-                  }}
-                >
-                  <i className={level} />
-                </div>
-              );
-            })}
-          </div>
+            <span>
+              <strong>{each.name}</strong>
+              <small>
+                {forAll && each.line !== null && `${labelOf(parts[each.line], each.line)}: `}
+                {each.why}
+              </small>
+            </span>
+            <IdeaPicture idea={each} before={before} only={each.line} />
+          </button>
         ))}
       </div>
+      <div className="page-row three even">
+        <Button type="button" disabled={!idea} onClick={keepIdea}>
+          Keep
+        </Button>
+        <Button type="button" variant="ghost" disabled={!idea} onClick={keepAsOther}>
+          Keep as {sideNow() ? "A" : "B"}
+        </Button>
+        <Button type="button" variant="ghost" disabled={!idea} onClick={dropIdea}>
+          Cancel
+        </Button>
+      </div>
+      {!forAll && <ByHand />}
+    </div>
+  );
+};
+
+type IdeaPictureProps = { idea: DrumIdea; before: Parameters<typeof ideaLines>[0]; only: number | null };
+/** The hits an idea leaves. The ones that are new are bright. */
+const IdeaPicture = ({ idea, before, only }: IdeaPictureProps) => {
+  const old = hitsOf(before);
+  return (
+    <span className="idea-picture" aria-hidden="true">
+      {ideaLines(before, idea).map(({ cells }, i) =>
+        only !== null && i !== only ? null : (
+          <span key={i}>
+            {cells.map((cell, step) => {
+              const isNew = cell.hit && !old[i][step % old[i].length];
+              return <i key={step} className={`${levelOfCell(cell)}${isNew ? " new" : ""}`} />;
+            })}
+          </span>
+        ),
+      )}
+    </span>
+  );
+};
+
+/** The length, place and pad of the chosen line. */
+const ByHand = () => {
+  const { parts, chosen } = useValue(drums);
+  const lines = linesNow();
+  const { cells } = lines[chosen];
+  const areEven = lines.every((line) => line.cells.length === cells.length);
+  const isAlone = parts.length > 1 && parts.every(({ muted }, i) => muted === (i !== chosen));
+  return (
+    <>
       <div className="page-row two">
         <Stepper
           label="length"
@@ -117,7 +139,7 @@ export const WritePage = () => {
           fullWidth
         />
       </div>
-      <div className="page-row four">
+      <div className="page-row hand">
         <Button
           type="button"
           variant="ghost"
@@ -125,7 +147,7 @@ export const WritePage = () => {
           disabled={!canMove(-1)}
           onClick={() => moveHits(-1)}
         >
-          ← Move
+          ←
         </Button>
         <Button
           type="button"
@@ -134,22 +156,25 @@ export const WritePage = () => {
           disabled={!canMove(1)}
           onClick={() => moveHits(1)}
         >
-          Move →
+          →
         </Button>
         <Button type="button" variant="ghost" disabled={areEven} onClick={lineUp}>
           Line up
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => {
-            shapeAll(false);
-            clearHits();
-          }}
-        >
+        <Button type="button" variant="ghost" onClick={clearHits}>
           Clear
         </Button>
+        <Button type="button" variant="ghost" aria-pressed={isAlone} onClick={() => solo(chosen)}>
+          Solo
+        </Button>
+        <Select
+          hideLabel
+          label="Pad"
+          options={PADS}
+          value={padOf(parts[chosen])}
+          onValueChange={(pad) => setPad(chosen, pad)}
+        />
       </div>
-    </div>
+    </>
   );
 };

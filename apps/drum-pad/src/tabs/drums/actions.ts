@@ -1,5 +1,9 @@
 /** Everything a person can do to the drums, from the page or from a controller. */
 import {
+  type DrumIdea,
+  type Hits,
+  lineOf,
+  linesAt,
   ACCENT,
   ALL_START,
   type Beats,
@@ -48,20 +52,34 @@ const past: DrumSet[] = [];
 let last = { what: "", at: 0 };
 export const canUndo = createValue(false);
 
+/** The idea that plays now, and the set it would change. Any other change keeps it. */
+export const trying = createValue<{ name: string; before: DrumSet } | null>(null);
+const setNow = (): DrumSet => {
+  const { parts, beats, all, morph } = drums.get();
+  return { parts, beats, all, morph };
+};
+function remember(set: DrumSet) {
+  past.push(set);
+  if (past.length > MOST_UNDOS) past.shift();
+  canUndo.set(true);
+}
+
 /** Changes the set, and remembers it as it was. `what` names a knob, whose turns belong together. */
 function edit(change: (set: DrumSet) => Partial<DrumsState>, what = "") {
-  const { parts, beats, all, morph } = drums.get();
-  const before = { parts, beats, all, morph };
+  keepIdea();
+  const before = setNow();
   const at = Date.now();
-  if (!what || what !== last.what || at - last.at > ONE_TURN_MS) past.push(before);
-  if (past.length > MOST_UNDOS) past.shift();
+  if (!what || what !== last.what || at - last.at > ONE_TURN_MS) remember(before);
   last = { what, at };
   changeDrums(change(before));
-  canUndo.set(true);
 }
 
 /** Whether there was anything to undo. */
 export function undo(): boolean {
+  if (trying.get()) {
+    dropIdea();
+    return true;
+  }
   const before = past.pop();
   if (!before) return false;
   const { parts, chosen } = drums.get();
@@ -75,9 +93,67 @@ export function undo(): boolean {
 
 // A link replaces the whole set, so what came before it can't be undone into it.
 opened.onChange(() => {
+  trying.set(null);
   past.length = 0;
   canUndo.set(false);
 });
+
+// Ideas
+
+/** The beat ideas start from: what plays, without the knobs for all lines, which go on shaping the result. */
+export function hitsOf({ beats, all, morph }: DrumSet): Hits[] {
+  const plain = { ...ALL_START, drop: all.drop, accent: all.accent };
+  return linesAt(beats, plain, sideAt(morph)).map(({ cells }) =>
+    cells.map(({ hit, written }) => (hit ? (written ?? HIT) : 0)),
+  );
+}
+const withIdea = ({ beats, ...set }: DrumSet, { beat }: DrumIdea, side: number): DrumSet => {
+  const from = beats[sideAt(set.morph)];
+  // A line the idea leaves alone keeps its knobs as they are.
+  const now = hitsOf({ beats, ...set });
+  const isSame = (i: number) => String(now[i]) === String(beat[i]);
+  const lines = from.map((line, i) => (isSame(i) ? line : lineOf(beat[i], line)));
+  return { ...set, beats: beats.map((own, i) => (i === side ? lines : own)) as Beats, morph: side };
+};
+/** The beat an idea would leave, to draw it. */
+export const ideaLines = (set: DrumSet, idea: DrumIdea) => {
+  const side = sideAt(set.morph);
+  const { beats, all } = withIdea(set, idea, side);
+  return linesAt(beats, all, side);
+};
+/** Plays an idea in place of the beat, until it is kept or dropped. */
+export function tryIdea(idea: DrumIdea) {
+  const before = trying.get()?.before ?? setNow();
+  changeDrums(withIdea(before, idea, sideAt(before.morph)));
+  trying.set({ name: idea.name, before });
+}
+export function dropIdea() {
+  const idea = trying.get();
+  if (!idea) return;
+  trying.set(null);
+  const { beats, morph } = idea.before;
+  changeDrums({ beats, morph });
+}
+export function keepIdea() {
+  const idea = trying.get();
+  if (!idea) return;
+  trying.set(null);
+  last = { what: "", at: 0 };
+  remember({ ...idea.before, parts: drums.get().parts });
+}
+/** Puts the idea in the other beat and leaves this one as it was, to go between them. */
+export function keepAsOther() {
+  const idea = trying.get();
+  if (!idea) return;
+  const { before } = idea;
+  const side = sideAt(before.morph);
+  const made = drums.get().beats[side];
+  keepIdea();
+  changeDrums({
+    beats: before.beats.map((lines, i) => (i === side ? lines : made)) as Beats,
+    morph: 1 - side,
+  });
+}
 
 /** Changes some lines of the beat you hear most of. */
 const editLines = (change: (line: DrumLine, index: number) => DrumLine, what?: string) =>

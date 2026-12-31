@@ -25,7 +25,7 @@ export type DrumsState = DrumSet & {
 export const drums = createValue<DrumsState>({
   ...readDrums(saved),
   chosen: 0,
-  forAll: false,
+  forAll: true,
   pads: saved.drumPads ?? {},
   channel: Number(saved.channel ?? 1),
   firstNote: Number(saved.notes ?? 0),

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { swing } from "../../../services.ts";
 import { newHits, setCount, shapeAll, spreadEvenly, startOf, turn, turnAll, valueOf } from "../actions.ts";
 import { drums, labelOf, linesNow } from "../drums.ts";
+import { Loudness } from "./Loudness.tsx";
 import { dragOn, Slider, Stepper, useChosenName, useLoopStep } from "./shared.tsx";
 
 const BAR_TICKS = STEPS * TICKS_PER_STEP;
@@ -19,8 +20,8 @@ export const RhythmPage = () => {
     <div className="page">
       <Toggle
         options={[
+          { value: "all", label: "Whole beat" },
           { value: "one", label: name },
-          { value: "all", label: "All lines" },
         ]}
         value={forAll ? "all" : "one"}
         onValueChange={(next) => shapeAll(next === "all")}
@@ -39,7 +40,7 @@ const AllDensity = () => {
   const { all } = useValue(drums);
   return (
     <>
-      <h2>How many hits</h2>
+      <h2>Where the hits fall</h2>
       <Slider
         label="Density"
         text={change(all.density)}
@@ -47,6 +48,22 @@ const AllDensity = () => {
         value={all.density}
         start={0.5}
         onChange={(value) => turnAll("density", Math.abs(value - 0.5) < 0.02 ? 0.5 : value)}
+      />
+      <Slider
+        label="Shift"
+        text={percent(all.shift)}
+        ends={["In place", "Lines move apart"]}
+        value={all.shift}
+        start={0}
+        onChange={(value) => turnAll("shift", value)}
+      />
+      <Slider
+        label="Loops"
+        text={percent(all.loops)}
+        ends={["Same length", "Shorter, so they drift"]}
+        value={all.loops}
+        start={0}
+        onChange={(value) => turnAll("loops", value)}
       />
     </>
   );
@@ -65,7 +82,7 @@ const LineDensity = () => {
   const written = cells.filter(({ written }) => written).length;
   return (
     <>
-      <h2>Where the hits fall. Drag the level, tall steps first</h2>
+      <h2>Where the hits fall. Drag the line, tall steps play first</h2>
       <div
         className="order"
         role="slider"
@@ -127,41 +144,41 @@ const Feel = () => {
   const { beats, parts, chosen, forAll } = useValue(drums);
   const late = useValue(swing);
   const lines = linesNow();
-  const shown = parts.map((_, i) => i).filter((i) => forAll || i === chosen);
+  const shown = parts.map((_, i) => i);
   const step = useLoopStep(STEPS);
   const start = startOf("accent");
   return (
     <>
-      <h2>How they are played</h2>
-      <div
-        className={forAll ? "feel" : "feel one"}
-        role="img"
-        aria-label="Where each hit falls in a bar, and how loud it is"
-      >
-        {shown.map((i) => (
-          <div key={i} className={parts[i].muted ? "feel-row muted" : "feel-row"} title={labelOf(parts[i], i)}>
-            {lines[i].cells.length > 0 &&
-              Array.from({ length: STEPS }, (_, at) => {
-                const { hit } = lines[i].cells[at % lines[i].cells.length];
-                if (!hit) return null;
-                const kept = drumVelocityAt(
-                  beats,
-                  [...lines].map((line) => ({ ...line, drop: 0 })),
-                  i,
-                  at,
-                );
-                const isKept = drumVelocityAt(beats, lines, i, at) > 0;
-                return (
-                  <i
-                    key={at}
-                    className={`${isKept ? "" : "out"}${at === step ? " now" : ""}`}
-                    style={{ left: percentAt(tickOf(at, late)), height: `${(kept / 127) * 100}%` }}
-                  />
-                );
-              })}
-          </div>
-        ))}
-      </div>
+      <h2>{forAll ? "How they are played" : "How they are played. Drag up for louder, down to silence"}</h2>
+      {forAll ? (
+        <div className="feel" role="img" aria-label="Where each hit falls in a bar, and how loud it is">
+          {shown.map((i) => (
+            <div key={i} className={parts[i].muted ? "feel-row muted" : "feel-row"} title={labelOf(parts[i], i)}>
+              {lines[i].cells.length > 0 &&
+                Array.from({ length: STEPS }, (_, at) => {
+                  const { hit } = lines[i].cells[at % lines[i].cells.length];
+                  if (!hit) return null;
+                  const kept = drumVelocityAt(
+                    beats,
+                    [...lines].map((line) => ({ ...line, drop: 0 })),
+                    i,
+                    at,
+                  );
+                  const isKept = drumVelocityAt(beats, lines, i, at) > 0;
+                  return (
+                    <i
+                      key={at}
+                      className={`${isKept ? "" : "out"}${at === step ? " now" : ""}`}
+                      style={{ left: percentAt(tickOf(at, late)), height: `${(kept / 127) * 100}%` }}
+                    />
+                  );
+                })}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <Loudness cells={lines[chosen].cells} />
+      )}{" "}
       {forAll && (
         <Slider
           label="Swing"
@@ -171,7 +188,7 @@ const Feel = () => {
           start={0}
           onChange={(value) => turnAll("swing", value)}
         />
-      )}{" "}
+      )}
       <Slider
         label="Accent"
         text={percent(valueOf("accent"))}

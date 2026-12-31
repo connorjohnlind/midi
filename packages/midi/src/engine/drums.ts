@@ -44,7 +44,7 @@ export const ALL_START: DrumKnobs = { density: 0.5, shift: 0, loops: 0, drop: 0,
 
 const mod = (value: number, size: number) => ((value % size) + size) % size;
 /** How strong a step of the bar is, from an offbeat 16th at 0 to beat 1 at 1. */
-const strengthOf = (step: number) => {
+export const strengthOf = (step: number) => {
   const at = step % STEPS;
   return at === 0 ? 1 : at === 8 ? 0.8 : at % 4 === 0 ? 0.6 : at % 2 === 0 ? 0.35 : 0;
 };
