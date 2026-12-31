@@ -5,6 +5,8 @@ import { useWidth } from "./hooks.ts";
 import { KEY_COUNT, middleOf } from "./keyLayout.ts";
 import { harmony } from "./services.ts";
 
+/** The keyboard's border. */
+const EDGE = 1;
 const HEIGHT = 24;
 const DOT_Y = 19;
 const DOT = 2.5;
@@ -27,7 +29,8 @@ export const KeyDots = ({ low, notes = [], moves = [] }: KeyDotsProps) => {
   const isIn = (note: number) => scale.includes(note % 12);
   const isShown = (note: number) => note >= low && note < low + KEY_COUNT;
   /** Over a note's key, or the edge the note is past. */
-  const xOf = (note: number) => (isShown(note) ? middleOf(low, note) * width : note < low ? 0 : width);
+  const xOf = (note: number) =>
+    isShown(note) ? EDGE + middleOf(low, note) * (width - 2 * EDGE) : note < low ? 0 : width;
   const moving = moves.filter(([from, to]) => xOf(from) !== xOf(to));
   const used = new Set([...notes, ...moving.flat()]);
   return (

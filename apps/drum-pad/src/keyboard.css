@@ -4,6 +4,8 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 6px;
+  /* The color of a white key, for the hairlines that rounding leaves between them. */
+  background: #252530;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

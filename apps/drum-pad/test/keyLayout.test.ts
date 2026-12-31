@@ -21,9 +21,15 @@ test("a black key covers the white ones only at the top, and a point outside fin
   assert.deepEqual([keyAt(LOW, -1, 0.9), keyAt(LOW, 2, 0.9), keyAt(LOW, 2, 5)], [LOW, LOW + 24, LOW + 24]);
 });
 
-test("every half step is equally wide, and its middle lies over its own key, black or white", () => {
-  for (let note = LOW; note < LOW + 25; note++) {
-    assert.equal(keyAt(LOW, middleOf(LOW, note), 0.1), note);
-    assert.ok(Math.abs(middleOf(LOW, note + 1) - middleOf(LOW, note) - 7 / 12 / 15) < 1e-9);
+test("the part of every key beside the black ones is equally wide, with its middle in the center", () => {
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  const keys = keyLayout(LOW);
+  for (const { note, x, width, isBlack } of keys) {
+    const beside = (by: number) => keys.find((key) => key.note === note + by && key.isBlack && !isBlack);
+    const [below, above] = [beside(-1), beside(1)];
+    const left = below ? below.x + below.width : x;
+    const right = above ? above.x : x + width;
+    near(right - left, 1 / 25);
+    near((left + right) / 2, middleOf(LOW, note));
   }
 });
