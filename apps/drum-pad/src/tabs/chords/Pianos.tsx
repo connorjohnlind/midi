@@ -3,15 +3,15 @@ import { buildDegreeByPitchClass, Button, useValue } from "@connorjohnlind/ui";
 import { useRef, useState } from "react";
 import { useIsOn, useIsWide, useSongStep } from "../../hooks.ts";
 import { Keyboard, type KeyMark } from "../../Keyboard.tsx";
-import { fullName, keyLayout } from "../../keyLayout.ts";
+import { KeyDots } from "../../KeyDots.tsx";
+import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
 import { melodics, melodicsPlayer } from "../melodics/melodics.ts";
 import { chords, chordsPlayer, dueAt, performanceAt, remember, selectVoice, setNotes, togglePin } from "./chords.ts";
 import { isShown, shiftWindow, windowFor } from "./keys.ts";
 import { soundingAt } from "./player.ts";
-import { type DrawingProps, moveTo, useWidth } from "./views.tsx";
+import { type DrawingProps, moveTo } from "./views.tsx";
 
-const ARCS = 24;
 const KEYS = 25;
 /** How long a melody note stays lit, in 16ths. */
 const LIT = 2;
@@ -152,6 +152,7 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
         below: names([...lit].filter((note) => note < low)),
         above: names([...lit].filter((note) => note >= low + KEYS)),
       }}
+      above={<KeyDots low={low} />}
     >
       <Keyboard low={low} label="Melody: what Melodics plays, over the chord" marks={marks} />
     </Frame>
@@ -193,13 +194,8 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
     note,
     className: `on${each === voice && canEdit ? " chosen" : ""}`,
     label: isOpen ? degrees[note % 12] : undefined,
-    ...(pins[each] && isOpen && { badge: "pin" as const }),
+    isPinned: pins[each] && isOpen,
   }));
-  if (isOpen && loop.length > 1 && !sounding) {
-    for (const each of voices) {
-      if (!here.some(({ note }) => note === before[each])) marks.push({ note: before[each], badge: "dot" });
-    }
-  }
   const names = (test: (note: number) => boolean) =>
     here
       .filter(({ note }) => test(note))
@@ -247,7 +243,13 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
       onOpen={onOpen}
       onShift={(by) => setMoved({ low: shiftWindow(low, by), selected })}
       outside={{ below: names((note) => note < low), above: names((note) => note >= low + KEYS) }}
-      above={<Arcs low={low} moves={loop.length > 1 && !sounding ? voices.map((v) => [before[v], written[v]]) : []} />}
+      above={
+        <KeyDots
+          low={low}
+          notes={here.map(({ note }) => note)}
+          moves={loop.length > 1 && !sounding ? voices.map((v) => [before[v], written[v]]) : []}
+        />
+      }
     >
       <Keyboard
         low={low}
@@ -256,39 +258,5 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
         {...(isOpen && editing)}
       />
     </Frame>
-  );
-};
-
-/** An arrow from where each voice was to where it is, over the keys. A dot is a voice that stays. */
-const Arcs = ({ low, moves }: { low: number; moves: number[][] }) => {
-  const svg = useRef<SVGSVGElement>(null);
-  const width = useWidth(svg);
-  const keys = keyLayout(low);
-  /** The middle of a key, or the edge the note is past. */
-  const xOf = (note: number) => {
-    const key = keys.find((each) => each.note === note);
-    return key ? (key.x + key.width / 2) * width : note < low ? 0 : width;
-  };
-  return (
-    <svg ref={svg} className="arcs" viewBox={`0 0 ${width} ${ARCS}`} height={ARCS} aria-hidden="true">
-      {moves.map(([before, note], i) => {
-        const [from, to] = [xOf(before), xOf(note)];
-        if (before === note)
-          return isShown(note, low) && <circle key={i} className="stays" cx={to} cy={ARCS - 8} r={3} />;
-        if (from === to) return null;
-        const top = ARCS - 4 - Math.min(ARCS, 14 + Math.abs(to - from) * 0.16);
-        const isHere = isShown(note, low);
-        return (
-          <path
-            key={i}
-            className="arc"
-            d={
-              `M${from} ${ARCS - 4}C${from} ${top} ${to} ${top} ${to} ${ARCS - 5}` +
-              (isHere ? `M${to - 3.5} ${ARCS - 9}l3.5 5 3.5-5` : "")
-            }
-          />
-        );
-      })}
-    </svg>
   );
 };

@@ -1,6 +1,6 @@
 import type { Player, Sync } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { type RefObject, useLayoutEffect, useEffect, useState, useSyncExternalStore } from "react";
 import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
 
@@ -47,3 +47,16 @@ export const useIsFromLink = (part: Part) => {
   const link = useValue(opened);
   return link !== null && "parts" in link && link.parts.includes(part);
 };
+
+export const FIRST_WIDTH = 335;
+export function useWidth(ref: RefObject<Element | null>) {
+  const [width, setWidth] = useState(FIRST_WIDTH);
+  useLayoutEffect(() => {
+    const measure = () => setWidth(Math.round(ref.current!.getBoundingClientRect().width) || FIRST_WIDTH);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}

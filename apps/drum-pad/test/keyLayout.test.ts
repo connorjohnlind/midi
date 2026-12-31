@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { keyAt, keyLayout, whiteShape } from "../src/keyLayout.ts";
+import { keyAt, keyLayout, middleOf } from "../src/keyLayout.ts";
 
 const LOW = 60;
 
@@ -21,10 +21,9 @@ test("a black key covers the white ones only at the top, and a point outside fin
   assert.deepEqual([keyAt(LOW, -1, 0.9), keyAt(LOW, 2, 0.9), keyAt(LOW, 2, 5)], [LOW, LOW + 24, LOW + 24]);
 });
 
-test("a white key's shape leaves out only the black keys beside it", () => {
-  const [c, d, b, top] = [0, 2, 11, 24].map((step) => whiteShape(LOW, LOW + step));
-  assert.equal(c, "M0 0H70V60H100V100H0V60H0Z");
-  assert.equal(d, "M30 0H70V60H100V100H0V60H30Z");
-  assert.equal(b, "M30 0H100V60H100V100H0V60H30Z");
-  assert.equal(top, "M0 0H100V60H100V100H0V60H0Z");
+test("every half step is equally wide, and its middle lies over its own key, black or white", () => {
+  for (let note = LOW; note < LOW + 25; note++) {
+    assert.equal(keyAt(LOW, middleOf(LOW, note), 0.1), note);
+    assert.ok(Math.abs(middleOf(LOW, note + 1) - middleOf(LOW, note) - 7 / 12 / 15) < 1e-9);
+  }
 });

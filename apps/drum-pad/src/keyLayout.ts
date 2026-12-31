@@ -4,9 +4,13 @@ import { isBlack } from "./tabs/chords/keys.ts";
 /** The keys of a small keyboard, from one C to the C two octaves up. */
 export const KEY_COUNT = 25;
 const WHITE_COUNT = 15;
-/** The shape of the keys on the `Piano` of `@connorjohnlind/ui`. */
-const BLACK_WIDTH = 0.6;
+/** As on the `Piano` of `@connorjohnlind/ui`. */
 const BLACK_HEIGHT = 0.6;
+/** Every half step is equally wide at the top of the keys: 12 of them across 7 white ones. */
+const HALF_STEP = 7 / 12 / WHITE_COUNT;
+
+/** The middle of a note's half step, as a fraction of the keyboard's width. It lies over the note's key. */
+export const middleOf = (low: number, note: number) => (note - low + 0.5) * HALF_STEP;
 
 /** Where a key lies, as fractions of the keyboard's width and height. */
 export type KeyPlace = { note: number; x: number; width: number; height: number; isBlack: boolean };
@@ -18,18 +22,10 @@ export function keyLayout(low: number): KeyPlace[] {
   const keys = Array.from({ length: KEY_COUNT }, (_, i) => {
     const note = low + i;
     return isBlack(note)
-      ? { note, x: (whites - BLACK_WIDTH / 2) * each, width: each * BLACK_WIDTH, height: BLACK_HEIGHT, isBlack: true }
+      ? { note, x: i * HALF_STEP, width: HALF_STEP, height: BLACK_HEIGHT, isBlack: true }
       : { note, x: whites++ * each, width: each, height: 1, isBlack: false };
   });
   return keys.sort((a, b) => Number(a.isBlack) - Number(b.isBlack));
-}
-
-/** The part of a white key that no black key covers, as an SVG path in a box of 100 by 100. */
-export function whiteShape(low: number, note: number): string {
-  const covered = (neighbor: number) =>
-    neighbor >= low && neighbor < low + KEY_COUNT && isBlack(neighbor) ? (BLACK_WIDTH / 2) * 100 : 0;
-  const [left, right, down] = [covered(note - 1), 100 - covered(note + 1), BLACK_HEIGHT * 100];
-  return `M${left} 0H${right}V${down}H100V100H0V${down}H${left}Z`;
 }
 
 /** The key at a point, given as fractions of the keyboard's width and height. Outside it, the closest one. */

@@ -29,42 +29,75 @@
   -webkit-tap-highlight-color: transparent;
 }
 .keyboard .white {
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
   background: #252530;
   padding-bottom: 6px;
+}
+/* The keyboard's own corners. */
+.keyboard .white:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.keyboard .white:nth-child(15) {
+  border-radius: 0 5px 5px 0;
 }
 .keyboard .black {
   border-radius: 0 0 4px 4px;
   background: #0a0a10;
 }
+/* Solid, so nothing under a key shows through it. */
 .keyboard .white.on {
-  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 55%, #111113);
 }
 .keyboard .black.on {
-  background: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent) 42%, #252530);
 }
 .keyboard .on.full {
   background: var(--accent);
 }
-.keyboard .black.chosen {
-  box-shadow: inset 0 0 0 1px var(--text-primary);
-}
-.keyboard svg {
+/* Lines are borders, which stay sharp on a screen at 125%. */
+.keyboard > *::after {
+  content: "";
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: var(--text-primary);
-  stroke-width: 2px;
+  border: 0 solid rgba(255, 255, 255, 0.06);
+  border-radius: inherit;
+}
+.keyboard .white::after {
+  border-right-width: 1px;
+}
+.keyboard .chosen::after {
+  border: 1px solid var(--text-primary);
+}
+/* A black key's place seen from the white key under it, and one pixel around. The black key covers the rest. */
+.keyboard .notch {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  height: calc(60% + 1px);
+  border: 1px solid var(--text-primary);
+  border-top: 0;
+  border-radius: 0 0 5px 5px;
 }
 .keyboard i {
   width: 5px;
   height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.keyboard .pin {
   border-radius: 1px;
+  background: currentColor;
   transform: rotate(45deg);
+}
+
+/* The row over a keyboard. */
+.key-dots {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+.key-dots .in {
+  fill: var(--text-secondary);
+  stroke: none;
+}
+.key-dots .out {
+  stroke: var(--text-secondary);
+  stroke-width: 1.2;
 }

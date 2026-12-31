@@ -1,7 +1,7 @@
 import { type LoopChord, moveVoice, nameOf, nameParts, noteName } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
-import { Fragment, type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useIsOn, useSongStep } from "../../hooks.ts";
+import { Fragment, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { FIRST_WIDTH, useIsOn, useSongStep, useWidth } from "../../hooks.ts";
 import {
   changeNotes,
   chords,
@@ -24,7 +24,6 @@ import { strikesAround } from "./player.ts";
 import { isBlack, pianoKeys, voiceFor } from "./keys.ts";
 import { Pianos } from "./Pianos.tsx";
 
-const FIRST_WIDTH = 335;
 const HOLD_MS = 450;
 const NARROWEST = 34;
 /** A share of the width too small for the usual type size on a phone. */
@@ -188,18 +187,6 @@ const ChartCell = ({ index, notes, isSelected, isPlayed }: ChartCellProps) => {
     </button>
   );
 };
-
-export function useWidth(ref: RefObject<Element | null>) {
-  const [width, setWidth] = useState(FIRST_WIDTH);
-  useLayoutEffect(() => {
-    const measure = () => setWidth(Math.round(ref.current!.getBoundingClientRect().width) || FIRST_WIDTH);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(ref.current!);
-    return () => observer.disconnect();
-  }, [ref]);
-  return width;
-}
 
 type Drag = { notes: number[]; from: number; moved: boolean; timer: ReturnType<typeof setTimeout> };
 

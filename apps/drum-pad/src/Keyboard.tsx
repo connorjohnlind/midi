@@ -1,5 +1,5 @@
-import { type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useId, useRef, useState } from "react";
-import { fullName, KEY_COUNT, keyAt, keyLayout, whiteShape } from "./keyLayout.ts";
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { fullName, KEY_COUNT, keyAt, keyLayout, type KeyPlace } from "./keyLayout.ts";
 import "./keyboard.css";
 
 const HOLD_MS = 450;
@@ -10,7 +10,7 @@ export type KeyMark = {
   className?: string;
   /** Shown at the bottom of the key. */
   label?: string;
-  badge?: "dot" | "pin";
+  isPinned?: boolean;
 };
 
 type KeyboardProps = {
@@ -91,6 +91,7 @@ export const Keyboard = ({ low, label, className, marks = [], ...handlers }: Key
     onKeyDown,
     onClick,
   };
+  const keys = keyLayout(low);
   const Key = isPlayable ? "button" : "span";
   return (
     <div
@@ -100,7 +101,8 @@ export const Keyboard = ({ low, label, className, marks = [], ...handlers }: Key
       onContextMenu={(event) => event.preventDefault()}
       {...(isPlayable && listeners)}
     >
-      {keyLayout(low).map(({ note, x, width, height, isBlack }) => {
+      {keys.map((key) => {
+        const { note, x, width, height, isBlack } = key;
         const mark = marks.find((each) => each.note === note);
         return (
           <Key
@@ -110,8 +112,8 @@ export const Keyboard = ({ low, label, className, marks = [], ...handlers }: Key
             className={`${isBlack ? "black" : "white"}${mark?.className ? ` ${mark.className}` : ""}`}
             style={{ left: `${x * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` }}
           >
-            {!isBlack && mark?.className?.split(" ").includes("chosen") && <Outline shape={whiteShape(low, note)} />}
-            {mark?.badge && <i className={mark.badge} />}
+            {!isBlack && mark?.className?.split(" ").includes("chosen") && <Notches white={key} keys={keys} />}
+            {mark?.isPinned && <i />}
             {mark?.label && <b>{mark.label}</b>}
           </Key>
         );
@@ -120,15 +122,17 @@ export const Keyboard = ({ low, label, className, marks = [], ...handlers }: Key
   );
 };
 
-/** A line just inside a key's edge. Half of it falls outside the shape and is cut off. */
-const Outline = ({ shape }: { shape: string }) => {
-  const id = useId();
-  return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-      <clipPath id={id}>
-        <path d={shape} />
-      </clipPath>
-      <path d={shape} clipPath={`url(#${id})`} vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-};
+/** Carries the outline of a white key around the black keys over it. */
+const Notches = ({ white, keys }: { white: KeyPlace; keys: KeyPlace[] }) =>
+  keys
+    .filter(({ note, isBlack }) => isBlack && Math.abs(note - white.note) === 1)
+    .map(({ note, x, width }) => (
+      <span
+        key={note}
+        className="notch"
+        style={{
+          left: `calc(${((x - white.x) / white.width) * 100}% - 1px)`,
+          width: `calc(${(width / white.width) * 100}% + 2px)`,
+        }}
+      />
+    ));

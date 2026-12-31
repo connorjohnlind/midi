@@ -12,6 +12,7 @@ import {
 } from "@connorjohnlind/midi";
 import { buildScaleDegreeByPitchClass, Button, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
+import { KeyDots } from "../../KeyDots.tsx";
 import { Keyboard } from "../../Keyboard.tsx";
 import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
@@ -88,6 +89,7 @@ export const PhraseEditor = ({ id, step }: PhraseProps) => {
             {fullName(low)} to {fullName(low + KEYS_ABOVE)}
           </span>
         </div>
+        <KeyDots low={low} />
         <Keyboard
           low={low}
           label={`Keys to write note ${slot + 1}`}

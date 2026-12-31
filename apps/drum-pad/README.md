@@ -388,9 +388,9 @@ While the loop plays, the Melodics tab follows its chords, muted or not.
 
 - **On a phone one is open** and the other two are strips. Tap a strip to open it. Choosing
   the bass with a knob opens its piano too. On a laptop all three are open.
-- **Harmony** has the four voices and **Bass** the lowest note. Arrows show where each voice
-  came from in the chord before, with a dot on the key it left. A dot above a key is a voice
-  that stays.
+- **Harmony** has the four voices and **Bass** the lowest note. **The dots** above every piano mark
+  the notes of the project's key, with every half step the same distance apart. An arrow goes from dot to dot for each voice that moves from the
+  chord before. A note outside the key gets a ring while it is used.
 - **The numbers on the keys** count from the chord's root, such as 1, ♭3 and 5.
 - **Melody** lights what the Melodics tab plays, brighter on a note of the chord. The numbers mark
   the chord's notes, so you can play along.
