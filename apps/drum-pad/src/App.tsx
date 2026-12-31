@@ -1,5 +1,5 @@
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { ControllerSettings } from "./ControllerSettings.tsx";
 import { MOST_EARLY_MS, MOST_LATE_MS } from "./device.ts";
 import { useSync } from "./hooks.ts";
@@ -7,18 +7,12 @@ import { MAX_BPM, MIN_BPM } from "./link.ts";
 import { ConnectionNotice } from "./Notice.tsx";
 import { keep, opened, type Part, putBack } from "./opened.ts";
 import { bpm, connect, connection, device } from "./services.ts";
-import { save, saved } from "./settings.ts";
+import { chooseTab, tab as shownTab, TAB_OPTIONS, type TabName } from "./tab.ts";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
 import { DrumsTab } from "./tabs/drums/DrumsTab.tsx";
 import { MelodicsTab } from "./tabs/melodics/MelodicsTab.tsx";
 
 const TABS = { drums: DrumsTab, melodics: MelodicsTab, chords: ChordsTab };
-type TabName = keyof typeof TABS;
-const TAB_OPTIONS = [
-  { value: "drums", label: "Drums" },
-  { value: "melodics", label: "Melodics" },
-  { value: "chords", label: "Chords" },
-];
 const TIMINGS = Array.from({ length: MOST_EARLY_MS + MOST_LATE_MS + 1 }, (_, i) => MOST_EARLY_MS - i).map((ms) => ({
   value: ms,
   label: ms ? `${Math.abs(ms)} ms ${ms > 0 ? "earlier" : "later"}` : "0, no change",
@@ -30,11 +24,13 @@ const linkedTab = (): TabName | null => {
 };
 
 export const App = () => {
-  const [tab, setTab] = useState<TabName>(
-    linkedTab() ?? (saved.tab && saved.tab in TABS ? (saved.tab as TabName) : "drums"),
-  );
+  const tab = useValue(shownTab);
   const link = useValue(opened);
-  useEffect(() => setTab((shown) => linkedTab() ?? shown), [link]);
+  useLayoutEffect(() => {
+    // Shown for the link only. It isn't saved until you keep it.
+    const linked = linkedTab();
+    if (linked) shownTab.set(linked);
+  }, [link]);
   const { state } = useValue(connection);
   const Tab = TABS[tab];
 
@@ -42,12 +38,9 @@ export const App = () => {
     <main>
       <h1 className="unseen">midi</h1>
       <Toggle
-        options={TAB_OPTIONS}
+        options={[...TAB_OPTIONS]}
         value={tab}
-        onValueChange={(next) => {
-          setTab(next as TabName);
-          save("tab", next);
-        }}
+        onValueChange={(next) => chooseTab(next as TabName)}
         ariaLabel="Instrument"
         uniformWidth
         fullWidth

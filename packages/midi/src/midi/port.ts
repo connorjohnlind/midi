@@ -9,10 +9,13 @@ export type MidiPort = {
   /** Messages from every input. */
   onMessage: (handler: (inputId: string, data: Uint8Array, time: number) => void) => void;
   onPortsChanged: (handler: () => void) => void;
+  /** Stops listening. */
+  close: () => void;
 };
 
-export async function openMidi(): Promise<MidiPort> {
-  const access = await navigator.requestMIDIAccess({ sysex: false });
+/** `sysex` also asks to draw on a controller's screen. */
+export async function openMidi({ sysex = false } = {}): Promise<MidiPort> {
+  const access = await navigator.requestMIDIAccess({ sysex });
   let onMessage: (inputId: string, data: Uint8Array, time: number) => void = () => {};
   let onPortsChanged = () => {};
   const listen = () => {
@@ -48,14 +51,18 @@ export async function openMidi(): Promise<MidiPort> {
     onPortsChanged(handler) {
       onPortsChanged = handler;
     },
+    close() {
+      access.onstatechange = null;
+      for (const input of access.inputs.values()) input.onmidimessage = null;
+    },
   };
 }
 
 /** Whether this page can ask for MIDI, and whether it already may. */
-export async function midiPermission(): Promise<"unsupported" | PermissionState> {
+export async function midiPermission({ sysex = false } = {}): Promise<"unsupported" | PermissionState> {
   if (!navigator.requestMIDIAccess) return "unsupported";
   try {
-    return (await navigator.permissions.query({ name: "midi" as PermissionName })).state;
+    return (await navigator.permissions.query({ name: "midi", sysex } as unknown as PermissionDescriptor)).state;
   } catch {
     return "prompt";
   }

@@ -2,6 +2,7 @@ import { CONTROLLER_KNOBS, type TurnMode } from "@connorjohnlind/midi";
 import { Button, Select, useValue } from "@connorjohnlind/ui";
 import { chooseController, controller, controllerName } from "./controller.ts";
 import { device } from "./services.ts";
+import { e16Link, e16Problem, e16Screen, showOnE16 } from "./surface.ts";
 
 const MODES: { value: TurnMode; label: string }[] = [
   { value: "absolute", label: "Positions, 0 to 127" },
@@ -15,18 +16,26 @@ export const ControllerSettings = () => {
   const name = useValue(controllerName);
   const setup = useValue(controller.setup);
   const learning = useValue(controller.learning);
-  const names = [...new Set(inputs.map((input) => input.name))].filter((each) => each !== output?.name);
+  const isShown = useValue(e16Screen);
+  const names = [...new Set(inputs.map((input) => input.name))];
   if (!names.length && !name) return null;
 
   return (
     <section className="settings" aria-label="Knob controller">
       <Select
         label="Knob controller"
-        options={[{ value: "", label: "None" }, ...names.map((each) => ({ value: each, label: each }))]}
+        options={[
+          { value: "", label: "None" },
+          ...names.map((each) => ({
+            value: each,
+            label: each === output?.name ? `Through ${each}` : each,
+          })),
+        ]}
         value={name ?? ""}
         onValueChange={chooseController}
       />
-      {name && (
+      {name && <E16Screen />}
+      {name && !isShown && (
         <>
           <Select
             label="Knobs send"
@@ -56,5 +65,31 @@ export const ControllerSettings = () => {
         </>
       )}
     </section>
+  );
+};
+
+/** Shows the knobs on an E16's own screen, instead of playing the page from a scene. */
+const E16Screen = () => {
+  const isShown = useValue(e16Screen);
+  const link = useValue(e16Link);
+  const problem = useValue(e16Problem);
+  const text =
+    problem ||
+    (isShown && link === "calling" && "Waiting for the E16. It needs its latest firmware, on its first USB port.") ||
+    (isShown && link === "on" && "The E16 shows this tab. Hold Shift for the map.");
+  return (
+    <>
+      <label className="switch-field">
+        E16 screen
+        <Button type="button" variant="ghost" aria-pressed={isShown} onClick={() => showOnE16(!isShown)}>
+          {isShown ? "On" : "Off"}
+        </Button>
+      </label>
+      {text && (
+        <p className="notice wide" role="status">
+          {text}
+        </p>
+      )}
+    </>
   );
 };

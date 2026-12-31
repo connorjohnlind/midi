@@ -7,16 +7,26 @@ import { save, saved } from "./settings.ts";
 export const controllerName = createValue<string | null>(null);
 
 export const controller = createController((data) => {
-  const output = device.state.get().outputs.find(({ name }) => name === controllerName.get());
-  if (output) device.sendTo(output.id, data);
+  // A value sent back on the box's own port would turn something on the box.
+  if (!isOnBoxPort()) sendToController(data);
 }, saved.controllerSetup);
+
+/** Whether the controller reaches the page through the box's own port, such as an H4MIDI over Bluetooth. */
+const isOnBoxPort = () => controllerName.get() === device.state.get().output?.name;
+
+/** Sends to the controller in use. Returns false when it isn't there. */
+export function sendToController(data: number[]): boolean {
+  const output = device.state.get().outputs.find(({ name }) => name === controllerName.get());
+  return Boolean(output && device.sendTo(output.id, data));
+}
+
 controller.setup.onChange((setup) => save("controllerSetup", setup));
 
 device.state.onChange(({ inputs, output }) => {
-  const names = inputs.map(({ name }) => name).filter((name) => name !== output?.name);
+  const names = inputs.map(({ name }) => name);
   const name =
     saved.controller === undefined
-      ? (names.find(isController) ?? null)
+      ? (names.find((each) => each !== output?.name && isController(each)) ?? null)
       : (names.find((each) => each === saved.controller) ?? null);
   if (name === controllerName.get()) return;
   controllerName.set(name);
@@ -40,10 +50,15 @@ export function setControllerPage(
   for (const source of sources) source.onChange(controller.changed);
 }
 
-// The controller's own clock is left out, so the page keeps following the box.
+const first: ((data: Uint8Array) => boolean)[] = [];
+/** Lets something take the controller's messages before its knobs do. */
+export const takeFirst = (take: (data: Uint8Array) => boolean) => void first.push(take);
+
+// The controller's own clock is left out, so the page keeps following the box. On the box's
+// own port only the knobs are taken, and everything else is the box's.
 controls.push((source, data) => {
   const name = controllerName.get();
   if (!name || device.state.get().inputs.find(({ id }) => id === source)?.name !== name) return false;
-  controller.receive(data);
-  return true;
+  const isTaken = first.some((take) => take(data)) || controller.receive(data);
+  return isTaken || !isOnBoxPort();
 });

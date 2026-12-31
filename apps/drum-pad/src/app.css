@@ -45,6 +45,7 @@ a {
   color: var(--text-secondary);
   font-size: 12px;
 }
+.switch-field,
 .tempo {
   display: grid;
   align-content: start;
@@ -85,6 +86,9 @@ a {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+.wide {
+  grid-column: 1 / -1;
 }
 .learning {
   align-self: center;

@@ -11,6 +11,8 @@ export type Settings = Partial<{
   /** The name of the knob controller, or "" for none. */
   controller: string;
   controllerSetup: ControllerSetup;
+  /** Whether the knobs are shown on an E16's own screen. */
+  e16Screen: boolean;
   output: string;
   /** Milliseconds to send ahead, for each device by name. */
   earlyByDevice: Record<string, number>;

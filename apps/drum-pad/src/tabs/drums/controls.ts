@@ -1,8 +1,9 @@
-import { type MacroId, MACROS } from "@connorjohnlind/midi";
+import { type MacroId, MACROS, type Part, rangeKnob } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
-import { changeDrums, drums } from "./drums.ts";
-import { PATTERN_MACROS } from "./pattern.ts";
+import { registerSurface } from "../../surface.ts";
+import { changeDrums, drums, drumsPlayer, drumsTake } from "./drums.ts";
+import { drumFor, PATTERN_MACROS } from "./pattern.ts";
 
 const CONTROLLER_CHANNEL = 1;
 
@@ -25,3 +26,49 @@ setControllerPage(
   })),
   [drums, swing],
 );
+
+const SHORT: Record<MacroId, string> = {
+  density: "Dens",
+  shift: "Shft",
+  polymeter: "Poly",
+  drop: "Drop",
+  swing: "Swng",
+  accent: "Accn",
+};
+
+function parts(): Part[] {
+  const { pattern, voices } = drums.get();
+  if (pattern) {
+    return pattern.map(({ name, muted }, i) => ({
+      short: name,
+      label: drumFor(name).label,
+      muted: Boolean(muted),
+      setMuted: (next) =>
+        changeDrums({ pattern: drums.get().pattern!.map((row, at) => (at === i ? { ...row, muted: next } : row)) }),
+    }));
+  }
+  return voices.map(({ muted }, i) => ({
+    short: `Ln ${i + 1}`,
+    label: `Line ${i + 1}`,
+    muted,
+    setMuted: (next) =>
+      changeDrums({ voices: drums.get().voices.map((voice, at) => (at === i ? { ...voice, muted: next } : voice)) }),
+  }));
+}
+
+registerSurface("drums", {
+  core: () =>
+    macrosFor(drums.get().pattern).map(({ id, label, start }) =>
+      rangeKnob({
+        short: SHORT[id],
+        label,
+        get: () => (id === "swing" ? swing.get() : drums.get().macros[id]),
+        set: (value) => setMacro(id, value),
+        start,
+      }),
+    ),
+  parts,
+  player: drumsPlayer,
+  take: drumsTake,
+  sources: [drums, swing],
+});

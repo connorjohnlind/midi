@@ -156,7 +156,8 @@ export function createController(send: (data: number[]) => void, start?: Partial
     },
     refresh,
     resend,
-    receive([status, number, value = 0]: ArrayLike<number> & Iterable<number>) {
+    /** Returns whether the message was one of its knobs. */
+    receive([status, number, value = 0]: ArrayLike<number> & Iterable<number>): boolean {
       const type = status & 0xf0;
       const page = pages.get((status & 0xf) + 1);
       const press = type === CC ? `cc ${number}` : `note ${number}`;
@@ -164,18 +165,21 @@ export function createController(send: (data: number[]) => void, start?: Partial
 
       const { kind } = learning.get() ?? {};
       if (kind) {
-        if (kind === "turns" ? type === CC : isDown) learn(kind, kind === "turns" ? number : press);
-        return;
+        const isWanted = kind === "turns" ? type === CC : isDown;
+        if (isWanted) learn(kind, kind === "turns" ? number : press);
+        return isWanted;
       }
-      if (!page || (type !== CC && type !== NOTE_ON)) return;
+      if (!page || (type !== CC && type !== NOTE_ON)) return false;
       const { turns, presses } = setup.get();
       const pressed = presses.indexOf(press);
       if (pressed >= 0) {
         if (isDown) page.knobs[pressed]?.press?.();
-        return;
+        return Boolean(page.knobs[pressed]);
       }
       const turned = type === CC ? turns.indexOf(number) : -1;
-      if (page.knobs[turned]) turn(page, turned, value);
+      if (!page.knobs[turned]) return false;
+      turn(page, turned, value);
+      return true;
     },
   };
 }
