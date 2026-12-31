@@ -2,7 +2,7 @@ import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { Group } from "../../Group.tsx";
 import { Places } from "../../KnobPanel.tsx";
-import { MixPage } from "../../MixPage.tsx";
+import { LinesPage } from "../../LinesPage.tsx";
 import { swing } from "../../services.ts";
 import { knobsChanged } from "../../surface.ts";
 import { chords, isKeepable, keepPlay, undoable } from "./chords.ts";
@@ -12,7 +12,10 @@ import { Rhythms } from "./Rhythms.tsx";
 import { CHORDS_PAGES, type ChordsPage, tools } from "./tools.ts";
 import { Write } from "./Write.tsx";
 
-const PAGES = CHORDS_PAGES.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }));
+const PAGES = CHORDS_PAGES.map((value) => ({
+  value,
+  label: value === "mix" ? "All lines" : value[0].toUpperCase() + value.slice(1),
+}));
 
 /** What each part of the work needs: choosing chords, striking them, changing them as they play, and muting. */
 export const Controls = () => {
@@ -81,4 +84,4 @@ const Vary = () => {
   );
 };
 
-const SHOWN: Record<ChordsPage, () => ReactNode> = { write: Write, rhythm: Rhythm, vary: Vary, mix: MixPage };
+const SHOWN: Record<ChordsPage, () => ReactNode> = { write: Write, rhythm: Rhythm, vary: Vary, mix: LinesPage };

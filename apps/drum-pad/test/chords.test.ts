@@ -54,11 +54,15 @@ import {
 } from "../src/tabs/chords/chords.ts";
 import { shiftWindow, voiceFor, windowFor } from "../src/tabs/chords/keys.ts";
 import { createChordPlay, createChordTakePlay, type Performance, soundingAt } from "../src/tabs/chords/player.ts";
+import { changeJourney } from "../src/journey.ts";
 import { harmony, transport } from "../src/services.ts";
 import { saved } from "../src/settings.ts";
 import { core } from "../src/tabs/chords/controls.ts";
 import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
 import { addBetween, tools, tryLine } from "../src/tabs/chords/tools.ts";
+
+// Most of these are about the loop as written, which only plays without a road.
+changeJourney({ distance: 0 });
 
 const TICK = 60000 / 120 / 24;
 const Cm = createChord(0, "m", 4);
