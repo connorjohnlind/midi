@@ -1,6 +1,7 @@
 import type { Player, Sync } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { type RefObject, useLayoutEffect, useEffect, useState, useSyncExternalStore } from "react";
+import { placeOf } from "./journey.ts";
 import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
 
@@ -14,13 +15,14 @@ const SYNC_CHECK_MS = 250;
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
 
-/** The step the song is on, or null when nothing plays or it isn't wanted. */
+/** The step that is heard, or null when nothing plays or it isn't wanted. */
 export const useSongStep = (wanted: boolean): number | null => {
   const [step, setStep] = useState<number | null>(null);
   useEffect(() => {
     let frame = 0;
     const draw = () => {
-      setStep(wanted ? transport.stepAt(performance.now()) : null);
+      const now = wanted ? transport.stepAt(performance.now()) : null;
+      setStep(now === null ? null : placeOf(now));
       frame = requestAnimationFrame(draw);
     };
     draw();

@@ -26,7 +26,7 @@ type TabPageProps = {
 export const TabPage = ({ player, take, length, lengthMenu, head, foot, controls, children }: TabPageProps) => (
   <>
     <div className="actions take-actions">
-      <PlayButton player={player} />
+      <PlayButton />
       <TakeButton take={take} length={length} />
       {lengthMenu}
     </div>

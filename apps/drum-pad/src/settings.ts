@@ -1,4 +1,4 @@
-import type { ControllerSetup, Key, MelodicsState } from "@connorjohnlind/midi";
+import type { ControllerSetup, Journey, Key, MelodicsState } from "@connorjohnlind/midi";
 import type { DrumPattern } from "./tabs/drums/pattern.ts";
 import type { DrumSet } from "./tabs/drums/saved.ts";
 
@@ -24,6 +24,7 @@ export type Settings = Partial<{
   bpm: number;
   swing: number;
   key: Key;
+  journey: Journey;
   channel: string;
   notes: string;
   drums: DrumSet;
