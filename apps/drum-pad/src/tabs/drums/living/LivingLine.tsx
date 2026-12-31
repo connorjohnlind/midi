@@ -28,7 +28,7 @@ export const LivingLine = ({ index, isMuted, hits, taps, place, length, current 
   return (
     <Lane
       name={name}
-      text={isMuted ? "muted" : length < STEPS ? `every ${length} steps` : ""}
+      text={isMuted ? "muted" : length < STEPS ? `${length} steps` : ""}
       onChoose={() => setMuted(index, !isMuted)}
     >
       <div className={isMuted ? "living-line muted" : "living-line"} role="group" aria-label={`Steps of ${name}`}>

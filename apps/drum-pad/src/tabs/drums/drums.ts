@@ -10,7 +10,7 @@ import {
   STEPS,
   type StepTime,
 } from "@connorjohnlind/midi";
-import { inHold } from "../../journey.ts";
+import { inHold, inTake, takeLength } from "../../journey.ts";
 import { transport } from "../../services.ts";
 import { latest, save, saved, type Settings } from "../../settings.ts";
 import { createTakeBars } from "../../takeBars.ts";
@@ -92,18 +92,18 @@ function playStep(bar: LivingBar, step: number, { time, stepMs }: StepTime, note
   });
 }
 export const takeBars = createTakeBars("drumsTakeBars");
-/** Plays the bars of this round once for the box to record, the same every time. */
+const lengthOfTake = () => takeLength(takeBars.get() * STEPS);
+/** Plays this round once for the box to record, the same every time. */
 export const drumsTake = createTake(transport, {
-  length: () => takeBars.get() * STEPS,
+  length: lengthOfTake,
   begin: () => {
     drumsPlayer.stop();
     startRound();
     const { beat, first } = living.get();
-    let start = -1;
-    return (step, at, notes) => {
-      if (start < 0) start = step;
-      playStep(livingBar(beat, first + Math.floor((step - start) / STEPS)), step % STEPS, at, notes);
-    };
+    return inTake(
+      (step, at, notes) => playStep(livingBar(beat, first + Math.floor(step / STEPS)), step % STEPS, at, notes),
+      lengthOfTake(),
+    );
   },
 });
 const play: Play = (step, at, notes) => {

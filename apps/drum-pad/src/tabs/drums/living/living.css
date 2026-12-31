@@ -193,3 +193,7 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
+/* The beat keeps its own height beside the longer card of controls. */
+.half:has(.living-body) {
+  align-self: start;
+}

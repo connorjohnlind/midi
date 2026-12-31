@@ -4,7 +4,7 @@ import { livingBar, STEPS } from "@connorjohnlind/midi";
 import { controller } from "../src/controller.ts";
 import { changeJourney } from "../src/journey.ts";
 import { device, transport } from "../src/services.ts";
-import { partsByTab } from "../src/surface.ts";
+import { everyPart } from "../src/surface.ts";
 import "../src/tabs/drums/controls.ts";
 import {
   changeDrums,
@@ -117,7 +117,7 @@ test("Undo takes back a turn of a knob at once, a new beat, a step and a kept ba
 });
 
 test("All lines shapes a drum line's length, hits and place, and it keeps its bar's pulse", () => {
-  const lineOf = (i: number) => partsByTab().find(({ name }) => name === "drums")!.parts[i].line!;
+  const lineOf = (i: number) => everyPart().find(({ name }) => name === "drums")!.parts[i].line!;
   lineOf(4).setCycle(7);
   lineOf(4).setEven(1);
   lineOf(4).setAmount(3 / 7);

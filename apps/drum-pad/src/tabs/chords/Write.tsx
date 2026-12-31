@@ -5,6 +5,7 @@ import { Keyboard } from "../../Keyboard.tsx";
 import { harmony } from "../../services.ts";
 import { chords, tryLoop } from "./chords.ts";
 import { chordIdeas, type Idea, loopIdeas, nextIdeas } from "./ideas.ts";
+import { LoopLength } from "./LoopLength.tsx";
 import { isShown, windowFor } from "./keys.ts";
 import { keepIdea, tools, tryIdea } from "./tools.ts";
 
@@ -25,8 +26,7 @@ export const Write = () => {
   const { loop, selected } = useValue(chords);
   const key = useValue(harmony.key);
   const { idea: trying } = useValue(tools);
-  const [chosen, setChosen] = useState("next");
-  const part = loop.length === 1 && chosen === "loop" ? "next" : chosen;
+  const [part, setPart] = useState("next");
   const groups = useMemo(
     () =>
       part === "next"
@@ -53,11 +53,11 @@ export const Write = () => {
   return (
     <div className="ideas">
       <Toggle
-        options={PARTS.map((each) => ({ ...each, disabled: each.value === "loop" && loop.length === 1 }))}
+        options={PARTS}
         value={part}
         onValueChange={(value) => {
           tryLoop(null);
-          setChosen(value);
+          setPart(value);
         }}
         ariaLabel="What to change"
         uniformWidth
@@ -84,6 +84,7 @@ export const Write = () => {
         </p>
       )}
       <div className="idea-list" ref={list}>
+        {part === "loop" && <LoopLength />}
         {groups.map(({ name, ideas }) => (
           <section key={name} aria-label={name}>
             <h3>{name}</h3>
@@ -92,7 +93,13 @@ export const Write = () => {
             ))}
           </section>
         ))}
-        {!groups.length && <p>The loop has all the chords it can hold. Select an earlier one to try another path.</p>}
+        {!groups.length && (
+          <p>
+            {part === "loop"
+              ? "Add a second chord to tie them together with one note."
+              : "The loop has all the chords it can hold. Select an earlier one to try another path."}
+          </p>
+        )}
       </div>
     </div>
   );

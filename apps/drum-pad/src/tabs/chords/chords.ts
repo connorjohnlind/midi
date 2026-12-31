@@ -6,6 +6,8 @@ import {
   createChord,
   createTake,
   createValue,
+  type Follow,
+  followedAt,
   fitLoop,
   hasHits,
   type Journey,
@@ -33,9 +35,10 @@ import {
   STEPS,
   VOICES,
 } from "@connorjohnlind/midi";
-import { inHold, journey } from "../../journey.ts";
+import { inHold, inTake, journey, takeLength } from "../../journey.ts";
 import { device, harmony, swing, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
+import { everyPart } from "../../surface.ts";
 import {
   aheadOf,
   channelOf,
@@ -57,6 +60,15 @@ const FIRST_BARS = 4;
 
 /** The chords as written, and how long they loop. */
 type Written = { loop: LoopChord[]; bars: number };
+/** What decides when the chords are struck again after they start. */
+export type Following = Follow & {
+  /** The line of another part they listen to, or null to be held. */
+  to: string | null;
+  /** Steps of the bar that are struck, or left out, by hand. */
+  hand: Record<number, boolean>;
+};
+const HAND_VELOCITY = 90;
+
 type Saved = ChordOutput &
   Written & {
     /** Which version of the loop this is, A or B. */
@@ -65,6 +77,7 @@ type Saved = ChordOutput &
     other: Written | null;
     /** The Play knobs. Swing is shared with the other instruments. */
     play: PlayKnobs;
+    follow: Following;
     /** Whether the chords are silent. The other instruments still follow them. */
     muted: boolean;
     view: View;
@@ -88,6 +101,7 @@ const START: Saved = {
   slot: 0,
   other: null,
   play: PLAY_START,
+  follow: { to: null, how: "with", amount: 0.7, hand: {} },
   muted: false,
   view: "piano",
 };
@@ -121,7 +135,7 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
   const knobs = playKnobs(state);
   const loop = performLoop(playedLoop(state), knobs, home);
   const steps = loopSteps(loop);
-  const road = journey.get();
+  const road = { ...journey.get(), distance: journey.get().distance * knobs.leash };
   // The players look back at the round before for a chord that still rings.
   const rounds = new Map<number, LoopChord[]>();
   const loopIn = (round: number) => {
@@ -132,8 +146,40 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
   };
   return (step, moved = 0) => {
     const loopAt = (at: number) => loopIn(roundAt(at + pushOf(knobs) + moved, steps));
-    return { loop: loopAt(step), loopAt, moved, knobs, channel, bassChannel, split, strikeAgain, muted };
+    const followed = struckBy(state.follow);
+    return {
+      loop: loopAt(step),
+      loopAt,
+      moved,
+      knobs: { ...knobs, followed },
+      channel,
+      bassChannel,
+      split,
+      strikeAgain,
+      muted,
+    };
   };
+}
+/** The line the chords listen to, as it is now. */
+export const heardLine = (to: string | null) => (to ? everyPart().find(({ id }) => id === to)?.line : undefined);
+/** When the chords are struck again after they start, and how hard. */
+export function struckBy({ hand, to, ...follow }: Following): (step: number) => number {
+  const line = heardLine(to);
+  return (step) =>
+    step < 0
+      ? 0
+      : (hand[step % STEPS] ?? true)
+        ? (line && followedAt(step, line.velocityAt, follow)) || (hand[step % STEPS] ? HAND_VELOCITY : 0)
+        : 0;
+}
+export const setFollow = (part: Partial<Following>) => change({ follow: { ...chords.get().follow, ...part } });
+/** Strikes a step of every bar by hand, or leaves it out. Tapping back to what the line does gives the step back to it. */
+export function tapStrike(step: number) {
+  const { follow } = chords.get();
+  const { [step % STEPS]: _before, ...hand } = follow.hand;
+  const isOn = struckBy(follow)(step) > 0;
+  const isOwn = struckBy({ ...follow, hand })(step) > 0;
+  setFollow({ hand: isOwn === !isOn ? hand : { ...hand, [step % STEPS]: !isOn } });
 }
 /** Which time round the loop a place is in. Late chords at the very start are still in the first. */
 const roundAt = (place: number, steps: number) => Math.max(0, Math.floor(place / steps));
@@ -235,11 +281,8 @@ export function meetSteps(state: ChordsState) {
 /** How many 16ths a take lasts: until the hits meet the chords again if a box's pattern can hold that, or the whole loop. */
 export function takeSteps(state: ChordsState) {
   const whole = state.bars ? (state.bars * STEPS) / Math.min(1, paceOf(state.play)) : loopLength(state);
-  // The whole road, so the box gets where it leads too.
-  const { distance, bars } = journey.get();
-  if (distance) return bars * STEPS;
   const meet = meetSteps(state);
-  return meet > whole && meet <= LONGEST_PATTERN ? meet : whole;
+  return takeLength(meet > whole && meet <= LONGEST_PATTERN ? meet : whole);
 }
 
 /** Writes the time round the loop that a bar of the journey is in, so the journey goes on from there. */
@@ -256,7 +299,10 @@ export const chordsTake = createTake(transport, {
   begin: () => {
     chordsPlayer.stop();
     const perform = createPerformance({ ...chords.get(), muted: false }, harmony.key.get().root);
-    return createChordTakePlay((step) => perform(step));
+    return inTake(
+      createChordTakePlay((step) => perform(step)),
+      takeSteps(chords.get()),
+    );
   },
 });
 const play = createChordPlay(performanceAt);
@@ -588,6 +634,7 @@ function restore(value: unknown): Partial<Saved> {
     ...written(loop, bars),
     other: written(other?.loop, other?.bars),
     play: restorePlay(play),
+    follow: { ...START.follow, ...rest.follow },
   };
 }
 
