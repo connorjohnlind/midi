@@ -23,6 +23,9 @@ const MODES: Record<Mode, { suffix: string; tones: number[]; scale: number[] }> 
   major: { suffix: "maj7", tones: [0, 4, 7, 11], scale: [0, 2, 4, 5, 7, 9, 11] },
 };
 
+/** The notes of a key, from 0 for C to 11 for B. */
+export const scaleOf = ({ root, mode }: Key) => MODES[mode].scale.map((step) => (root + step) % 12);
+
 export type Harmony = {
   /** Shared by every instrument. */
   key: Value<Key>;

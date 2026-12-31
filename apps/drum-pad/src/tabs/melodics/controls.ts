@@ -1,5 +1,7 @@
 import {
+  buttonKnob,
   createValue,
+  isNote,
   muteKnob,
   type Part,
   type KnobId,
@@ -15,9 +17,21 @@ import {
 import { setControllerPage } from "../../controller.ts";
 import { harmony, swing } from "../../services.ts";
 import { registerSurface } from "../../surface.ts";
-import { KNOB_ROWS, labelOf, PHRASE_KNOBS } from "./knobs.ts";
+import { hintOf, KNOB_ROWS, labelOf, PHRASE_KNOBS, stepsText } from "./knobs.ts";
 import { melodics, melodicsPlayer, melodicsTake, startRow, WRITTEN_KNOBS } from "./melodics.ts";
-import { goBack, slotNow, togglePin, toggleRest, turnLength, turnNote } from "./phrase.ts";
+import {
+  choose,
+  chosen,
+  goBack,
+  hold,
+  readPhrase,
+  slotNow,
+  songStepNow,
+  togglePin,
+  toggleRest,
+  turnLength,
+  turnNote,
+} from "./phrase.ts";
 
 const CONTROLLER_CHANNELS = [2, 3];
 const NOTE_CHANNELS = [7, 8];
@@ -26,7 +40,7 @@ const LENGTH_CHANNELS = [9, 10];
 const USABLE: Partial<Record<LineSource, KnobId[]>> = { written: WRITTEN_KNOBS, phrase: PHRASE_KNOBS };
 const SLOT_LIST = Array.from({ length: SLOTS }, (_, i) => i);
 const LINES: LineId[] = [0, 1];
-const LINE_NAMES = ["Line A", "Line B"];
+export const LINE_NAMES = ["Line A", "Line B"];
 /** Where a frozen Mutate goes back to when it never moved. */
 const MUTATE_AGAIN = 0.3;
 
@@ -68,6 +82,14 @@ const SHORT: Partial<Record<KnobId, string>> = {
 /** Pressing these knobs chooses the line. */
 const LINE_KNOBS: KnobId[] = ["swing", "accent"];
 
+/** What a knob's setting means now. */
+function hintNow(line: LineId, id: KnobId) {
+  const { lines, linked } = melodics.state.get();
+  const knobs = { ...lines[line].knobs, swing: swing.get() };
+  const chord = harmony.chordAt(songStepNow());
+  return hintOf(id, knobs, chord, linked && line === 1, melodics.sourceOf(line));
+}
+
 const coreKnob = (line: LineId, id: KnobId): SurfaceKnob => {
   const chosen = LINE_KNOBS.indexOf(id);
   const isRow = melodics.sourceOf(line) !== "phrase";
@@ -77,6 +99,7 @@ const coreKnob = (line: LineId, id: KnobId): SurfaceKnob => {
     get: () => valueOf(line, id),
     set: (value) => setKnob(line, id, value),
     start: START[id],
+    hint: hintNow(line, id),
     ...(id === "mutate" && { tap: () => freeze(line) }),
     ...(id === "notes" && {
       tap() {
@@ -122,32 +145,33 @@ const phraseKnobs = (line: LineId): Partial<Record<KnobId, SurfaceKnob>> => ({
   polymeter: loopKnob(line),
   // Loops has Polymeter's place, so it moves to one that only a row uses.
   order: coreKnob(line, "polymeter"),
-  notes: {
+  notes: buttonKnob({
     short: "Row",
-    label: "Back to the row",
-    read: () => ({ text: "", fill: 0 }),
-    turn: () => {},
-    tap() {
+    label: "Back to row",
+    press() {
       melodics.usePhrase(line, false);
       return "Row";
     },
-  },
-  range: {
-    short: "Back",
-    label: "Back",
-    read: () => ({ text: "", fill: melodics.canGoBack(line) ? 1 : 0 }),
-    turn: () => {},
-    tap: () => back(line),
-  },
+  }),
+  range: buttonKnob({ short: "Back", label: "Back", press: () => back(line), isOff: !melodics.canGoBack(line) }),
 });
 
 const plain = (name: string) => name.replace("♭", "b");
-function slotKnob(line: LineId, slot: number): SurfaceKnob {
+function slotKnob(line: LineId, slot: number, phrase: ReturnType<typeof readPhrase>): SurfaceKnob {
   const now = slotNow(line, slot);
   const name = now.name === "empty" ? "-" : plain(now.name);
   return {
     short: name,
     label: `Note ${slot + 1}`,
+    hint: now.length ? stepsText(now.length) : "",
+    isChosen: slot === chosen.get()[line],
+    isPinned: phrase?.slots[slot].pinned,
+    isSounding: slot === phrase?.now,
+    isSilent: !phrase || !isNote(phrase.played[slot]),
+    grab(isHeld) {
+      if (isHeld) choose(line, slot);
+      hold(isHeld ? slot : null);
+    },
     read: () => ({ text: name, fill: now.height }),
     turn: (steps) => turnNote(line, slot, steps),
     tap() {
@@ -157,7 +181,7 @@ function slotKnob(line: LineId, slot: number): SurfaceKnob {
     reset: () => togglePin(line, slot),
     second: {
       short: `Ln${slot + 1}`,
-      label: `Note ${slot + 1} length`,
+      label: `Length ${slot + 1}`,
       read: () => ({ text: String(now.length), fill: now.length / MOST_SLOT_STEPS }),
       turn: (steps) => turnLength(line, slot, steps),
     },
@@ -178,11 +202,15 @@ registerSurface("melodics", {
     const own = phraseKnobs(line);
     return KNOB_IDS.map((id) => own[id] ?? (PHRASE_KNOBS.includes(id) ? coreKnob(line, id) : null));
   },
-  write: () => SLOT_LIST.map((slot) => slotKnob(shownLine.get(), slot)),
+  write() {
+    const line = shownLine.get();
+    const phrase = readPhrase(line, melodicsPlayer.on ? songStepNow() : null);
+    return SLOT_LIST.map((slot) => slotKnob(line, slot, phrase));
+  },
   parts: () => LINES.map(partOf),
   player: melodicsPlayer,
   take: melodicsTake,
-  sources: [melodics.state, swing, shownLine, harmony.key],
+  sources: [melodics.state, swing, shownLine, harmony.key, chosen],
 });
 
 for (const line of LINES) {

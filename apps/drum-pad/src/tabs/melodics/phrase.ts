@@ -8,6 +8,7 @@ import {
   Notes,
   onKeys,
   type Slot,
+  slotDuring,
   slotNote,
   SLOTS,
   turnSlot,
@@ -27,9 +28,6 @@ const SAME_CHANGE_MS = 1000;
 /** The OXI E16 sends its presses as notes 0 to 16 on channel 1. */
 const HIGHEST_PRESS = 16;
 
-export type PhrasePage = "notes" | "lengths" | "shape";
-/** Which knobs show while a line plays your own notes. */
-export const page = createValue<PhrasePage>("notes");
 /** The slot the next key writes, on each line. */
 export const chosen = createValue<[number, number]>([0, 0]);
 /** The line whose notes are on the screen, or null. A MIDI keyboard writes to it. */
@@ -49,6 +47,22 @@ export function choose(id: LineId, slot: number) {
 /** The slot whose knob is held. A key writes that one, and the next key is still for the chosen one. */
 let held: number | null = null;
 export const hold = (slot: number | null) => void (held = slot);
+
+/** What a line's own notes look like at a step, or null while it has none. */
+export function readPhrase(id: LineId, step: number | null) {
+  const slots = melodics.slotsOf(id);
+  if (!slots) return null;
+  const { knobs, muted } = melodics.state.get().lines[id];
+  const at = step ?? 0;
+  const played = melodics.playedOf(id);
+  const since = melodics.phraseStep(at);
+  const noteOf = (slot: Slot, i: number) => slotNote(slot, melodics.placeOf(id, i, at));
+  const during = step === null || muted ? -1 : slotDuring(played, knobs, since);
+  const start = during < 0 ? null : melodics.startOf(id, during, at);
+  // Drop can silence it, and Transpose can move it.
+  const sounding = start === null || start > at ? null : melodics.noteOf(id, start);
+  return { slots, played, knobs, muted, since, noteOf, now: sounding ? during : -1, sounding: sounding?.note ?? null };
+}
 
 let last = { key: "", time: -Infinity };
 function change(id: LineId, key: string, next: (slots: Slot[]) => Slot[]) {

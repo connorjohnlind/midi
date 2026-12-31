@@ -15,6 +15,7 @@ import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { type ReactNode, useState } from "react";
 import { harmony } from "../../services.ts";
 import {
+  addChord,
   changeLoop,
   changeNotes,
   chords,
@@ -44,7 +45,6 @@ import {
 } from "./tools.ts";
 import { MiniPiano, MoveGlyph } from "./views.tsx";
 
-const NEEDS_TWO = "Add a second chord first.";
 const PINNED = "No chord here holds your pinned notes. Unpin a voice.";
 const NO_TYPE = { value: "none", label: "no name" };
 const TYPE_OPTIONS = CHORD_TYPES.map(({ id, label }) => ({ value: id, label }));
@@ -55,6 +55,9 @@ const TOOL_OPTIONS = TOOLS.map((tool) => ({
   flex: "1 1 auto",
 }));
 
+/** The tools that are heard before they change the loop. */
+const TRIED: Tool[] = ["doors", "line", "bridge"];
+
 /** One tool at a time for the selected chord. */
 export const Tools = () => {
   const { tool } = useValue(tools);
@@ -62,7 +65,7 @@ export const Tools = () => {
   useValue(chords);
   const Shown = SHOWN[tool];
   return (
-    <section className="card tools" aria-label="Tools">
+    <section className="tools" aria-label="Tools">
       <Toggle
         options={TOOL_OPTIONS}
         value={tool}
@@ -74,16 +77,32 @@ export const Tools = () => {
         size="compact"
         fullWidth
       />
-      <Shown />
+      <div className="tool">
+        <Shown />
+      </div>
+      {TRIED.includes(tool) && (
+        <div className="actions">
+          <TryButtons />
+        </div>
+      )}
     </section>
   );
 };
+
+const NeedsTwo = () => (
+  <>
+    <p>This leads from one chord to another. Add a second chord to start.</p>
+    <Button type="button" onClick={addChord}>
+      Add chord
+    </Button>
+  </>
+);
 
 const Doors = () => {
   const { reach } = useValue(tools);
   const { view } = useValue(chords);
   const moves = allDoors();
-  if (!moves) return <p>{NEEDS_TWO}</p>;
+  if (!moves) return <NeedsTwo />;
   const found = doorsInReach();
   const trying = doorAt();
   const before = moves.before.notes;
@@ -117,23 +136,24 @@ const Doors = () => {
         ))}
       </div>
       {!found.length && <p>{PINNED}</p>}
-      <TryBar isTrying={trying >= 0} />
     </>
   );
 };
 
 /** Keeps or drops what is being tried. */
-const TryBar = ({ isTrying }: { isTrying: boolean }) =>
-  isTrying && (
-    <div className="actions">
-      <Button type="button" onClick={keepTrying}>
+export const TryButtons = () => {
+  const { trying } = useValue(chords);
+  return (
+    <>
+      <Button type="button" disabled={!trying} onClick={keepTrying}>
         Keep
       </Button>
-      <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
+      <Button type="button" variant="ghost" disabled={!trying} onClick={() => tryLoop(null)}>
         Cancel
       </Button>
-    </div>
+    </>
   );
+};
 
 type Option = { notes: number[]; note?: string };
 
@@ -338,7 +358,6 @@ const Line = () => {
           {isStuck && (
             <p role="status">No chords fit that line. A pinned note or the end of the range is in the way.</p>
           )}
-          <TryBar isTrying={walk !== null} />
         </>
       )}
     </>
@@ -350,7 +369,7 @@ const Bridge = () => {
   const { loop, selected } = chords.get();
   const [chosen, setChosen] = useState<number | null>(null);
   const [isStuck, setIsStuck] = useState(false);
-  if (loop.length === 1) return <p>{NEEDS_TWO}</p>;
+  if (loop.length === 1) return <NeedsTwo />;
   const next = (selected + 1) % loop.length;
   const targets = loop.map((_, i) => i).filter((i) => i > selected || (i === 0 && selected > 0));
   const to = chosen !== null && targets.includes(chosen) ? chosen : next;
@@ -391,7 +410,6 @@ const Bridge = () => {
       ) : (
         count === null && room > 0 && <p>How many chords to put between. They share the time of the first.</p>
       )}
-      <TryBar isTrying={count !== null} />
     </>
   );
 };

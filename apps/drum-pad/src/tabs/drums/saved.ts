@@ -5,6 +5,7 @@ import {
   type DrumLine,
   emptyLine,
   evenLine,
+  withLongLoops,
   writtenLine,
 } from "@connorjohnlind/midi";
 import type { Settings } from "../../settings.ts";
@@ -29,7 +30,7 @@ export type DrumSet = {
 
 /** The saved drums. What an earlier version saved opens as beat A and plays the same. */
 export function readDrums({ drums, seed = FIRST_SEED, macros, voices, pattern }: Settings): DrumSet {
-  if (drums) return drums;
+  if (drums) return { ...drums, beats: drums.beats.map((lines) => lines.map(withLongLoops)) as Beats };
   const { density, shift, polymeter, drop, accent } = { ...ALL_START, polymeter: 0, ...macros };
   const all = { ...ALL_START, drop, accent };
   if (pattern) return { ...setFrom(pattern), all };

@@ -1,9 +1,15 @@
 import type { Player, Sync } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { type RefObject, useLayoutEffect, useEffect, useState, useSyncExternalStore } from "react";
 import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
 
+/** Matches the two columns in `app.css`. */
+const WIDE = window.matchMedia("(min-width: 800px)");
+const onWideChange = (handler: () => void) => {
+  WIDE.addEventListener("change", handler);
+  return () => WIDE.removeEventListener("change", handler);
+};
 const SYNC_CHECK_MS = 250;
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
@@ -23,6 +29,9 @@ export const useSongStep = (wanted: boolean): number | null => {
   return step;
 };
 
+/** Whether the page has its two halves side by side. */
+export const useIsWide = () => useSyncExternalStore(onWideChange, () => WIDE.matches);
+
 /** What the page plays in time with now. */
 export const useSync = (): Sync =>
   useSyncExternalStore(
@@ -38,3 +47,16 @@ export const useIsFromLink = (part: Part) => {
   const link = useValue(opened);
   return link !== null && "parts" in link && link.parts.includes(part);
 };
+
+export const FIRST_WIDTH = 335;
+export function useWidth(ref: RefObject<Element | null>) {
+  const [width, setWidth] = useState(FIRST_WIDTH);
+  useLayoutEffect(() => {
+    const measure = () => setWidth(Math.round(ref.current!.getBoundingClientRect().width) || FIRST_WIDTH);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}

@@ -101,6 +101,14 @@ test("every second value is a knob of its own on the More page", () => {
   assert.equal(values.push.toFixed(2), "0.30");
 });
 
+test("More opens only where there are second values", () => {
+  const { surface } = rig();
+  assert.deepEqual([surface.has("more"), surface.has("more", "melodics")], [true, false]);
+  surface.goTo("more");
+  surface.goTo("more", "melodics");
+  assert.equal(surface.state.get().page, "core");
+});
+
 test("a tap of Shift goes between playing and writing", () => {
   const { surface } = rig();
   surface.shift(true);

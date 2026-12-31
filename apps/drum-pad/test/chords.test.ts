@@ -640,7 +640,7 @@ test("on an E16 one click is one step, and taps mute, choose when chords strike,
   knob("Rgst").turn(1);
   assert.equal(knob("Keep").tap!(), "Kept");
   assert.notDeepEqual(chords.get().loop, [Cm, E]);
-  knob("Back").tap!();
+  knob("Undo").tap!();
   assert.deepEqual(chords.get().loop, [Cm, E]);
   for (const each of core()) {
     if (!each) continue;

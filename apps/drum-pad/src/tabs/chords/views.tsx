@@ -1,7 +1,7 @@
 import { type LoopChord, moveVoice, nameOf, nameParts, noteName } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
-import { Fragment, type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useIsOn, useSongStep } from "../../hooks.ts";
+import { Fragment, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { FIRST_WIDTH, useIsOn, useSongStep, useWidth } from "../../hooks.ts";
 import {
   changeNotes,
   chords,
@@ -24,7 +24,6 @@ import { strikesAround } from "./player.ts";
 import { isBlack, pianoKeys, voiceFor } from "./keys.ts";
 import { Pianos } from "./Pianos.tsx";
 
-const FIRST_WIDTH = 335;
 const HOLD_MS = 450;
 const NARROWEST = 34;
 /** A share of the width too small for the usual type size on a phone. */
@@ -44,7 +43,6 @@ type ViewProps = {
 export const LoopView = ({ view, ...props }: ViewProps & { view: View }) => {
   const { loop, played, selected } = props;
   const columns = columnsOf(loop.map((chord, i) => played[i] ?? chord));
-  const Drawing = view === "piano" ? Pianos : Roll;
   return (
     <div className={`loop-view ${view}`}>
       <div
@@ -56,7 +54,7 @@ export const LoopView = ({ view, ...props }: ViewProps & { view: View }) => {
         ))}
         {props.canEdit && <LengthHandle columns={columns} played={played} selected={selected} />}
       </div>
-      <Drawing {...props} columns={columns} />
+      {view === "roll" ? <Roll {...props} columns={columns} /> : <Pianos {...props} columns={columns} />}
       <Strikes columns={columns} />
       <Playhead columns={columns} />
     </div>
@@ -190,18 +188,6 @@ const ChartCell = ({ index, notes, isSelected, isPlayed }: ChartCellProps) => {
   );
 };
 
-export function useWidth(ref: RefObject<Element | null>) {
-  const [width, setWidth] = useState(FIRST_WIDTH);
-  useLayoutEffect(() => {
-    const measure = () => setWidth(Math.round(ref.current!.getBoundingClientRect().width) || FIRST_WIDTH);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(ref.current!);
-    return () => observer.disconnect();
-  }, [ref]);
-  return width;
-}
-
 type Drag = { notes: number[]; from: number; moved: boolean; timer: ReturnType<typeof setTimeout> };
 
 /**
@@ -300,7 +286,12 @@ function regionsFor(loop: LoopChord[]): [bass: Region, upper: Region] {
     const middle = (Math.max(...notes) + Math.min(...notes)) / 2;
     const rows = Math.max(least, Math.max(...notes) - Math.min(...notes) + 3);
     const low = Math.floor(middle - rows / 2 + 0.5);
-    return { top, low, high: low + rows - 1, row: Math.max(ROW.least, Math.min(ROW.most, height / rows)) };
+    return {
+      top,
+      low,
+      high: low + rows - 1,
+      row: Math.max(ROW.least, Math.min(ROW.most, height / rows)),
+    };
   };
   const upper = fit(
     loop.flatMap(({ notes }) => notes.slice(1)),

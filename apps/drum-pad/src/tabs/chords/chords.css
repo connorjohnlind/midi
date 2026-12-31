@@ -1,37 +1,15 @@
-.chords-tab,
-.loop-card,
+.tools {
+  grid-template-rows: auto 1fr auto;
+}
+.tool,
 .tools,
-.hits-card,
-.knob-card {
+.hits-part {
   display: grid;
-  align-content: start;
-  gap: 12px;
+  gap: 8px;
 }
-.chords-tab p {
+.tools p,
+.hits-part p {
   color: var(--text-secondary);
-}
-.loop-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.loop-bar > button {
-  display: grid !important;
-  flex: 1 1 34px;
-  min-width: 34px !important;
-  padding: 0 !important;
-  place-content: center;
-}
-.loop-bar > :not(button) {
-  flex: 1 1 60px;
-}
-.icon {
-  display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* The chord names, the same over the piano and the roll. */
@@ -105,14 +83,6 @@
 }
 .on {
   fill: var(--accent);
-}
-.stays {
-  fill: var(--text-secondary);
-}
-.arc {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.8;
 }
 .row {
   fill: rgba(255, 255, 255, 0.045);
@@ -223,7 +193,7 @@
   position: absolute;
   top: 40px;
   height: 2px;
-  background: #fff;
+  background: var(--white-key);
 }
 .playhead b {
   position: absolute;
@@ -232,35 +202,9 @@
   width: 1.5px;
   background: #fff;
 }
-/* On a phone the cards are in the order you use them. On a laptop the pianos, hits and knobs are in view together. */
-@media (max-width: 799.98px) {
-  .chord-halves .stack {
-    display: contents;
-  }
-  .hits-card {
-    order: 1;
-  }
-  .tools {
-    order: 2;
-  }
-  .knob-card {
-    order: 3;
-  }
-  .chord-halves .settings {
-    order: 4;
-  }
-}
-@media (min-width: 800px) {
-  .chord-halves .settings {
-    grid-template-columns: 1fr 1fr;
-  }
-  .chords-tab .piano-open .keyboard {
-    --keyboard-height: 76px;
-  }
-}
 .pianos {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .piano-head {
   display: flex;
@@ -300,16 +244,7 @@
   --keyboard-height: 28px;
 }
 .piano-open .keyboard {
-  --keyboard-height: 104px;
-}
-.piano-note {
-  min-height: 34px;
-  font-size: 12px;
-  line-height: 1.3;
-}
-.arcs {
-  display: block;
-  width: 100%;
+  --keyboard-height: 96px;
 }
 .loop-view.piano .playhead b {
   display: none;
@@ -335,12 +270,11 @@
   padding: 0 2px !important;
   text-overflow: clip !important;
 }
+.tool {
+  align-content: start;
+}
 .tool-name {
   font-size: 12px;
-}
-.loop-bar > div button {
-  min-width: 0 !important;
-  padding: 0 !important;
 }
 @media (max-width: 379.98px) {
   .tool-name {
@@ -491,69 +425,62 @@
   gap: 8px;
 }
 
-.hits {
-  display: grid;
-  gap: 4px 3px;
+.hits-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 12px;
 }
-.hits button {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  touch-action: manipulation;
+.hits-text button {
+  flex: none;
+  min-height: 28px !important;
+  height: 28px !important;
 }
-.hits-card p {
-  font-size: 13px;
-}
-.hits-card strong {
+.hits-part strong {
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
-.chords-tab .take-actions {
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.05fr) minmax(0, 1.15fr) 36px;
-}
-.mute {
-  padding: 0 !important;
-}
-.mute[aria-pressed="true"] {
-  color: #ef5b5b !important;
-}
-.keep {
-  grid-column: span 2;
-  align-self: center;
-  margin: 0 8px;
-}
-.chord-knobs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px 0;
-}
-.chord-knobs > div {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 5px 0 3px;
-  border-radius: 8px;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-}
-.chord-knobs .chosen-voice {
-  background: var(--accent-bg);
-  color: var(--text-primary);
-}
-.chord-knobs svg text {
-  fill: var(--text-primary) !important;
-  font-size: 11.5px !important;
-}
-.chord-knobs .pinned::after {
-  position: absolute;
-  top: 6px;
-  right: calc(50% - 26px);
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #fff;
-  content: "";
+
+/* The names stand beside the pianos, in the column that names the steps on every tab. */
+@media (min-width: 800px) {
+  .piano-open {
+    display: grid;
+    grid-template-columns: var(--lane-name) minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  .piano-open > :not(.piano-head) {
+    grid-column: 2;
+  }
+  .piano-open .piano-head {
+    display: grid;
+    grid-row: 1 / span 2;
+    grid-template-columns: 1fr 1fr;
+    align-content: end;
+    gap: 2px 4px;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+  .piano-open .piano-head strong {
+    font-size: 12px;
+  }
+  .piano-open .piano-head > :not(button) {
+    grid-column: 1 / -1;
+  }
+  .piano-open .piano-head button {
+    width: auto;
+    min-width: 0 !important;
+    min-height: 22px !important;
+    height: 22px !important;
+    margin-top: 4px;
+  }
+  .piano-open .keyboard {
+    --keyboard-height: 72px;
+  }
+  .doors {
+    max-height: 330px;
+    overflow-y: auto;
+  }
 }

@@ -32,8 +32,35 @@ In Settings > MIDI Config (menu names can vary by OS version):
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
 Tap Start on a tab and it waits for play on the box, then starts and stops with it. When
-the box sends no clock, the page plays at its own tempo, set beside Device. A line under
+the box sends no clock, the page plays at its own tempo, set at the bottom. A line under
 Start says what to do when the two can't play together.
+
+## The screen
+
+Every tab has the same parts in the same places. On a laptop they are two halves of one size,
+and on a phone the second is under the first.
+
+| Left: what the tab plays | Right: the 16 knobs |
+| --- | --- |
+| **A** and **B**, what is open, and its mute | The page of knobs |
+| The steps, notes or pianos | Four rows of four, in the places an E16 has them |
+| The buttons that change it | |
+
+The knobs have four pages, the same as on [an E16's screen](#show-the-knobs-on-an-oxi-e16), and
+the two change together:
+
+- **Core** shapes what plays. **Write** has a knob for each step or note, or for the chosen chord.
+- **More** has the second values, and **Mix** mutes any line of any tab.
+
+Drag a knob up or down. A double tap puts it back, or presses it if it has nowhere to go back
+to: a note becomes a rest, and a voice is pinned. Round buttons need one tap.
+
+The knobs are there to mirror an E16. What is easier with a finger or a mouse has its own
+control: tap the squares to write steps, and pick chords on **Doors**, the page before the knobs
+on the Chords tab.
+
+**The project's settings are at the bottom,** the same under every tab: the key, the tempo, the
+device and when notes are sent. **Channels** opens the rest for each tab, and the controllers.
 
 ## Drums
 
@@ -42,30 +69,30 @@ the box's tempo, start, stop, continue and song position, and keeps playing whil
 other tabs are open. If the box was already playing when the page opened, stop
 it and press play again so the page knows where the bar starts.
 
-**Write steps.** Tap a line to open its steps, then tap a step to write a hit, an accent or
-a ghost, whichever is chosen below them. Tapping it again silences it. A step you wrote has
-a dot, and no knob takes it away. Each line plays the pad you choose on it, and there can
-be up to eight.
+**Write steps.** Each line is a row of 16 small squares, with more rows of 16 when it is longer.
+Tap a square to write a hit, an accent or a ghost, whichever is chosen below. Tapping it again
+silences it. A step you wrote has a dot, and no knob takes it away. Tap a line's name to choose
+it. The Pad knob says which pad it plays, and there can be up to eight lines.
 
-**Shape one line or all of them.** The switch above the knobs says which.
+**Shape one line or all of them.** The switch above the lines says which, for the knobs and the mute.
 
 | Knob    | On one line                                               | On all lines                                      |
 | ------- | --------------------------------------------------------- | ------------------------------------------------- |
 | Density | How many hits it plays besides the ones you wrote         | One hit per line, through each line as it is at 50, to busy |
 | Shift   | Moves the line later, up to 15 steps                      | Moves lines 2–4 later by different amounts        |
-| Loops   | How many steps before it repeats, up to 32                | Shortens lines 2–4 by 1, 3 and 5 steps, so they drift apart |
+| Loops   | How many steps before it repeats, up to 64                | Shortens lines 2–4 by 1, 3 and 5 steps, so they drift apart |
 | Drop    | Skips more hits by chance                                 | The same, and line 1 least                        |
 | Swing   | Delays every second step for all lines, up to a triplet feel | The same                                       |
 | Accent  | Every hit equal, to strong beats and quiet off-beats      | The same                                          |
 
-Drag a knob up or down; double-tap returns it to its starting value. The knobs for all
+The knobs for all
 lines work on top of each line's own, so putting them back returns every line to how it was.
 
 **Density never moves a hit.** Each line has its hits in a fixed order. Turning up adds the
 next one and turning down takes the last one away: the line's own hits from the strongest
 beat to the weakest, then the step before each of them, then the rest.
 
-**Line up loops** starts every line over together at the next bar, after different lengths
+**Line up** starts every line over together at the next bar, after different lengths
 have drifted apart.
 
 **New hits** spreads a new number of hits as evenly as possible. **Clear** empties the line, or all of
@@ -76,7 +103,7 @@ first. Stop anywhere to keep playing a beat in between. The steps and knobs chan
 you hear most of; a step written in between goes into both. Copy starts one beat from the
 other.
 
-Channel and Pads play set what the pads send:
+Channel and Pads play, under **Channels**, set what the pads send:
 
 | Pads play           | Notes sent | On the Digitakt II               |
 | ------------------- | ---------- | -------------------------------- |
@@ -129,7 +156,7 @@ new notes. Every knob is explained in [`design/melodics.md`](../../design/melodi
 
 - **New row** picks new notes, and **Back** returns to any of the last 16 rows.
 - **Drag a note** to change its pitch, and tap it to pin it, so Mutate leaves it alone.
-- **Link B to A** makes B read A's notes through its own rhythm.
+- **B plays A's notes,** under Channels, makes B read A's notes through its own rhythm.
 - **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
   portamento on LEGATO ONLY.
 
@@ -140,24 +167,25 @@ copy of a bar or two of what the line plays, and **Row** goes back to it. Your n
 
 - **Press a key** to write the chosen note, and it moves on to the next. Hold a note's knob
   while you press a key to write that one and stay where you are.
-- **Notes** has a knob for each note. Drag it to walk up or down the scale. A double tap makes it
+- **Write** has a knob for each note. Drag it to walk up or down the scale. A double tap makes it
   a rest, or a note again.
-- **Lengths** has the same knobs for how many 16ths each one lasts. Notes play one after another,
+- **More** has the same knobs for how many 16ths each one lasts. Notes play one after another,
   so the loop is as long as all of them together, up to 8 bars. A loop that isn't whole bars
   drifts against the other parts.
-- **Shape** has the knobs of the row that also work here. **Loops** sets how many of your notes
+- **Core** has the knobs of the row that also work here. **Loops** sets how many of your notes
   play before they start again: at 5 of 10, only the first five do, with the rests after them.
-  **Line up with the bar** starts them over at the next bar. Gate at 60 plays each length in full.
+  **Line up** starts them over at the next bar. Gate at 60 plays each length in full.
   Above it, a note rings over the rests after it.
 - **Add** copies the chosen note after itself, **Delete** closes the gap, and **Pin** keeps Mutate
   away from it. **Back** undoes the last 16 changes.
-- **Chords move them** says what your notes do while the Chords tab plays. Off, they stay at the
+- **The numbers on the keys** count from the root of the key.
+- **Chords move Line A** and **Line B,** under Channels, say what your notes do while the Chords tab plays. Off, they stay at the
   pitch you wrote while the chords change under them. On, they are steps up and down from each
   chord's root, so the whole line moves with it. Transpose, Register and Key move them either way.
 - **The keyboard is the 25 keys around the line's Register,** and every note stays on it. The keys
   can write notes outside the scale too.
 - **A MIDI keyboard** connected to the phone or computer writes notes too, while My notes is open.
-  If it arrives through the box's port, choose its channel under **MIDI keyboard**.
+  If it arrives through the box's port, choose its channel under **MIDI keyboard** under Channels.
 
 ## Record into the box
 
@@ -274,7 +302,7 @@ again for all lines. Turning 8 reaches the others. Writing shows 16 steps of the
 | Drums | | | |
 | --- | --- | --- | --- |
 | 1 Density, tap to mute | 2 Shift, tap for 0 | 3 Loops, tap to line them up | 4 Drop |
-| 5 Swing, tap for line 1 | 6 Accent, tap for line 2 | 7 Tap for line 3 | 8 Line, tap for line 4 |
+| 5 Swing, tap for line 1 | 6 Accent, tap for line 2 | 7 Pad the line plays, tap for line 3 | 8 Line, tap for line 4 |
 | 9 New hits | 10 Undo | 11 Clear | 12 Bar to write, on lines over 16 steps |
 | | 14 Copy this beat to the other | 15 Morph, tap for beat A or B | |
 
@@ -296,7 +324,7 @@ second values of Register, Strum, Color, Pace and Gate.
 | --- | --- | --- | --- |
 | Hits. Tap: mute | Start. Tap: chords wait for a hit, or are also struck as they start | Span. Tap: back to 16 | Drop |
 | Swing | Accent | Gate | Strum |
-| Mutate | Back: tap or turn left to undo | Push | Pace |
+| Mutate | Undo: tap or turn left | Push | Pace |
 | Color | Register | | Keep: tap |
 
 Steps of the row are tapped in on the page.
@@ -320,7 +348,7 @@ The Chords tab builds a loop of one to eight chords and plays it on your synth. 
 page makes no sound itself, and says so when no synth is connected. Set the synth's
 track to play chords, and its channel to the tab's, 4 to start with.
 
-Two views show the same loop, and the switch above them changes between them:
+Two views show the same loop, and the switch above them changes between them and the tools:
 
 - **Pianos:** three of 25 keys, like a small keyboard: melody, harmony and bass. Each names
   its range, so you can set yours to the same octave.
@@ -330,8 +358,8 @@ Two views show the same loop, and the switch above them changes between them:
 In both, tap a chord's name to select and hear it. Drag a note to move that voice, or tap
 where it should go. Press and hold a note to pin it, so every tool leaves it alone.
 
-- **Above the chords:** move the selected chord left or right, add a copy after it, delete
-  it, or undo any change. **A** and **B** hold two versions of the loop, each with its own
+- **Below the chords:** move the selected chord left or right, add a copy after it, delete
+  it, or undo any change. **A** and **B**, above, hold two versions of the loop, each with its own
   Undo. B starts as a copy of A.
 - **Chord length:** drag the selected chord's right edge, or turn Length. It can be any
   number of 16ths up to 64.
@@ -346,13 +374,13 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
   loop, and Stop then Start puts it back in step with the song.
 - **A and B trade places in time:** the other version carries on from the same step after
   its top, so you compare the same moment. One that is shorter wraps around.
-- **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
+- **Notes that stay,** under Channels: a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
 
-- **Voices:** all on one channel, or a channel each, counted up from the first. Drift needs
+- **Voices,** under Channels: all on one channel, or a channel each, counted up from the first. Drift needs
   a channel each.
 
-- **Mute,** the speaker beside the loop length, silences the chords. Record still records them.
+- **Mute,** the speaker above the chords, silences the chords. Record still records them.
 
 While the loop plays, the Melodics tab follows its chords, muted or not.
 
@@ -360,14 +388,15 @@ While the loop plays, the Melodics tab follows its chords, muted or not.
 
 - **On a phone one is open** and the other two are strips. Tap a strip to open it. Choosing
   the bass with a knob opens its piano too. On a laptop all three are open.
-- **Harmony** has the four voices and **Bass** the lowest note. Arrows show where each voice
-  came from in the chord before, with a dot on the key it left. A dot above a key is a voice
-  that stays.
-- **Melody** lights what the Melodics tab plays, with dots on the notes of the chord, so you
-  can play along.
+- **Harmony** has the four voices and **Bass** the lowest note. **The dots** above every piano mark
+  the notes of the project's key, the same distance apart and in the middle of each key. An arrow goes from dot to dot for each voice that moves from the
+  chord before. A note outside the key gets a ring while it is used.
+- **The numbers on the keys** count from the chord's root, such as 1, ♭3 and 5.
+- **Melody** lights what the Melodics tab plays, brighter on a note of the chord. The numbers mark
+  the chord's notes, so you can play along.
 - **The octave follows the selected chord.** − and + move it until you select another. A note
   past the 25 keys is named beside the range, and always sounds where it was written.
-- **While the loop plays with the Play knobs open,** the pianos show what sounds.
+- **While the loop plays,** the pianos show what sounds, except on the Write page.
 
 ### Hits
 
@@ -381,32 +410,32 @@ They are two separate loops. The marks under the chord names show every strike.
 - **Start** moves the whole row later.
 - **Span** is how many steps the row has, from 2 to 32. A row of 10 over a loop of 64 lands
   on the chords in a new place each time round, and the page says when they line up again.
-- **Chords wait for a hit:** a new chord is heard at the next hit, and the one before rings
-  until then, so a chord can come in late or be passed over. **Also as they start** strikes
-  every new chord at once, with the hits in between.
+- **New chords too** strikes every new chord as it starts, with the hits in between. Off, a new
+  chord is heard at the next hit, and the one before rings until then, so a chord can come in
+  late or be passed over.
 - **Push** changes the chords up to 8 steps early or late against the bar, while the hits
   stay where they are. +2 is an 8th early.
 - **Record** goes on until the hits and the chords line up again if that fits in 8 bars, and
   otherwise lasts one loop.
 
-### Tools
+### Doors and other tools
 
 | Tool | What it does to the selected chord |
 | --- | --- |
 | Doors | Moves out of the chord before, from near, sharing two notes, to farthest, sharing none. Tap one to hear the move, then Keep |
-| Shade | The same chord from darker and brighter scales, around its root or in the key set on the Melodics tab |
+| Shade | The same chord from darker and brighter scales, around its root or in the project's key |
 | Color | The chord types on its root, from bare to clouded, or any root and type |
 | Bass | Other bass notes under it. Hold puts its bass under every chord |
 | Line | Walks one voice down or up through the chords after it, or holds it, and finds chords that hold each note |
 | Bridge | Puts chords between it and another one, each a small step on. They share its time, so the loop keeps its length |
 | Shift | Moves the whole shape, with the bass or without |
 
-Doors, Line and Bridge are shown and heard first, and change the loop only when you tap
-Keep.
+They are on the page called **Doors**, beside the pages of knobs, next to the pianos. Doors, Line and Bridge are shown
+and heard first, and change the loop only when you tap Keep, below them.
 
 ### Knobs
 
-**Write** changes the selected chord. Drag a knob up or down. A double tap undoes its last
+**Write** changes the selected chord. A double tap undoes its last
 change, except on the voices and Bass, where it pins the note, on Chord, which it plays, on
 Reach, which it puts back, and on Door and Line, which it keeps.
 
@@ -417,17 +446,23 @@ Reach, which it puts back, and on Door and Line, which it keeps.
 | Chord: which is selected | Door | Reach: how far doors go | Register: the lowest voice over the top, or back |
 | Line, for the selected voice | Spread: from close to wide | Linger: how long the selected voice stays on the chord before | Length |
 
-**Play** moves the whole loop while it plays, and changes what you wrote only when you tap
-**Keep**. While it is
-open, the piano and the roll show what plays, and can't be edited. A double tap puts a knob
-back, and with every knob at its start the loop plays as written.
+**Core** and **More** move the whole loop while it plays, and change what you wrote only when
+you tap **Keep**. While the loop plays, or a knob changes its notes, the piano and the roll show
+what sounds and can't be edited. With every knob at its start the loop plays as written.
 
-| | | | |
-| --- | --- | --- | --- |
-| Drop: leaves strikes out | Swing | Accent: how much quieter the strikes inside a chord are | Pace: half, normal or double speed |
-| Gate: from short to held | Strum: each voice after the one below | Linger: the inner voices arrive late | Drift: each voice slowly out of tune |
-| Color | Spread | Register | Shade, in the key |
-| Voices: four, three or two over the bass | Mutate: now and then goes through a door for one chord | Keep | |
+| Knob | What it does |
+| --- | --- |
+| Hits, Start, Span, Push | Say when chords are struck, under [Hits](#hits) |
+| Drop | Leaves strikes out |
+| Swing, Accent | Delays every second step, and how much quieter the strikes inside a chord are |
+| Gate, Strum | From short to held, and each voice after the one below |
+| Mutate | Now and then goes through a door for one chord |
+| Pace | Half, normal or double speed |
+| Color, Register | The same as in Write, for every chord |
+| More: Voices | Four, three or two over the bass |
+| More: Linger | The inner voices arrive late |
+| More: Drift | Each voice slowly out of tune |
+| More: Shade, Spread | From dark to bright in the key, and from close to wide |
 
 **Keep** writes the chords as they sound now into the loop, and puts Color, Spread, Register,
 Shade and Mutate back. It sounds the same, and now you can edit it and turn those knobs
@@ -453,7 +488,8 @@ connection is confirmed separately.
 ## Develop
 
 - `npm run dev` serves the page at `http://localhost:5173`, where Chrome allows MIDI.
-- `src/surface.ts` shows each tab's knobs on an E16 and on the Mix channel. A tab describes
+- `src/TabPage.tsx` is the one layout of every tab, and `src/KnobPanel.tsx` its right half.
+- `src/surface.ts` shows each tab's knobs on the page, on an E16 and on the Mix channel. A tab describes
   its knobs and mutes once, with `registerSurface` in its `controls.ts`.
 - `src/tabs/` holds one folder for each tab. They share the box, clock, swing and
   harmony in `src/services.ts`, and take the rest from

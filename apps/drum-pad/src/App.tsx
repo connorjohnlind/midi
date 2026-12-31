@@ -1,22 +1,15 @@
-import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
-import { useLayoutEffect, useState } from "react";
-import { ControllerSettings } from "./ControllerSettings.tsx";
-import { MOST_EARLY_MS, MOST_LATE_MS } from "./device.ts";
-import { useSync } from "./hooks.ts";
-import { MAX_BPM, MIN_BPM } from "./link.ts";
+import { Button, Toggle, useValue } from "@connorjohnlind/ui";
+import { useLayoutEffect } from "react";
 import { ConnectionNotice } from "./Notice.tsx";
 import { keep, opened, type Part, putBack } from "./opened.ts";
-import { bpm, connect, connection, device } from "./services.ts";
+import { ProjectSettings } from "./ProjectSettings.tsx";
+import { connect, connection } from "./services.ts";
 import { chooseTab, tab as shownTab, TAB_OPTIONS, type TabName } from "./tab.ts";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
 import { DrumsTab } from "./tabs/drums/DrumsTab.tsx";
 import { MelodicsTab } from "./tabs/melodics/MelodicsTab.tsx";
 
 const TABS = { drums: DrumsTab, melodics: MelodicsTab, chords: ChordsTab };
-const TIMINGS = Array.from({ length: MOST_EARLY_MS + MOST_LATE_MS + 1 }, (_, i) => MOST_EARLY_MS - i).map((ms) => ({
-  value: ms,
-  label: ms ? `${Math.abs(ms)} ms ${ms > 0 ? "earlier" : "later"}` : "0, no change",
-}));
 
 const linkedTab = (): TabName | null => {
   const link = opened.get();
@@ -53,8 +46,7 @@ export const App = () => {
       )}
       <LinkNote />
       <Tab />
-      {state === "open" && <DeviceSettings />}
-      {state === "open" && <ControllerSettings />}
+      <ProjectSettings />
     </main>
   );
 };
@@ -93,53 +85,5 @@ const LinkNote = () => {
         </Button>
       </div>
     </section>
-  );
-};
-
-const DeviceSettings = () => {
-  const { outputs, output, early } = useValue(device.state);
-  const sync = useSync();
-  return (
-    <section className="settings" aria-label="Connection">
-      <Select
-        label="Device"
-        options={
-          outputs.length
-            ? outputs.map(({ id, name }) => ({ value: id, label: name }))
-            : [{ value: "", label: "No device" }]
-        }
-        value={output?.id ?? ""}
-        onValueChange={device.choose}
-        disabled={!output}
-      />
-      <Select label="Send notes" options={TIMINGS} value={early} onValueChange={device.setEarly} disabled={!output} />
-      {(sync === "own" || sync === "lost") && <Tempo />}
-    </section>
-  );
-};
-
-/** The page's own tempo, for when no box sends a clock. */
-const Tempo = () => {
-  const ownBpm = useValue(bpm);
-  const link = useValue(opened);
-  const [shownLink, setShownLink] = useState({ link, count: 0 });
-  if (shownLink.link !== link) setShownLink({ link, count: shownLink.count + 1 });
-  return (
-    <label className="tempo">
-      Tempo in BPM
-      <input
-        // Opening or closing a link changes the tempo, so the field starts over.
-        key={shownLink.count}
-        type="number"
-        inputMode="numeric"
-        min={MIN_BPM}
-        max={MAX_BPM}
-        defaultValue={ownBpm}
-        onChange={(event) => {
-          const next = event.target.valueAsNumber;
-          if (next >= MIN_BPM && next <= MAX_BPM) bpm.set(next);
-        }}
-      />
-    </label>
   );
 };

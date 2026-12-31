@@ -85,7 +85,7 @@ const clicksOf = (id: PlayKnobId) =>
     shade: 8,
   })[id as string];
 
-const play = (id: PlayKnobId, extra: Partial<Pick<SurfaceKnob, "tap" | "second">> = {}) =>
+const play = (id: PlayKnobId, extra: Partial<Pick<SurfaceKnob, "tap" | "second" | "hint">> = {}) =>
   rangeKnob({
     short: SHORT[id],
     label: nameOfKnob(id),
@@ -121,9 +121,11 @@ export const core = (): (SurfaceKnob | null)[] => [
   play("strum", { second: play("linger") }),
   play("mutate"),
   {
-    short: "Back",
-    label: "Back",
-    read: () => ({ text: lastChange() ? "tap" : "none", fill: lastChange() ? 1 : 0 }),
+    short: "Undo",
+    label: "Undo",
+    isButton: true,
+    isOff: !lastChange(),
+    read: () => ({ text: "", fill: lastChange() ? 1 : 0 }),
     turn: (steps) => void (steps < 0 && undo()),
     tap() {
       const before = lastChange();
@@ -132,14 +134,16 @@ export const core = (): (SurfaceKnob | null)[] => [
     },
   },
   play("push"),
-  play("pace", { second: play("drift") }),
+  play("pace", { second: play("drift", { hint: chords.get().split ? "" : "voices apart" }) }),
   play("color", { second: play("shade") }),
   play("register", { second: play("spread") }),
   null,
   {
     short: "Keep",
     label: "Keep",
-    read: () => ({ text: isKeepable(chords.get()) ? "tap" : "none", fill: isKeepable(chords.get()) ? 1 : 0 }),
+    isButton: true,
+    isOff: !isKeepable(chords.get()),
+    read: () => ({ text: "", fill: isKeepable(chords.get()) ? 1 : 0 }),
     turn() {},
     tap() {
       const before = isKeepable(chords.get());
@@ -154,12 +158,14 @@ registerSurface("chords", {
   write() {
     const state = chords.get();
     const chord = shownLoop(state)[state.selected];
-    return WRITE_KNOBS.map(({ id, label, read, turn, press }) => ({
+    return WRITE_KNOBS.map(({ id, label, read, turn, press, voice }) => ({
       short: SHORT[id],
       label,
       read: () => read(chord),
       turn,
       tap: () => void press(),
+      isChosen: voice === state.voice,
+      isPinned: voice !== undefined && chord.pins[voice],
     }));
   },
   parts: () => [{ short: "Chrd", label: "Chords", muted: chords.get().muted, setMuted }],

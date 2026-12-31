@@ -7,6 +7,8 @@ const SETTINGS_KEY = "drum-pad";
 /** What the page remembers between visits. */
 export type Settings = Partial<{
   tab: string;
+  /** Whether the channels under the tabs are open. */
+  settingsOpen: boolean;
   /** The name of the knob controller, or "" for none. */
   controller: string;
   controllerSetup: ControllerSetup;

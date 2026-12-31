@@ -3,22 +3,29 @@ import { isBlack } from "./tabs/chords/keys.ts";
 
 /** The keys of a small keyboard, from one C to the C two octaves up. */
 export const KEY_COUNT = 25;
-const WHITE_COUNT = 15;
-const BLACK_WIDTH = 0.62;
-const BLACK_HEIGHT = 0.62;
+/** As on the `Piano` of `@connorjohnlind/ui`. */
+const BLACK_HEIGHT = 0.6;
+/** At the top, where the black keys are, all the keys are equally wide. */
+const HALF_STEP = 1 / KEY_COUNT;
+/** Below the black keys, the white ones share out the half steps from C to E, and from F to B. */
+const WHITE_EDGES = [0, 5 / 3, 10 / 3, 5, 6.75, 8.5, 10.25];
+
+/** The middle of a key's top, as a fraction of the keyboard's width. */
+export const middleOf = (low: number, note: number) => (note - low + 0.5) * HALF_STEP;
 
 /** Where a key lies, as fractions of the keyboard's width and height. */
 export type KeyPlace = { note: number; x: number; width: number; height: number; isBlack: boolean };
 
 /** The 25 keys from `low`, a C, upward. The white keys come first, so the black ones lie over them. */
 export function keyLayout(low: number): KeyPlace[] {
-  const each = 1 / WHITE_COUNT;
   let whites = 0;
   const keys = Array.from({ length: KEY_COUNT }, (_, i) => {
     const note = low + i;
-    return isBlack(note)
-      ? { note, x: (whites - BLACK_WIDTH / 2) * each, width: each * BLACK_WIDTH, height: BLACK_HEIGHT, isBlack: true }
-      : { note, x: whites++ * each, width: each, height: 1, isBlack: false };
+    if (isBlack(note)) return { note, x: i * HALF_STEP, width: HALF_STEP, height: BLACK_HEIGHT, isBlack: true };
+    const edge = (white: number) => Math.floor(white / 7) * 12 + WHITE_EDGES[white % 7];
+    const x = edge(whites++) * HALF_STEP;
+    // The last one is as wide as its top.
+    return { note, x, width: Math.min(1, edge(whites) * HALF_STEP) - x, height: 1, isBlack: false };
   });
   return keys.sort((a, b) => Number(a.isBlack) - Number(b.isBlack));
 }

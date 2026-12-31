@@ -1,4 +1,4 @@
-import { loopOf } from "@connorjohnlind/midi";
+import { differenceCount, loopOf } from "@connorjohnlind/midi";
 import { type KnobId, sideNow, valueOf } from "./actions.ts";
 import { drums } from "./drums.ts";
 
@@ -16,10 +16,16 @@ export const KNOBS: { id: KnobId; label: string }[] = [
 
 /** What a knob shows inside its ring, and under its name. */
 export function knobText(id: KnobId): { centerLabel: string; hint?: string } {
-  const { forAll, chosen, beats } = drums.get();
+  const { forAll, chosen, beats, all } = drums.get();
   const value = valueOf(id);
   const percent = String(Math.round(value * 100));
-  if (id === "morph") return { centerLabel: value === 0 ? "A" : value === 1 ? "B" : percent };
+  if (id === "morph") {
+    const count = differenceCount(beats, all);
+    return {
+      centerLabel: value === 0 ? "A" : value === 1 ? "B" : percent,
+      hint: count ? `${count} ${count === 1 ? "step" : "steps"} apart` : "both the same",
+    };
+  }
   if (id === "swing") return { centerLabel: percent, hint: "all lines" };
   if (forAll) return { centerLabel: percent, hint: "all lines" };
   const steps = loopOf(beats[sideNow()][chosen]);

@@ -1,14 +1,12 @@
 import type { LineCells } from "@connorjohnlind/midi";
-import { Button, Select, StepCell, type StepLevel, StepRow, useValue } from "@connorjohnlind/ui";
-import type { ReactNode } from "react";
+import { type StepLevel, useValue } from "@connorjohnlind/ui";
+import { Lane } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
-import { choose, type Level, levelAt, levelOf, removeLine, setMuted, setPad, tapStep } from "./actions.ts";
-import { drums, drumsPlayer, drumsTake, labelOf, originAt, padOf } from "./drums.ts";
+import { StepGrid } from "../../StepGrid.tsx";
+import { choose, type Level, levelOfCell, tapStepOf } from "./actions.ts";
+import { drumsPlayer, drumsTake, labelOf, originAt } from "./drums.ts";
 import type { DrumPart } from "./saved.ts";
 
-const COLUMNS = 16;
-const LANE_HEIGHT = 24;
-const PADS = Array.from({ length: 16 }, (_, i) => ({ value: i, label: `Pad ${i + 1}` }));
 const FILLS: Record<Level, StepLevel | undefined> = {
   off: undefined,
   ghost: "soft",
@@ -24,96 +22,36 @@ type DrumLineProps = {
   isChosen: boolean;
   /** What a tap writes. */
   pen: Level;
-  /** Goes under the open steps. */
-  children: ReactNode;
 };
 
-/** One line. Tap it to choose it, which opens its steps to write on. */
-export const DrumLine = ({ index, part, cells, isChosen, pen, children }: DrumLineProps) => {
+/** One line of the beat. Tap its name to choose it, or a step to write there. */
+export const DrumLine = ({ index, part, cells, isChosen, pen }: DrumLineProps) => {
   const isOn = useIsOn(drumsPlayer);
   const { phase } = useValue(drumsTake.state);
   const step = useSongStep(isOn || phase === "recording");
-  const current = step === null ? null : (step - originAt(step)) % cells.length;
-  const { muted } = part;
-  const pad = padOf(part);
   const label = labelOf(part, index);
   return (
-    <div>
-      <div className="lane-head">
-        <button type="button" className="line-name" aria-pressed={isChosen} onClick={() => choose(index)}>
-          {label}
-        </button>
-        <span>
-          {cells.filter(({ hit }) => hit).length} in {cells.length}
-        </span>
-        {isChosen ? (
-          <Select
-            label={`Pad for ${label}`}
-            hideLabel
-            options={PADS}
-            value={pad}
-            onValueChange={(next) => setPad(index, next)}
-            style={{ width: 92 }}
-          />
-        ) : (
-          PADS[pad].label
-        )}
-        <Button
-          type="button"
-          variant="ghost"
-          aria-pressed={muted}
-          aria-label={`Mute ${label}`}
-          onClick={() => setMuted(index, !muted)}
-        >
-          {muted ? "Muted" : "Mute"}
-        </Button>
-      </div>
-      {isChosen ? (
-        <>
-          <div className="steps" role="group" aria-label={`Steps of ${label}`} style={{ opacity: muted ? 0.5 : 1 }}>
-            {cells.map(({ written }, at) => {
-              const level = levelAt(at);
-              return (
-                <button
-                  key={at}
-                  type="button"
-                  aria-label={`Step ${at + 1}, ${WORDS[level]}${written === null ? "" : ", written"}`}
-                  aria-pressed={level !== "off"}
-                  className={at % 4 === 0 ? "on-beat" : undefined}
-                  onClick={() => tapStep(at, pen)}
-                >
-                  <StepCell level={FILLS[level]} current={at === current}>
-                    {written !== null && <i />}
-                  </StepCell>
-                </button>
-              );
-            })}
-          </div>
-          <div className="pens">
-            {children}
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={drums.get().parts.length < 2}
-              aria-label={`Remove ${label}`}
-              onClick={removeLine}
-            >
-              Remove
-            </Button>
-          </div>
-        </>
-      ) : (
-        <button type="button" className="line-row" aria-label={`Open ${label}`} onClick={() => choose(index)}>
-          <StepRow
-            label={label}
-            steps={cells.map(({ hit, written }) => (hit ? (FILLS[levelOf(written ?? 100)] ?? null) : null))}
-            current={current}
-            columns={COLUMNS}
-            height={LANE_HEIGHT}
-            muted={muted}
-          />
-        </button>
-      )}
-    </div>
+    <Lane
+      name={label}
+      text={part.muted ? "muted" : `${cells.filter(({ hit }) => hit).length} in ${cells.length}`}
+      isChosen={isChosen}
+      onChoose={() => choose(index)}
+    >
+      <StepGrid
+        label={`Steps of ${label}`}
+        steps={cells.map((cell, at) => {
+          const level = levelOfCell(cell);
+          const isWritten = cell.written !== null;
+          return {
+            level: FILLS[level],
+            label: `${label}, step ${at + 1}, ${WORDS[level]}${isWritten ? ", written" : ""}`,
+            hasDot: isWritten,
+          };
+        })}
+        current={step === null ? null : (step - originAt(step)) % cells.length}
+        muted={part.muted}
+        onTap={(at) => tapStepOf(index, at, pen)}
+      />
+    </Lane>
   );
 };

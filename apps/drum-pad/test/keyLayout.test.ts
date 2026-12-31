@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { keyAt, keyLayout } from "../src/keyLayout.ts";
+import { keyAt, keyLayout, middleOf } from "../src/keyLayout.ts";
 
 const LOW = 60;
 
@@ -19,4 +19,17 @@ test("a black key covers the white ones only at the top, and a point outside fin
   const x = black.x + 0.001;
   assert.deepEqual([keyAt(LOW, x, 0.1), keyAt(LOW, x, 0.9)], [LOW + 1, LOW]);
   assert.deepEqual([keyAt(LOW, -1, 0.9), keyAt(LOW, 2, 0.9), keyAt(LOW, 2, 5)], [LOW, LOW + 24, LOW + 24]);
+});
+
+test("the part of every key beside the black ones is equally wide, with its middle in the center", () => {
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  const keys = keyLayout(LOW);
+  for (const { note, x, width, isBlack } of keys) {
+    const beside = (by: number) => keys.find((key) => key.note === note + by && key.isBlack && !isBlack);
+    const [below, above] = [beside(-1), beside(1)];
+    const left = below ? below.x + below.width : x;
+    const right = above ? above.x : x + width;
+    near(right - left, 1 / 25);
+    near((left + right) / 2, middleOf(LOW, note));
+  }
 });

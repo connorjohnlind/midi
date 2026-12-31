@@ -217,26 +217,6 @@ export const WRITE_KNOBS: WriteKnob[] = [
   }),
 ];
 
-/** The knobs that say when chords are struck, and how early they change. They are always in reach, above the others. */
-export const RHYTHM_KNOBS: PlayKnobId[] = ["hits", "start", "span", "push"];
-/** The other knobs that move the whole loop, as the page shows them. */
-export const LOOP_KNOBS: PlayKnobId[] = [
-  "drop",
-  "swing",
-  "accent",
-  "pace",
-  "gate",
-  "strum",
-  "linger",
-  "drift",
-  "color",
-  "spread",
-  "register",
-  "shade",
-  "voices",
-  "mutate",
-];
-
 /** The Play knobs in the order a controller's scene has them. */
 export const PLAY_KNOBS: PlayKnobId[] = [
   "hits",

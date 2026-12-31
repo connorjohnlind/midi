@@ -1,5 +1,6 @@
 import { STEPS, type WrittenLine } from "@connorjohnlind/midi";
 import type { MouseEvent } from "react";
+import { useIsWide } from "../../hooks.ts";
 import { fullName } from "../../keyLayout.ts";
 import { barsText } from "../../text.ts";
 
@@ -8,6 +9,9 @@ const LANE_HEIGHT = 72;
 /** Lower, so a long phrase and the keys below it fit on a phone. */
 const LONG_LANE_HEIGHT = 40;
 const MOST_TALL_BARS = 2;
+/** On a laptop the bars share one height, and a few are no taller than this. */
+const WIDE_HEIGHT = 170;
+const WIDE_LANE_HEIGHT = 140;
 
 type WrittenNotesProps = {
   line: WrittenLine;
@@ -39,7 +43,12 @@ export const WrittenNotes = ({
   // Where each note ends: when it is over, or when the next one starts.
   const ends = notes.map(({ step, length }, i) => Math.min(step + length, notes[i + 1]?.step ?? steps));
   const bars = Math.ceil(steps / STEPS);
-  const height = onChoose && bars > MOST_TALL_BARS ? LONG_LANE_HEIGHT : LANE_HEIGHT;
+  const isWide = useIsWide();
+  const height = isWide
+    ? Math.max(NOTE_HEIGHT * 2, Math.min(WIDE_LANE_HEIGHT, Math.floor(WIDE_HEIGHT / bars)))
+    : onChoose && bars > MOST_TALL_BARS
+      ? LONG_LANE_HEIGHT
+      : LANE_HEIGHT;
   return (
     <div role="img" aria-label={`${barsText(bars)}: ${names}`} className="written" style={{ opacity: muted ? 0.5 : 1 }}>
       {Array.from({ length: bars }, (_, bar) => {

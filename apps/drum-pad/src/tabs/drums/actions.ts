@@ -6,6 +6,7 @@ import {
   createValue,
   type DrumKnobId,
   type DrumLine,
+  type LineCells,
   evenLine,
   GHOST,
   HIT,
@@ -129,11 +130,9 @@ export const barCount = () => Math.ceil(linesNow()[drums.get().chosen].cells.len
 export const firstWritten = () => Math.min(writeBar.get(), barCount() - 1) * STEPS;
 
 /** The level a step shows, counted from 0 in the chosen line. */
-export function levelAt(step: number): Level {
-  const { cells } = linesNow()[drums.get().chosen];
-  const cell = cells[step];
-  return cell?.hit ? levelOf(cell.written ?? HIT) : "off";
-}
+export const levelAt = (step: number): Level => levelOfCell(linesNow()[drums.get().chosen].cells[step]);
+export const levelOfCell = (cell?: LineCells["cells"][number]): Level =>
+  cell?.hit ? levelOf(cell.written ?? HIT) : "off";
 
 export function setLevel(step: number, level: Level, what?: string) {
   const { chosen } = drums.get();
@@ -143,6 +142,12 @@ export function setLevel(step: number, level: Level, what?: string) {
 
 /** Writes a step at this level, or silences one that already has it. */
 export const tapStep = (step: number, level: Level = "hit") => setLevel(step, levelAt(step) === level ? "off" : level);
+
+/** Writes a step of any line, which becomes the chosen one. The knobs go on shaping what they did. */
+export function tapStepOf(index: number, step: number, level: Level) {
+  if (index !== drums.get().chosen) changeDrums({ chosen: index });
+  tapStep(step, level);
+}
 
 const changePart = (index: number, change: Partial<DrumPart>) =>
   changeDrums({ parts: drums.get().parts.map((part, i) => (i === index ? { ...part, ...change } : part)) });
