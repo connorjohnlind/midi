@@ -9,7 +9,6 @@ import {
   fitLoop,
   hasHits,
   type Journey,
-  JOURNEY_BARS,
   keepHeard,
   keptKnobs,
   LONGEST_CHORD,
@@ -34,7 +33,7 @@ import {
   STEPS,
   VOICES,
 } from "@connorjohnlind/midi";
-import { inHold, isAway, journey } from "../../journey.ts";
+import { inHold, journey } from "../../journey.ts";
 import { device, harmony, swing, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import {
@@ -236,8 +235,9 @@ export function meetSteps(state: ChordsState) {
 /** How many 16ths a take lasts: until the hits meet the chords again if a box's pattern can hold that, or the whole loop. */
 export function takeSteps(state: ChordsState) {
   const whole = state.bars ? (state.bars * STEPS) / Math.min(1, paceOf(state.play)) : loopLength(state);
-  // The whole journey, so the box gets the way out and the way home.
-  if (isAway()) return JOURNEY_BARS * STEPS;
+  // The whole road, so the box gets where it leads too.
+  const { distance, bars } = journey.get();
+  if (distance) return bars * STEPS;
   const meet = meetSteps(state);
   return meet > whole && meet <= LONGEST_PATTERN ? meet : whole;
 }

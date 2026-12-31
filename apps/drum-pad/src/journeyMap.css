@@ -1,11 +1,11 @@
-/* The 8 bars of every part. A row opens its part, and a bar plays over and over until it is tapped again. */
+/* Every part along the road. A row opens its part, and a bar plays over and over until it is tapped again. */
 .map {
   display: grid;
   gap: 8px;
 }
 .map-row {
   display: grid;
-  grid-template-columns: 68px repeat(8, minmax(0, 1fr));
+  grid-template-columns: 68px repeat(var(--places), minmax(0, 1fr));
   gap: 3px;
 }
 .map button {
@@ -59,7 +59,7 @@
 }
 .road {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 12px;
 }
@@ -88,11 +88,11 @@
     display: inline;
   }
   .map-row {
-    grid-template-columns: 88px repeat(8, minmax(0, 1fr));
+    grid-template-columns: 88px repeat(var(--places), minmax(0, 1fr));
     gap: 6px;
   }
   .road {
-    grid-template-columns: 2.4fr 1.6fr 1fr 1fr;
+    grid-template-columns: 2.4fr 1.4fr 0.8fr 0.8fr 0.8fr;
   }
   .road > :first-child {
     grid-column: auto;
