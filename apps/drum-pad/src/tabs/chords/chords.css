@@ -1,8 +1,4 @@
-main:has(.chords-tab) {
-  max-width: 912px;
-}
 .chords-tab,
-.panels,
 .loop-card,
 .tools,
 .hits-card,
@@ -10,14 +6,6 @@ main:has(.chords-tab) {
   display: grid;
   align-content: start;
   gap: 12px;
-}
-@media (min-width: 800px) {
-  .panels {
-    grid-template-columns: 1fr 1fr;
-  }
-  .chords-tab .settings {
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 .chords-tab p {
   color: var(--text-secondary);

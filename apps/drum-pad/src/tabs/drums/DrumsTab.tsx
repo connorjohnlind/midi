@@ -59,9 +59,13 @@ export const DrumsTab = () => {
         <BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />
       </div>
       <TakeNotice player={drumsPlayer} take={drumsTake} length={bars * STEPS} />
-      <Lines />
-      <Shape />
-      <TwoBeats />
+      <div className="halves">
+        <Lines />
+        <div className="stack">
+          <Shape />
+          <TwoBeats />
+        </div>
+      </div>
       <section className="settings" aria-label="Drums output">
         {firstNote !== OWN_CHANNELS && (
           <ChannelSelect label="Channel" value={channel} onValueChange={(next) => changeDrums({ channel: next })} />

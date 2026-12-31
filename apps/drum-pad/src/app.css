@@ -16,7 +16,7 @@ body {
 main {
   display: grid;
   gap: 12px;
-  max-width: 480px;
+  max-width: 912px;
   margin: 0 auto;
   padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(24px, var(--safe-bottom))
     max(16px, var(--safe-left));
@@ -165,5 +165,20 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .take-armed .take-dot {
     animation: none;
+  }
+}
+.halves,
+.stack {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+/* Two columns on a laptop. */
+@media (min-width: 800px) {
+  .halves {
+    grid-template-columns: 1fr 1fr;
+  }
+  .settings {
+    grid-template-columns: repeat(4, 1fr);
   }
 }

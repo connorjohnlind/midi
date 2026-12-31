@@ -92,8 +92,8 @@ export const MelodicsTab = () => {
         <BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />
       </div>
       <TakeNotice player={melodicsPlayer} take={melodicsTake} length={bars * STEPS} />
-      <div className={isPhrase ? "melody own-notes" : "melody"}>
-        <div className="line-side">
+      <div className="halves">
+        <div className="stack">
           <div className="card line-card">
             <div className="line-head">
               <Toggle

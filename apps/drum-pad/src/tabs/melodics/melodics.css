@@ -185,17 +185,3 @@
   background: #fff;
   content: "";
 }
-.melody,
-.line-side {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-}
-@media (min-width: 800px) {
-  main:has(.own-notes) {
-    max-width: 912px;
-  }
-  .own-notes {
-    grid-template-columns: 1fr 1fr;
-  }
-}

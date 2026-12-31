@@ -93,7 +93,7 @@ export const ChordsTab = () => {
         <Loop />
       </div>
       <HitsCard />
-      <div className="panels">
+      <div className="halves">
         <Tools />
         <KnobCard />
       </div>
