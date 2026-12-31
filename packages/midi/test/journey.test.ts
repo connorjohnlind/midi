@@ -28,6 +28,12 @@ test("on the way to one place a chord never goes back", () => {
   }
 });
 
+test("a part that stays is always home", () => {
+  const journey: Journey = { shape: "stay", bars: 8, distance: 1, seed: 1 };
+  assert.equal(strayAt(journey, 7), 0);
+  assert.deepEqual(strayLoop(loop, journey, 64), loop);
+});
+
 test("with no distance the loop is as written", () => {
   for (const shape of SHAPES) assert.deepEqual(strayLoop(loop, { shape, bars: 8, distance: 0, seed: 1 }, 64), loop);
 });

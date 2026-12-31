@@ -1,4 +1,4 @@
-import type { Player, Take } from "@connorjohnlind/midi";
+import { isAway, type Player, type Take } from "@connorjohnlind/midi";
 import { Select, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { PlayButton } from "./components.tsx";
@@ -26,13 +26,13 @@ type TabPageProps = {
 
 /** The one layout of every tab: the drawing on the left, and the 16 knobs in a card of the same size on the right. */
 export const TabPage = ({ player, take, length, lengthMenu, head, foot, controls, children }: TabPageProps) => {
-  const { distance, bars } = useValue(journey);
+  const road = useValue(journey);
   return (
     <>
       <div className="actions take-actions">
         <PlayButton />
         <TakeButton take={take} length={length} />
-        {distance ? <RoadMenu bars={bars} /> : lengthMenu}
+        {isAway(road) ? <RoadMenu bars={road.bars} /> : lengthMenu}
       </div>
       <TakeNotice player={player} take={take} length={length} />
       <div className="halves">

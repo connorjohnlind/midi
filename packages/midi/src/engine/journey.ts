@@ -5,8 +5,8 @@ import { random, STEPS } from "./rhythm.ts";
 /** How many bars a road can have. A longer one than 8 takes more than one pattern of a box. */
 export const ROAD_BARS = [4, 8, 16, 32];
 
-/** The curve of a road: from here to there, there and back, up and down by turns, or only at the end. */
-export type JourneyShape = "leave" | "return" | "wander" | "turn";
+/** The curve of a road: none, from here to there, there and back, up and down by turns, or only at the end. */
+export type JourneyShape = "stay" | "leave" | "return" | "wander" | "turn";
 
 export type Journey = {
   shape: JourneyShape;
@@ -26,11 +26,15 @@ const TURN = 5 / 8;
 
 /** How far along each curve is at a bar. `done` runs from 0 in the first bar to 1 in the last. */
 const SHAPES: Record<JourneyShape, (done: number, bar: number, journey: Journey) => number> = {
+  stay: () => 0,
   leave: (done) => done,
   return: (_, bar, { bars }) => (bar / bars <= TURN ? bar / bars / TURN : (1 - bar / bars) / (1 - TURN)),
   wander: (_, bar, { seed }) => (bar ? 0.2 + 0.8 * random(seed, ROAD, bar) : 0),
   turn: (_, bar, { bars }) => (bar >= bars - Math.max(1, bars / 8) ? 1 : 0),
 };
+
+/** Whether a road leads anywhere. */
+export const isAway = ({ shape, distance }: Journey) => shape !== "stay" && distance > 0;
 
 /** How far a bar of the song is from home, from 0 to 1. The first bar is always home. */
 export function strayAt(journey: Journey, bar: number) {
@@ -49,7 +53,7 @@ const APART = 0.2;
  * at the far end another chord takes its place. Pinned notes stay.
  */
 export function strayLoop(loop: LoopChord[], journey: Journey, startStep: number): LoopChord[] {
-  if (!journey.distance) return loop;
+  if (!isAway(journey)) return loop;
   return loop.map((chord, i) => {
     const bar = Math.floor((startStep + sum(loop.slice(0, i).map(({ length }) => length))) / STEPS);
     const draw = (kind: number) => random(journey.seed, PLACE, i, kind);

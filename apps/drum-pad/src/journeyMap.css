@@ -94,7 +94,13 @@
   .road {
     grid-template-columns: 2.4fr 1.4fr 0.8fr 0.8fr 0.8fr;
   }
-  .road > :first-child {
+  .road.stays {
+    grid-template-columns: 1fr 160px;
+  }
+  .road.stays > :only-child {
+    grid-column: 1 / -1;
+  }
+  .road:not(.stays) > :first-child {
     grid-column: auto;
   }
 }

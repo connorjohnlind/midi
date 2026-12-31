@@ -62,7 +62,7 @@ import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
 import { addBetween, tools, tryLine } from "../src/tabs/chords/tools.ts";
 
 // Most of these are about the loop as written, which only plays without a road.
-changeJourney({ distance: 0 });
+changeJourney({ shape: "stay" });
 
 const TICK = 60000 / 120 / 24;
 const Cm = createChord(0, "m", 4);
