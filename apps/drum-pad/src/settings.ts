@@ -35,6 +35,8 @@ export type Settings = Partial<{
   drumsTakeBars: number;
   melodics: MelodicsState;
   melodicsTakeBars: number;
+  /** The channel of a MIDI keyboard, or 0 for any on an input of its own. */
+  keyboardChannel: number;
   /** The Chords tab decides its shape. */
   chords: unknown;
 }>;

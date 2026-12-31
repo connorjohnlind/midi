@@ -76,6 +76,25 @@ A link can bring a melody with every note written out. It plays instead of the r
 follows neither the chords nor the lanes. Only Drop, Swing and Accent work on it. New row
 returns the line to a row.
 
+### Your own notes
+
+Up to 16 notes you write play instead of the row. The rules are in
+[`phrase.ts`](../packages/midi/src/engine/phrase.ts).
+
+- **A note is a scale step from home,** the chord's root nearest to Register, so the line keeps its
+  shape and follows the chords. A note outside the scale keeps its distance in semitones from the
+  scale step below it.
+- **Notes follow one another,** each with its own length from 1 to 16 steps. A length of 0 is an
+  empty place. There is no grid to place them on, so one knob is one note, and any loop length is
+  possible.
+- **Notes stay on 25 keys,** from C to C around Register. One past the edge moves by octaves.
+- **They start as a copy** of what the line plays: two bars when their notes fit in 16, or one. The
+  copy leaves out Shift, Drop and Transpose, which then work on it as they did on the row.
+- **Shift, Drop, Swing, Accent, Slide, Register, Transpose and Pace** work as on a row. Polymeter
+  sets only the lengths of the accent and mask lanes. Gate is a share of each note's own length.
+  Mutate moves one unpinned note by a step or two.
+- **Link** makes B play A's notes, with its own Shift and Register.
+
 ### Slow change
 
 **Transpose** adds a four-step row that moves the whole line by scale steps. **Pace** sets how long each of its steps lasts, from 16 bars to half a bar. **Mutate** uses the same slow clock: at each tick it may write a new number into one cell. At 0 nothing is written and the row is locked.
@@ -141,7 +160,7 @@ From top to bottom: the A and B switch with mute and Link; the lanes as rows of 
 
 Any controller that sends CC works, such as the OXI E16. The page never needs one.
 
-- **One controller page per instrument.** The CC number picks the knob and the channel picks the instrument: channel 1 drums, 2 line A, 3 line B, 4 chords. Channel 5 is the chords tab's second page. Switching pages on the controller switches what you play, whatever the phone shows. CC 102 to 117 are the defaults, and "learn" maps any others.
+- **One controller page per instrument.** The CC number picks the knob and the channel picks the instrument: channel 1 drums, 2 line A, 3 line B, 4 chords. Channel 5 is the chords tab's second page, channels 7 and 8 are the notes you write on lines A and B, and 9 and 10 their lengths. Switching pages on the controller switches what you play, whatever the phone shows. CC 102 to 117 are the defaults, and "learn" maps any others.
 - **No jumps.** Relative CC (1 and 127, or 63 and 65) moves the knob from where it is. With absolute CC, the page sends changed values back so the controller's knobs follow. If a controller can't receive them, a knob takes over only once it passes the current value.
 - **Presses** arrive as a CC or a note. Pressing 13 freezes Mutate at 0, and pressing it again lets it move. Pressing any other knob resets it.
 - **The controller's clock is ignored,** so the page keeps following the box.

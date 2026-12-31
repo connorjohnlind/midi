@@ -52,7 +52,15 @@ export type Row = {
   hits: number;
 };
 
-export type LineNote = { step: number; cell: number; note: number; accent: boolean; slide: boolean };
+export type LineNote = {
+  step: number;
+  cell: number;
+  note: number;
+  accent: boolean;
+  slide: boolean;
+  /** Set for notes with a length of their own. In steps: how long it sounds, and how far a slide would reach. */
+  own?: { length: number; reach: number };
+};
 
 export const START: Knobs = {
   density: 0.5,
@@ -211,10 +219,9 @@ export function noteAt(
   const cell = cellAt(position, knobs);
   const pitch = row.pitches[pitchOf(row.cells[cell], pitchCount(knobs))];
 
-  const home = nearest([chord.root], Math.round(mix(28, 72, knobs.register)));
-  const move = row.moves[Math.floor(step / STEPS / barsPerTick(knobs)) % row.moves.length];
+  const home = homeNote(knobs, chord);
   const inScale = nearest(chord.scale, home + pitch * Math.min(1, knobs.range * 2) * OCTAVE);
-  const moved = moveBy(inScale, Math.round(move * knobs.transpose * 5), chord.scale);
+  const moved = moveBy(inScale, transposeAt(row, knobs, step), chord.scale);
   const note = nearest(allowedNotes(chord, knobs.chords), moved);
 
   const touch = step % lanes.slide.length;
@@ -227,13 +234,25 @@ export function noteAt(
   };
 }
 
+/** Where Register puts a line, before the chord decides its home note. */
+export const registerNote = (knobs: Knobs) => Math.round(mix(28, 72, knobs.register));
+/** The chord's root closest to the line's register. */
+export const homeNote = (knobs: Knobs, chord: Pick<Chord, "root">) => nearest([chord.root], registerNote(knobs));
+
+/** How many scale steps Transpose moves the line by. */
+export function transposeAt(row: Row, knobs: Knobs, step: number): number {
+  const move = row.moves[Math.floor(step / STEPS / barsPerTick(knobs)) % row.moves.length];
+  return Math.round(move * knobs.transpose * 5);
+}
+
 /** How many steps play before `step`, when the pattern repeats every `period` steps. */
 function hitsBefore(step: number, period: number, plays: (step: number) => boolean): number {
   const count = (length: number) => Array.from({ length }, (_, at) => plays(at)).filter(Boolean).length;
   return Math.floor(step / period) * count(period) + count(step % period);
 }
 
-function moveBy(note: number, degrees: number, scale: number[]): number {
+/** Moves a note up or down by steps of a scale. */
+export function moveBy(note: number, degrees: number, scale: number[]): number {
   for (let left = Math.abs(degrees); left > 0;) {
     note += Math.sign(degrees);
     if (scale.includes(mod(note, OCTAVE))) left--;
@@ -254,7 +273,7 @@ function pick<T>(list: T[], amount: number): T {
   return list[Math.round(amount * (list.length - 1))];
 }
 
-function mod(value: number, size: number): number {
+export function mod(value: number, size: number): number {
   return ((value % size) + size) % size;
 }
 
