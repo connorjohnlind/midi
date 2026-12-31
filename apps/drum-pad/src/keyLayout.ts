@@ -24,6 +24,14 @@ export function keyLayout(low: number): KeyPlace[] {
   return keys.sort((a, b) => Number(a.isBlack) - Number(b.isBlack));
 }
 
+/** The part of a white key that no black key covers, as an SVG path in a box of 100 by 100. */
+export function whiteShape(low: number, note: number): string {
+  const covered = (neighbor: number) =>
+    neighbor >= low && neighbor < low + KEY_COUNT && isBlack(neighbor) ? (BLACK_WIDTH / 2) * 100 : 0;
+  const [left, right, down] = [covered(note - 1), 100 - covered(note + 1), BLACK_HEIGHT * 100];
+  return `M${left} 0H${right}V${down}H100V100H0V${down}H${left}Z`;
+}
+
 /** The key at a point, given as fractions of the keyboard's width and height. Outside it, the closest one. */
 export function keyAt(low: number, x: number, y: number): number {
   const across = Math.max(0, Math.min(1 - 1e-9, x));

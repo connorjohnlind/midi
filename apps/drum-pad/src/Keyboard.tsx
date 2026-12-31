@@ -1,5 +1,5 @@
-import { type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
-import { fullName, KEY_COUNT, keyAt, keyLayout } from "./keyLayout.ts";
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useId, useRef, useState } from "react";
+import { fullName, KEY_COUNT, keyAt, keyLayout, whiteShape } from "./keyLayout.ts";
 import "./keyboard.css";
 
 const HOLD_MS = 450;
@@ -110,11 +110,25 @@ export const Keyboard = ({ low, label, className, marks = [], ...handlers }: Key
             className={`${isBlack ? "black" : "white"}${mark?.className ? ` ${mark.className}` : ""}`}
             style={{ left: `${x * 100}%`, width: `${width * 100}%`, height: `${height * 100}%` }}
           >
+            {!isBlack && mark?.className?.split(" ").includes("chosen") && <Outline shape={whiteShape(low, note)} />}
             {mark?.badge && <i className={mark.badge} />}
             {mark?.label && <b>{mark.label}</b>}
           </Key>
         );
       })}
     </div>
+  );
+};
+
+/** A line just inside a key's edge. Half of it falls outside the shape and is cut off. */
+const Outline = ({ shape }: { shape: string }) => {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+      <clipPath id={id}>
+        <path d={shape} />
+      </clipPath>
+      <path d={shape} clipPath={`url(#${id})`} vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 };
