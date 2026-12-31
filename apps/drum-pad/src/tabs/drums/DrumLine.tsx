@@ -3,7 +3,7 @@ import { Button, Select, StepCell, type StepLevel, StepRow, useValue } from "@co
 import type { ReactNode } from "react";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { choose, type Level, levelAt, levelOf, removeLine, setMuted, setPad, tapStep } from "./actions.ts";
-import { drums, drumsPlayer, drumsTake, labelOf, padOf } from "./drums.ts";
+import { drums, drumsPlayer, drumsTake, labelOf, originAt, padOf } from "./drums.ts";
 import type { DrumPart } from "./saved.ts";
 
 const COLUMNS = 16;
@@ -33,7 +33,7 @@ export const DrumLine = ({ index, part, cells, isChosen, pen, children }: DrumLi
   const isOn = useIsOn(drumsPlayer);
   const { phase } = useValue(drumsTake.state);
   const step = useSongStep(isOn || phase === "recording");
-  const current = step === null ? null : step % cells.length;
+  const current = step === null ? null : (step - originAt(step)) % cells.length;
   const { muted } = part;
   const pad = padOf(part);
   const label = labelOf(part, index);
