@@ -25,7 +25,6 @@ export const KNOB_ROWS: { title: string; knobs: KnobId[] }[] = [
 /** The knobs that work on your own notes. The others make a row. */
 export const PHRASE_KNOBS: KnobId[] = [
   "shift",
-  "polymeter",
   "drop",
   "swing",
   "accent",
@@ -35,6 +34,7 @@ export const PHRASE_KNOBS: KnobId[] = [
   "mutate",
   "transpose",
   "pace",
+  "polymeter",
 ];
 
 export const labelOf = (id: KnobId) => id[0].toUpperCase() + id.slice(1);

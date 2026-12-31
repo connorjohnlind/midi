@@ -48,7 +48,8 @@ export function createHarmony(first: Key = { root: 0, mode: "minor" }): Harmony 
   };
 }
 
-function homeChord({ root, mode }: Key): Chord {
+/** The chord of the key itself, which every instrument plays over when there are no others. */
+export function homeChord({ root, mode }: Key): Chord {
   const { tones, scale, suffix } = MODES[mode];
   const from = (intervals: number[]) => intervals.map((interval) => (root + interval) % 12);
   return { root, tones: from(tones), bass: root, scale: from(scale), changesAt: null, name: NOTE_NAMES[root] + suffix };

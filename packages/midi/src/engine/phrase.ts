@@ -47,6 +47,15 @@ export type Place = { home: number; scale: number[]; low: number };
 export const emptySlot = (): Slot => ({ degree: 0, alter: 0, on: true, length: 0 });
 export const stepsIn = (slots: Slot[]) => slots.reduce((sum, { length }) => sum + length, 0);
 export const isNote = ({ on, length }: Slot) => on && length > 0;
+/** The slots that play when only the first `loop` notes do, with the rests after them. The others are empty, so every slot keeps its place. */
+export function looped(slots: Slot[], loop: number | null | undefined): Slot[] {
+  if (loop == null) return slots;
+  let notes = 0;
+  return slots.map((slot) => {
+    if (isNote(slot)) notes++;
+    return notes > loop ? { ...slot, length: 0 } : slot;
+  });
+}
 /** The step each slot starts on. */
 export const startsOf = (slots: Slot[]) => slots.map((_, i) => stepsIn(slots.slice(0, i)));
 
@@ -118,13 +127,13 @@ const slotAt = (slots: Slot[], position: number) => {
   return slots.findIndex((slot, i) => starts[i] === position && isNote(slot));
 };
 
-/** Which slot a line is in at a step, or -1 when there are none. */
+/** Which slot a line is in, `step` steps after the phrase first started, or -1 when there are none. */
 export function slotDuring(slots: Slot[], knobs: Knobs, step: number): number {
   const position = mod(step - shiftSteps(knobs), stepsIn(slots) || 1);
   return startsOf(slots).findLastIndex((start, i) => slots[i].length > 0 && start <= position);
 }
 
-/** The step where a slot starts now, or starts next. */
+/** The step where a slot starts now, or starts next, counted in the same way. */
 export function nextStartOf(slots: Slot[], i: number, knobs: Knobs, step: number): number {
   const total = stepsIn(slots) || 1;
   const wait = mod(startsOf(slots)[i] + shiftSteps(knobs) - step, total);
@@ -132,17 +141,18 @@ export function nextStartOf(slots: Slot[], i: number, knobs: Knobs, step: number
   return Math.max(0, step + wait - (isNow ? total : 0));
 }
 
-/** What the phrase starts at a step counted from the start of the song, or null. Drop and Accent use the lanes of a row. */
+/** What the phrase starts at a step, or null. `since` is the steps since the phrase first started. Drop and Accent use the lanes of a row, which count from the start of the song. */
 export function phraseNoteAt(
   slots: Slot[],
   row: Row,
   knobs: Knobs,
   step: number,
   chord: Pick<Chord, "root" | "scale">,
+  since = step,
 ): LineNote | null {
   const total = stepsIn(slots);
   if (!total) return null;
-  const cell = slotAt(slots, mod(step - shiftSteps(knobs), total));
+  const cell = slotAt(slots, mod(since - shiftSteps(knobs), total));
   const lanes = lanesOf(row, knobs);
   if (cell < 0 || !lanes.mask[step % lanes.mask.length]) return null;
   const { length } = slots[cell];
@@ -174,10 +184,10 @@ function soundingSteps(length: number, gap: number, gate: number): number {
   return length * mix(LEAST_GATE, 1, gate / FULL_GATE);
 }
 
-/** At a slow tick, may move one note a step or two. Returns the same slots when nothing changes. */
-export function mutateSlots(slots: Slot[], seed: number, knobs: Knobs, tick: number): Slot[] {
+/** At a slow tick, may move one of the notes that play a step or two. Returns the same slots when nothing changes. */
+export function mutateSlots(slots: Slot[], seed: number, knobs: Knobs, tick: number, loop?: number | null): Slot[] {
   if (random(seed, 7, tick) >= knobs.mutate) return slots;
-  const free = slots.flatMap((slot, i) => (isNote(slot) && !slot.pinned ? [i] : []));
+  const free = looped(slots, loop).flatMap((slot, i) => (isNote(slot) && !slot.pinned ? [i] : []));
   if (!free.length) return slots;
   const i = free[Math.floor(random(seed, 8, tick) * free.length)];
   const by = MUTATE_MOVES[Math.floor(random(seed, 9, tick) * MUTATE_MOVES.length)];
