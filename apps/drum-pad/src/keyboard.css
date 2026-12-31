@@ -1,6 +1,9 @@
 .keyboard {
   position: relative;
-  height: var(--keyboard-height, 96px);
+  height: var(--keyboard-height, 120px);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 6px;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -20,40 +23,35 @@
   padding: 0 0 4px;
   overflow: hidden;
   border: 0;
-  border-radius: 0 0 4px 4px;
-  font: 600 10px/1 var(--font-sans);
+  color: var(--text-primary);
+  font: 700 10px/1 var(--font-sans);
   pointer-events: none;
   -webkit-tap-highlight-color: transparent;
 }
 .keyboard .white {
-  background: #d9d9e0;
-  box-shadow: inset 0 0 0 0.5px var(--bg);
-  color: #26262e;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  background: #252530;
+  padding-bottom: 6px;
 }
 .keyboard .black {
-  background: #26262e;
-  box-shadow: 0 0 0 1px var(--bg);
-  color: #fff;
-  font-size: 8px;
-  overflow: visible;
+  border-radius: 0 0 4px 4px;
+  background: #0a0a10;
 }
-.keyboard .on {
+.keyboard .white.on {
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.keyboard .black.on {
+  background: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.keyboard .on.full {
   background: var(--accent);
-  color: #fff;
 }
 .keyboard .chosen {
-  box-shadow:
-    inset 0 0 0 2px var(--accent),
-    0 0 0 0.5px var(--bg);
-}
-.keyboard .on.chosen {
-  box-shadow:
-    inset 0 0 0 2px #fff,
-    0 0 0 0.5px var(--bg);
+  box-shadow: inset 0 0 0 2px var(--text-primary);
 }
 .keyboard i {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: currentColor;
 }

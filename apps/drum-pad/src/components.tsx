@@ -6,6 +6,10 @@ import { barsText } from "./text.ts";
 
 const CHANNELS = Array.from({ length: 16 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 
+const SPEAKER = "M2 6h2.5L8 3v10L4.5 10H2z";
+export const SPEAKER_ON = `${SPEAKER}M10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.3 6.3 0 0 1 0 9`;
+export const SPEAKER_OFF = `${SPEAKER}m10 6 4 4m0-4-4 4`;
+
 /** Starts and stops one instrument. */
 export const PlayButton = ({ player }: { player: Player }) => {
   const on = useIsOn(player);
@@ -16,9 +20,12 @@ export const PlayButton = ({ player }: { player: Player }) => {
   );
 };
 
-export const ChannelSelect = (props: { label: string; value: number; onValueChange: (channel: number) => void }) => (
-  <Select options={CHANNELS} {...props} />
-);
+export const ChannelSelect = (props: {
+  label: string;
+  value: number;
+  disabled?: boolean;
+  onValueChange: (channel: number) => void;
+}) => <Select options={CHANNELS} {...props} />;
 
 type BarsSelectProps = { label: string; options: number[]; value: number; onValueChange: (bars: number) => void };
 
@@ -27,12 +34,42 @@ export const BarsSelect = ({ options, ...props }: BarsSelectProps) => (
   <Select hideLabel options={options.map((bars) => ({ value: bars, label: barsText(bars) }))} {...props} />
 );
 
-/** Knobs in columns, under a small heading when they are a group. */
-export const KnobGroup = ({ title, columns, children }: { title?: string; columns: number; children: ReactNode }) => (
-  <div role="group" aria-label={title}>
-    {title && <h2 className="group-title">{title}</h2>}
-    <div className="knobs" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-      {children}
-    </div>
+/** A name over a control, in the settings. */
+export const Choice = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="choice">
+    <span>{label}</span>
+    {children}
   </div>
+);
+
+/** One row of a pattern, with its name and a few words beside it. */
+export const Lane = ({ name, text, children }: { name: ReactNode; text: string; children: ReactNode }) => (
+  <div className="lane">
+    <span>
+      {name}
+      <small>{text}</small>
+    </span>
+    {children}
+  </div>
+);
+
+/** The mute of what is open, in the same place on every tab. */
+export const MuteButton = ({ name, muted, onClick }: { name: string; muted: boolean; onClick: () => void }) => (
+  <Button
+    type="button"
+    variant="ghost"
+    className="mute"
+    aria-label={`Mute ${name}`}
+    title={`Mute ${name}`}
+    aria-pressed={muted}
+    onClick={onClick}
+  >
+    <Icon path={muted ? SPEAKER_OFF : SPEAKER_ON} />
+  </Button>
+);
+
+export const Icon = ({ path }: { path: string }) => (
+  <svg className="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+    <path d={path} />
+  </svg>
 );

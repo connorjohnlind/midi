@@ -7,6 +7,7 @@ import {
   type Player,
   type Rgb,
   SURFACE_KNOBS,
+  type SurfacePage,
   type Take,
 } from "@connorjohnlind/midi";
 import { controller, controllerName, sendToController, setControllerPage, takeFirst } from "./controller.ts";
@@ -37,6 +38,12 @@ const instruments: Record<TabName, Instrument> = {
 const surface = createSurface(instruments, tab.get());
 const e16 = createE16(surface, (data) => sendToController(data));
 export const e16Link = e16.link;
+/** The page of knobs shown, on the screen and on an E16. */
+export const knobPage = surface.state;
+export const knobsNow = surface.knobs;
+export const knobsChanged = surface.redraw;
+export const hasPage = surface.has;
+export const goToPage = (page: SurfacePage) => surface.goTo(page);
 /** Whether the page shows its knobs on the E16's own screen. */
 export const e16Screen = createValue(saved.e16Screen ?? false);
 /** Why the screen can't be used, or nothing. */

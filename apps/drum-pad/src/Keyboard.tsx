@@ -6,7 +6,7 @@ const HOLD_MS = 450;
 
 export type KeyMark = {
   note: number;
-  /** One or more class names for the key. `on` lights it, and `chosen` outlines it. */
+  /** One or more class names for the key. `on` lights it, `full` makes it bright, and `chosen` outlines it. */
   className?: string;
   /** Shown at the bottom of the key. */
   label?: string;
@@ -30,7 +30,7 @@ type KeyboardProps = {
   onHold?: (note: number) => void;
 };
 
-/** A 25-key piano, as wide as its place. Its height is the CSS variable `--keyboard-height`. */
+/** A 25-key piano that looks like `Piano` of `@connorjohnlind/ui` and can be written on, as wide as its place. Its height is the CSS variable `--keyboard-height`. */
 export const Keyboard = ({ low, label, className, marks = [], ...handlers }: KeyboardProps) => {
   const { onPress, onDrag, onRelease, onHold } = handlers;
   const isPlayable = Boolean(onPress || onDrag || onHold);

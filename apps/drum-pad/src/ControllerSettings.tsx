@@ -21,7 +21,7 @@ export const ControllerSettings = () => {
   if (!names.length && !name) return null;
 
   return (
-    <section className="settings" aria-label="Knob controller">
+    <>
       <Select
         label="Knob controller"
         options={[
@@ -64,7 +64,7 @@ export const ControllerSettings = () => {
           )}
         </>
       )}
-    </section>
+    </>
   );
 };
 

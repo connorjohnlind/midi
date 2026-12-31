@@ -1,28 +1,13 @@
-import { differenceCount, STEPS } from "@connorjohnlind/midi";
-import { Button, Knob, Select, Toggle, useValue } from "@connorjohnlind/ui";
+import { STEPS } from "@connorjohnlind/midi";
+import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useState } from "react";
-import { BarsSelect, ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
-import { TakeNotice } from "../../Notice.tsx";
-import { swing } from "../../services.ts";
-import { TakeButton } from "../../TakeButton.tsx";
+import { BarsSelect, ChannelSelect, MuteButton } from "../../components.tsx";
+import { useIsWide } from "../../hooks.ts";
+import { TabPage } from "../../TabPage.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
-import {
-  addLine,
-  canUndo,
-  clearHits,
-  copyBeat,
-  type Level,
-  MOST_LINES,
-  newHits,
-  shapeAll,
-  sideNow,
-  startOf,
-  turn,
-  undo,
-  valueOf,
-} from "./actions.ts";
+import { addLine, type Level, MOST_LINES, removeLine, setMuted, setPad, shapeAll, turn } from "./actions.ts";
 import "./controls.ts";
-import { DrumLine } from "./DrumLine.tsx";
+import { DrumLine, DrumSteps } from "./DrumLine.tsx";
 import {
   changeDrums,
   drums,
@@ -32,11 +17,19 @@ import {
   lineUp,
   linesNow,
   OWN_CHANNELS,
+  padOf,
   takeBars,
 } from "./drums.ts";
-import { knobText, KNOBS } from "./knobs.ts";
 import "./drums.css";
 
+/** The room the lines share on a laptop. Fewer lines are taller. */
+const LANES_HEIGHT = 340;
+const LANE_GAP = 14;
+const BEATS = [
+  { value: "0", label: "A", ariaLabel: "Beat A" },
+  { value: "1", label: "B", ariaLabel: "Beat B" },
+];
+const PADS = Array.from({ length: 16 }, (_, i) => ({ value: i, label: `Pad ${i + 1}` }));
 const PAD_NOTES = [
   { value: 0, label: "Tracks 1–16" },
   { value: OWN_CHANNELS, label: "Channels 1–16" },
@@ -49,146 +42,103 @@ const PENS: { value: Level; label: string }[] = [
 ];
 
 export const DrumsTab = () => {
-  const { channel, firstNote } = useValue(drums);
+  const { channel, firstNote, parts, chosen, forAll, morph } = useValue(drums);
   const bars = useValue(takeBars);
-  return (
-    <>
-      <div className="actions take-actions">
-        <PlayButton player={drumsPlayer} />
-        <TakeButton take={drumsTake} length={bars * STEPS} />
-        <BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />
-      </div>
-      <TakeNotice player={drumsPlayer} take={drumsTake} length={bars * STEPS} />
-      <div className="halves">
-        <Lines />
-        <div className="stack">
-          <Shape />
-          <TwoBeats />
-        </div>
-      </div>
-      <section className="settings" aria-label="Drums output">
-        {firstNote !== OWN_CHANNELS && (
-          <ChannelSelect label="Channel" value={channel} onValueChange={(next) => changeDrums({ channel: next })} />
-        )}
-        <Select
-          label="Pads play"
-          options={PAD_NOTES}
-          value={firstNote}
-          onValueChange={(next) => changeDrums({ firstNote: next })}
-        />
-      </section>
-    </>
-  );
-};
-
-const Lines = () => {
-  const { parts, chosen } = useValue(drums);
   const [pen, setPen] = useState<Level>("hit");
   const lines = linesNow();
+  const rows = lines.reduce((sum, { cells }) => sum + Math.ceil(cells.length / STEPS), 0);
+  const laneHeight = useIsWide() ? Math.max(24, Math.min(48, Math.floor(LANES_HEIGHT / rows) - LANE_GAP)) : 24;
   const areEven = lines.every(({ cells }) => cells.length === lines[0].cells.length);
+  const name = labelOf(parts[chosen], chosen);
+  const open = forAll ? parts : [parts[chosen]];
+  const muted = open.every((part) => part.muted);
   return (
-    <div className="card lanes">
-      {parts.map((part, i) => (
-        <DrumLine key={i} index={i} part={part} cells={lines[i].cells} isChosen={i === chosen} pen={pen}>
+    <TabPage
+      player={drumsPlayer}
+      take={drumsTake}
+      length={bars * STEPS}
+      lengthMenu={<BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />}
+      head={
+        <>
           <Toggle
-            options={PENS}
-            value={pen}
-            onValueChange={(next) => setPen(next as Level)}
-            ariaLabel="A tap writes"
-            size="xs"
+            options={BEATS}
+            value={morph === 0 || morph === 1 ? String(morph) : ""}
+            onValueChange={(next) => turn("morph", Number(next))}
+            ariaLabel="Beat"
             uniformWidth
             fullWidth
           />
-        </DrumLine>
-      ))}
-      <div className="actions">
-        <Button type="button" variant="ghost" disabled={parts.length >= MOST_LINES} onClick={addLine}>
-          Add a line
-        </Button>
-        <Button type="button" variant="ghost" disabled={areEven} onClick={lineUp}>
-          Line up loops
-        </Button>
-      </div>
-    </div>
-  );
-};
-
-const Shape = () => {
-  const { parts, chosen, forAll } = useValue(drums);
-  const isUndoable = useValue(canUndo);
-  useValue(swing);
-  const name = labelOf(parts[chosen], chosen);
-  return (
-    <div className="card shape">
-      <Toggle
-        options={[
-          { value: "one", label: name },
-          { value: "all", label: "All lines" },
-        ]}
-        value={forAll ? "all" : "one"}
-        onValueChange={(next) => shapeAll(next === "all")}
-        ariaLabel="The knobs shape"
-        uniformWidth
-        fullWidth
-      />
-      <KnobGroup columns={3}>
-        {KNOBS.map(({ id, label }) => (
-          <Knob
-            key={id}
-            label={label}
-            {...knobText(id)}
-            value={valueOf(id)}
-            start={startOf(id)}
-            onChange={(value) => turn(id, value)}
+          <Toggle
+            options={[
+              { value: "one", label: name },
+              { value: "all", label: "All lines" },
+            ]}
+            value={forAll ? "all" : "one"}
+            onValueChange={(next) => shapeAll(next === "all")}
+            ariaLabel="The knobs shape"
+            uniformWidth
+            fullWidth
           />
+          <MuteButton
+            name={forAll ? "all lines" : name}
+            muted={muted}
+            onClick={() => open.forEach((part) => setMuted(parts.indexOf(part), !muted))}
+          />
+        </>
+      }
+      foot={
+        <>
+          <Button type="button" variant="ghost" disabled={parts.length >= MOST_LINES} onClick={addLine}>
+            Add line
+          </Button>
+          <Button type="button" variant="ghost" disabled={parts.length < 2} onClick={removeLine}>
+            Remove
+          </Button>
+          <Button type="button" variant="ghost" disabled={areEven} onClick={lineUp}>
+            Line up
+          </Button>
+        </>
+      }
+      settings={
+        <>
+          <ChannelSelect
+            label="Channel"
+            value={channel}
+            disabled={firstNote === OWN_CHANNELS}
+            onValueChange={(next) => changeDrums({ channel: next })}
+          />
+          <Select
+            label="Pads play"
+            options={PAD_NOTES}
+            value={firstNote}
+            onValueChange={(next) => changeDrums({ firstNote: next })}
+          />
+          <Select
+            label={`${name} plays`}
+            options={PADS}
+            value={padOf(parts[chosen])}
+            onValueChange={(next) => setPad(chosen, next)}
+          />
+        </>
+      }
+    >
+      <div className="lane-list">
+        {parts.map((part, i) => (
+          <DrumLine key={i} index={i} part={part} cells={lines[i].cells} isChosen={i === chosen} height={laneHeight} />
         ))}
-      </KnobGroup>
-      <div className="actions">
-        <Button type="button" variant="ghost" onClick={newHits}>
-          New hits
-        </Button>
-        <Button type="button" variant="ghost" onClick={clearHits}>
-          Clear
-        </Button>
-        <Button type="button" variant="ghost" disabled={!isUndoable} onClick={undo}>
-          Undo
-        </Button>
       </div>
-    </div>
-  );
-};
-
-const BEATS = [
-  { value: "0", label: "Beat A" },
-  { value: "1", label: "Beat B" },
-];
-
-/** Two beats, and the knob that turns one into the other. */
-const TwoBeats = () => {
-  const { beats, all, morph } = useValue(drums);
-  const count = differenceCount(beats, all);
-  const [here, there] = sideNow() ? "BA" : "AB";
-  return (
-    <div className="card beats">
-      <div>
+      <div className="drum-editor">
+        <DrumSteps index={chosen} part={parts[chosen]} cells={lines[chosen].cells} pen={pen} />
         <Toggle
-          options={BEATS}
-          value={morph === 0 || morph === 1 ? String(morph) : ""}
-          onValueChange={(next) => turn("morph", Number(next))}
-          ariaLabel="Beat"
+          options={PENS}
+          value={pen}
+          onValueChange={(next) => setPen(next as Level)}
+          ariaLabel="A tap writes"
+          size="compact"
           uniformWidth
           fullWidth
         />
-        <Button type="button" variant="ghost" disabled={!count} onClick={copyBeat}>
-          Copy {here} to {there}
-        </Button>
-        <p className="notice">
-          {count
-            ? `Morph changes ${count} ${count === 1 ? "step" : "steps"}, one at a time.`
-            : "Both beats are the same. Go to the other one and change it."}
-        </p>
       </div>
-      <Knob label="Morph" {...knobText("morph")} value={morph} start={0} onChange={(value) => turn("morph", value)} />
-    </div>
+    </TabPage>
   );
 };

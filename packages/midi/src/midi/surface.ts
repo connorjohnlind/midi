@@ -33,6 +33,27 @@ export type SurfaceKnob = Dial & {
   reset?: () => void;
   /** What turning does while the knob is held. The More page has it as a knob of its own. */
   second?: Dial;
+  /** How many clicks it takes from empty to full, for a knob with ends. */
+  clicks?: number;
+  /** Whether `reset` puts it back at a value of its own. */
+  hasStart?: boolean;
+} & OnPage;
+
+/** What a page has room to show besides, or to do with a pointer. */
+type OnPage = {
+  /** A few words under the label. */
+  hint?: string;
+  /** Only a press does something. */
+  isButton?: boolean;
+  /** Pressing it does nothing now. */
+  isOff?: boolean;
+  isChosen?: boolean;
+  isPinned?: boolean;
+  isSounding?: boolean;
+  /** It has a value that isn't heard. */
+  isSilent?: boolean;
+  /** Runs when a pointer takes it, and when it lets go. */
+  grab?: (isHeld: boolean) => void;
 };
 export type Rgb = [red: number, green: number, blue: number];
 
@@ -76,7 +97,7 @@ type RangeOptions = {
   text?: (value: number) => string;
   /** How many clicks it takes from 0 to 1. */
   clicks?: number;
-} & Partial<Pick<SurfaceKnob, "tap" | "second" | "color">>;
+} & Partial<Pick<SurfaceKnob, "tap" | "second" | "color" | keyof OnPage>>;
 
 /** A knob for a value from 0 to 1. */
 export function rangeKnob({ short, label, get, set, start, text, clicks = 100, ...rest }: RangeOptions): SurfaceKnob {
@@ -85,7 +106,8 @@ export function rangeKnob({ short, label, get, set, start, text, clicks = 100, .
     label,
     read: () => ({ text: text ? text(get()) : String(Math.round(get() * 100)), fill: get() }),
     turn: (steps) => set(clamp(Math.round(get() * clicks + steps) / clicks)),
-    ...(start !== undefined && { reset: () => set(start) }),
+    clicks,
+    ...(start !== undefined && { reset: () => set(start), hasStart: true }),
     ...rest,
   };
 }
@@ -107,16 +129,35 @@ export function stepKnob({
     label,
     read: () => ({ text: text(get()), fill: max > min ? clamp((get() - min) / (max - min)) : 0 }),
     turn: (steps) => set(Math.max(min, Math.min(max, get() + steps))),
-    ...(start !== undefined && { reset: () => set(start) }),
+    clicks: max - min,
+    ...(start !== undefined && { reset: () => set(start), hasStart: true }),
     ...rest,
   };
 }
+
+/** A knob that only does something when it is pressed. `press` returns what to say about it. */
+export const buttonKnob = ({
+  short,
+  label,
+  press,
+  ...rest
+}: Pick<SurfaceKnob, "short" | "label" | "isOff" | "isChosen"> & { press: () => string | void }): SurfaceKnob => ({
+  short,
+  label,
+  read: () => ({ text: "", fill: 0 }),
+  turn: () => {},
+  tap: press,
+  isButton: true,
+  ...rest,
+});
 
 /** A mute as a knob: a tap switches it, left mutes and right brings it back, so either works alone. */
 export const muteKnob = ({ short, label, muted, setMuted, color }: Part): SurfaceKnob => ({
   short,
   label,
   color,
+  isButton: true,
+  isChosen: !muted,
   read: () => ({ text: muted ? "muted" : "on", fill: muted ? 0 : 1 }),
   turn: (steps) => steps && setMuted(steps < 0),
   tap() {
@@ -150,9 +191,17 @@ export function mixKnobs(instruments: Instrument[]): (SurfaceKnob | null)[] {
     read: () => ({ text: "", fill: every.length ? every.filter(({ muted }) => !muted).length / every.length : 0 }),
     turn: (steps) => steps > 0 && allOn(),
     tap: allOn,
+    isButton: true,
+    isOff: every.every(({ muted }) => !muted),
   };
   return knobs;
 }
+
+/** Every second value, as a knob of its own. */
+const secondsOf = ({ core, write }: Instrument): SurfaceKnob[] =>
+  [...core(), ...(write?.() ?? [])]
+    .flatMap((knob) => (knob?.second ? [{ color: knob.color, ...knob.second }] : []))
+    .slice(0, SURFACE_KNOBS);
 
 type SurfaceState<Name extends string> = { instrument: Name; page: SurfacePage; map: boolean };
 type Shown = { until: number; text: string } | null;
@@ -189,8 +238,13 @@ export function createSurface<Name extends string>(instruments: Record<Name, Ins
     draw();
   }
 
+  /** Whether an instrument has something on a page. */
+  function has(page: SurfacePage, instrument = state.get().instrument) {
+    const { write } = instruments[instrument];
+    return page === "write" ? Boolean(write) : page !== "more" || secondsOf(instruments[instrument]).length > 0;
+  }
   function goTo(page: SurfacePage, instrument = state.get().instrument) {
-    change({ instrument, page: page === "write" && !instruments[instrument].write ? "core" : page });
+    change({ instrument, page: has(page, instrument) ? page : "core" });
   }
 
   const goKnob = (short: string, label: string, go: () => void, isHere: boolean, color = WHITE): SurfaceKnob => ({
@@ -222,7 +276,7 @@ export function createSurface<Name extends string>(instruments: Record<Name, Ins
       goKnob("Mix", "Mix", () => goTo("mix"), page === "mix"),
       goKnob("Core", "Core", () => goTo("core"), page === "core"),
       write ? goKnob("Writ", "Write", () => goTo("write"), page === "write") : null,
-      goKnob("More", "More", () => goTo("more"), page === "more"),
+      has("more") ? goKnob("More", "More", () => goTo("more"), page === "more") : null,
       null,
       play ? goKnob("Play", "Play", play, Boolean(isOn?.())) : null,
       record ? goKnob("Rec", "Record", record, false) : null,
@@ -251,9 +305,7 @@ export function createSurface<Name extends string>(instruments: Record<Name, Ins
     if (page === "mix") return mixKnobs(names().map((name) => instruments[name]));
     if (page === "write") return write?.() ?? core();
     if (page === "core") return core();
-    return [...core(), ...(write?.() ?? [])]
-      .flatMap((knob) => (knob?.second ? [{ color: knob.color, ...knob.second }] : []))
-      .slice(0, SURFACE_KNOBS);
+    return secondsOf(current());
   }
 
   function release(i: number) {
@@ -272,6 +324,7 @@ export function createSurface<Name extends string>(instruments: Record<Name, Ins
   return {
     state,
     redraw,
+    has,
     goTo,
     /** Call when a value it shows may have changed. */
     changed: draw,

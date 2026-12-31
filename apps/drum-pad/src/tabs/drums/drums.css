@@ -1,32 +1,39 @@
-.line-name {
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--card-border);
+.line-row {
+  display: block;
+  width: calc(100% + 12px);
+  margin-inline: -6px;
+  padding: 4px 6px;
+  border: 0;
   border-radius: 8px;
   background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.line-row[aria-pressed="true"] {
+  background: var(--accent-bg);
+}
+.line-row[aria-pressed="true"] .lane > span {
   color: var(--text-primary);
-  font: 600 13px var(--font-sans);
-  cursor: pointer;
 }
-.line-name[aria-pressed="true"] {
-  border-color: var(--accent);
-}
-.line-row,
-.steps button {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
+.drum-editor {
+  display: grid;
+  gap: 12px;
 }
 .steps {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 4px;
+  --step-height: 40px;
 }
 .steps button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
   border-radius: 7px;
+  background: none;
+  cursor: pointer;
   touch-action: manipulation;
   user-select: none;
 }
@@ -40,24 +47,8 @@
   border-radius: 50%;
   background: var(--text-primary);
 }
-.pens {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-}
-.shape {
-  display: grid;
-  gap: 12px;
-}
-.beats {
-  display: grid;
-  grid-template-columns: 1fr 96px;
-  align-items: center;
-  gap: 12px;
-}
-.beats > div:first-child {
-  display: grid;
-  gap: 8px;
+@media (min-width: 800px) {
+  .steps {
+    --step-height: 72px;
+  }
 }

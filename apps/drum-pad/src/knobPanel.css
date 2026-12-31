@@ -1,0 +1,98 @@
+/* Sixteen equal places, so nothing moves from one page or tab to the next. */
+.knob-panel {
+  display: grid;
+  grid-template: repeat(4, minmax(var(--knob-row), 1fr)) / repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  --knob-row: 92px;
+}
+.knob-place {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+.knob-place small {
+  min-height: 14px;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 14px;
+}
+.knob-place svg text {
+  fill: var(--text-primary) !important;
+}
+.knob-place button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 50%;
+  background: var(--surface-hover);
+  color: var(--text-primary);
+  font: 700 11px/1 var(--font-sans);
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.knob-place button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.knob-place button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.knob-place.empty::before {
+  width: 6px;
+  height: 6px;
+  margin-bottom: 30px;
+  border-radius: 50%;
+  background: var(--surface-hover);
+  content: "";
+}
+.knob-place.chosen:not(:has(button)) {
+  background: var(--accent-bg);
+  color: var(--text-primary);
+}
+.knob-place.sounding {
+  outline: 1.5px solid var(--accent);
+  outline-offset: -1.5px;
+}
+.knob-place.silent svg {
+  opacity: 0.45;
+}
+.knob-place.pinned::after {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  content: "";
+}
+@media (min-width: 800px) {
+  .knob-place {
+    font-size: 12px;
+  }
+  .knob-place small {
+    font-size: 11px;
+  }
+  .knob-place svg text {
+    font-size: 14px !important;
+  }
+  .knob-place button {
+    width: 64px;
+    height: 64px;
+    font-size: 13px;
+  }
+  .knob-place .icon {
+    width: 20px;
+    height: 20px;
+  }
+}

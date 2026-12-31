@@ -1,7 +1,7 @@
-import { moveVoice, noteName, VOICES } from "@connorjohnlind/midi";
-import { Button, useValue } from "@connorjohnlind/ui";
-import { useRef, useState, useSyncExternalStore } from "react";
-import { useIsOn, useSongStep } from "../../hooks.ts";
+import { identify, moveVoice, VOICES } from "@connorjohnlind/midi";
+import { buildDegreeByPitchClass, Button, useValue } from "@connorjohnlind/ui";
+import { useRef, useState } from "react";
+import { useIsOn, useIsWide, useSongStep } from "../../hooks.ts";
 import { Keyboard, type KeyMark } from "../../Keyboard.tsx";
 import { fullName, keyLayout } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
@@ -11,16 +11,10 @@ import { isShown, shiftWindow, windowFor } from "./keys.ts";
 import { soundingAt } from "./player.ts";
 import { type DrawingProps, moveTo, useWidth } from "./views.tsx";
 
-const ARCS = 34;
+const ARCS = 24;
 const KEYS = 25;
 /** How long a melody note stays lit, in 16ths. */
 const LIT = 2;
-/** Every piano is open where the page is wide enough. */
-const WIDE = window.matchMedia("(min-width: 800px)");
-const onWideChange = (handler: () => void) => {
-  WIDE.addEventListener("change", handler);
-  return () => WIDE.removeEventListener("change", handler);
-};
 const TOP_VOICE = VOICES - 1;
 
 type Part = { name: string; usual: number; voices: number[] };
@@ -32,14 +26,16 @@ const MELODY_LOW = 48;
  * Three 25-key pianos, for the melody, the harmony and the bass. On a phone one is open
  * and the others are strips; choosing a voice opens its piano.
  */
-export const Pianos = (props: DrawingProps) => {
-  const isWide = useSyncExternalStore(onWideChange, () => WIDE.matches);
+export const Pianos = ({ isAlone = false, ...props }: DrawingProps & { isAlone?: boolean }) => {
+  const isWide = useIsWide();
   const [isMelody, setIsMelody] = useState(false);
   const isBass = props.voice === 0;
   const open = (voice: number) => {
     setIsMelody(false);
     if ((voice === 0) !== isBass) selectVoice(voice);
   };
+  // Beside the tools there is room for the harmony alone.
+  if (isAlone) return <ChordPiano {...props} part={HARMONY} isOpen onOpen={() => {}} />;
   return (
     <div className="pianos">
       <Melody isOpen={isWide || isMelody} onOpen={() => setIsMelody(true)} />
@@ -109,6 +105,13 @@ const Frame = ({ name, low, isOpen, onOpen, onShift, outside, above, children }:
   );
 };
 
+/** The names of a chord's notes as `Piano` writes them, counted from its root. */
+function degreesOf(notes: number[]) {
+  const { root } = identify(notes);
+  const has = (...steps: number[]) => notes.some((note) => steps.includes((note - root + 120) % 12));
+  return buildDegreeByPitchClass(root % 12, has(10, 11), has(3) && !has(4), has(3, 4));
+}
+
 /** What Melodics plays, over the notes of the chord that is due. */
 const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => {
   const { lines } = useValue(melodics.state);
@@ -132,10 +135,12 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
     });
   }
   const tones = step === null ? loop[selected].notes.map((note) => note % 12) : harmony.chordAt(step).tones;
+  const degrees = degreesOf(loop[step === null ? selected : dueAt(step).index]?.notes ?? loop[0].notes);
   const marks: KeyMark[] = Array.from({ length: KEYS }, (_, i) => low + i).flatMap((note) => {
     const isTone = tones.includes(note % 12);
     if (!lit.has(note) && !isTone) return [];
-    return [{ note, className: lit.has(note) ? "on" : "", ...(isTone && isOpen && { badge: "dot" as const }) }];
+    const className = lit.has(note) ? (isTone ? "on full" : "on") : "";
+    return [{ note, className, label: isOpen ? degrees[note % 12] : undefined }];
   });
   const names = (notes: number[]) => notes.map(fullName).join(" ");
   return (
@@ -145,13 +150,12 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
       isOpen={isOpen}
       onOpen={onOpen}
       onShift={(by) => setLow(shiftWindow(low, by))}
-      above={<p className="piano-note">Plays what the Melodics tab does. Dots mark the notes of the chord.</p>}
       outside={{
         below: names([...lit].filter((note) => note < low)),
         above: names([...lit].filter((note) => note >= low + KEYS)),
       }}
     >
-      <Keyboard low={low} label="Melody: what Melodics plays, with dots on the chord’s notes" marks={marks} />
+      <Keyboard low={low} label="Melody: what Melodics plays, over the chord" marks={marks} />
     </Frame>
   );
 };
@@ -186,10 +190,11 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
     const note = notes[each];
     return note === null ? [] : [{ voice: each, note }];
   });
+  const degrees = degreesOf(written);
   const marks: KeyMark[] = here.map(({ voice: each, note }) => ({
     note,
     className: `on${each === voice && canEdit ? " chosen" : ""}`,
-    label: isOpen ? noteName(note, written) : undefined,
+    label: isOpen ? degrees[note % 12] : undefined,
     ...(pins[each] && isOpen && { badge: "pin" as const }),
   }));
   if (isOpen && loop.length > 1 && !sounding) {

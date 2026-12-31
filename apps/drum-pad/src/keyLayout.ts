@@ -4,8 +4,9 @@ import { isBlack } from "./tabs/chords/keys.ts";
 /** The keys of a small keyboard, from one C to the C two octaves up. */
 export const KEY_COUNT = 25;
 const WHITE_COUNT = 15;
-const BLACK_WIDTH = 0.62;
-const BLACK_HEIGHT = 0.62;
+/** The shape of the keys on the `Piano` of `@connorjohnlind/ui`. */
+const BLACK_WIDTH = 0.6;
+const BLACK_HEIGHT = 0.6;
 
 /** Where a key lies, as fractions of the keyboard's width and height. */
 export type KeyPlace = { note: number; x: number; width: number; height: number; isBlack: boolean };

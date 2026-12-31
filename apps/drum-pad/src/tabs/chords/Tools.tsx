@@ -14,17 +14,7 @@ import {
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { type ReactNode, useState } from "react";
 import { harmony } from "../../services.ts";
-import {
-  changeLoop,
-  changeNotes,
-  chords,
-  keepTrying,
-  selectVoice,
-  setChord,
-  togglePin,
-  tryDoor,
-  tryLoop,
-} from "./chords.ts";
+import { changeLoop, changeNotes, chords, selectVoice, setChord, togglePin, tryDoor, tryLoop } from "./chords.ts";
 import {
   allDoors,
   bridgeRoom,
@@ -62,7 +52,7 @@ export const Tools = () => {
   useValue(chords);
   const Shown = SHOWN[tool];
   return (
-    <section className="card tools" aria-label="Tools">
+    <section className="tools" aria-label="Tools">
       <Toggle
         options={TOOL_OPTIONS}
         value={tool}
@@ -117,23 +107,9 @@ const Doors = () => {
         ))}
       </div>
       {!found.length && <p>{PINNED}</p>}
-      <TryBar isTrying={trying >= 0} />
     </>
   );
 };
-
-/** Keeps or drops what is being tried. */
-const TryBar = ({ isTrying }: { isTrying: boolean }) =>
-  isTrying && (
-    <div className="actions">
-      <Button type="button" onClick={keepTrying}>
-        Keep
-      </Button>
-      <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
-        Cancel
-      </Button>
-    </div>
-  );
 
 type Option = { notes: number[]; note?: string };
 
@@ -338,7 +314,6 @@ const Line = () => {
           {isStuck && (
             <p role="status">No chords fit that line. A pinned note or the end of the range is in the way.</p>
           )}
-          <TryBar isTrying={walk !== null} />
         </>
       )}
     </>
@@ -391,7 +366,6 @@ const Bridge = () => {
       ) : (
         count === null && room > 0 && <p>How many chords to put between. They share the time of the first.</p>
       )}
-      <TryBar isTrying={count !== null} />
     </>
   );
 };

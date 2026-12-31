@@ -1,7 +1,7 @@
 import { type LoopChord, moveVoice, nameOf, nameParts, noteName } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { Fragment, type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useIsOn, useSongStep } from "../../hooks.ts";
+import { useIsOn, useIsWide, useSongStep } from "../../hooks.ts";
 import {
   changeNotes,
   chords,
@@ -41,12 +41,11 @@ type ViewProps = {
 };
 
 /** The loop as a row of chord names, over a piano or a piano roll. */
-export const LoopView = ({ view, ...props }: ViewProps & { view: View }) => {
+export const LoopView = ({ view, ...props }: ViewProps & { view: View | "tools" }) => {
   const { loop, played, selected } = props;
   const columns = columnsOf(loop.map((chord, i) => played[i] ?? chord));
-  const Drawing = view === "piano" ? Pianos : Roll;
   return (
-    <div className={`loop-view ${view}`}>
+    <div className={`loop-view ${view === "roll" ? "roll" : "piano"}`}>
       <div
         className={`chart${columns.some(({ share }) => share < TIGHT) ? " tight" : ""}`}
         style={{ gridTemplateColumns: columns.map(({ share }) => `${share}fr`).join(" ") }}
@@ -56,7 +55,11 @@ export const LoopView = ({ view, ...props }: ViewProps & { view: View }) => {
         ))}
         {props.canEdit && <LengthHandle columns={columns} played={played} selected={selected} />}
       </div>
-      <Drawing {...props} columns={columns} />
+      {view === "roll" ? (
+        <Roll {...props} columns={columns} />
+      ) : (
+        <Pianos {...props} columns={columns} isAlone={view === "tools"} />
+      )}
       <Strikes columns={columns} />
       <Playhead columns={columns} />
     </div>
@@ -288,24 +291,30 @@ export type DrawingProps = ViewProps & { columns: Column[] };
 
 const KEYS = 22;
 const UPPER = 216;
+const UPPER_WIDE = 300;
 const BASS = 60;
 const ROLL_GAP = 8;
-const ROW = { least: 6, most: 12, named: 8.5 };
+const ROW = { least: 6, most: 12, wide: 16, named: 8.5 };
 
 type Region = { top: number; high: number; low: number; row: number };
 
 /** Where notes sit: voices 1 to 4 share one part, and the bass has its own below. */
-function regionsFor(loop: LoopChord[]): [bass: Region, upper: Region] {
+function regionsFor(loop: LoopChord[], isWide: boolean): [bass: Region, upper: Region] {
   const fit = (notes: number[], top: number, height: number, least: number): Region => {
     const middle = (Math.max(...notes) + Math.min(...notes)) / 2;
     const rows = Math.max(least, Math.max(...notes) - Math.min(...notes) + 3);
     const low = Math.floor(middle - rows / 2 + 0.5);
-    return { top, low, high: low + rows - 1, row: Math.max(ROW.least, Math.min(ROW.most, height / rows)) };
+    return {
+      top,
+      low,
+      high: low + rows - 1,
+      row: Math.max(ROW.least, Math.min(isWide ? ROW.wide : ROW.most, height / rows)),
+    };
   };
   const upper = fit(
     loop.flatMap(({ notes }) => notes.slice(1)),
     0,
-    UPPER,
+    isWide ? UPPER_WIDE : UPPER,
     18,
   );
   const bassTop = (upper.high - upper.low + 1) * upper.row + ROLL_GAP;
@@ -329,7 +338,7 @@ const Roll = ({ loop, played, selected, voice, canEdit, columns }: DrawingProps)
   useHeldTouch(svg);
   const scale = useRef(1);
   const { grip, isDragging } = useNoteDrag(canEdit, (pixels) => -pixels / scale.current);
-  const regions = useStill(regionsFor(loop), isDragging);
+  const regions = useStill(regionsFor(loop, useIsWide()), isDragging);
   scale.current = regions[1].row;
   const [bass] = regions;
   const height = bass.top + (bass.high - bass.low + 1) * bass.row;

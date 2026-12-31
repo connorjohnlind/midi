@@ -1,9 +1,18 @@
-import { ALL_START, type DrumKnobId, rangeKnob, stepKnob, type SurfaceKnob } from "@connorjohnlind/midi";
+import {
+  ALL_START,
+  buttonKnob,
+  differenceCount,
+  type DrumKnobId,
+  rangeKnob,
+  stepKnob,
+  type SurfaceKnob,
+} from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
 import { registerSurface } from "../../surface.ts";
 import {
   barCount,
+  canUndo,
   choose,
   clearHits,
   copyBeat,
@@ -15,6 +24,7 @@ import {
   newHits,
   setLevel,
   setMuted,
+  setPad,
   shapeAll,
   sideNow,
   startOf,
@@ -25,13 +35,14 @@ import {
   valueOf,
   writeBar,
 } from "./actions.ts";
-import { drums, drumsPlayer, drumsTake, labelOf, linesNow, lineUp } from "./drums.ts";
+import { drums, drumsPlayer, drumsTake, labelOf, linesNow, lineUp, padOf } from "./drums.ts";
 import { KNOBS, knobText } from "./knobs.ts";
 
 const ALL_CHANNEL = 1;
 const WRITE_CHANNEL = 11;
 const STEP_KNOBS = 16;
 const CLICKS_PER_LEVEL = 6;
+const PADS = 16;
 const TOP = LEVELS.length - 1;
 
 // The scene on channel 1 always turns the knobs for all lines, whichever line is open.
@@ -107,20 +118,12 @@ const dial = (id: KnobId, tap?: SurfaceKnob["tap"]) =>
     set: (value) => turn(id, value),
     start: startOf(id),
     text: () => knobText(id).centerLabel,
+    hint: knobText(id).hint,
     tap,
   });
-/** A knob that only does something when it is pressed. */
-const button = (short: string, label: string, press: () => string | void): SurfaceKnob => ({
-  short,
-  label,
-  read: () => ({ text: "", fill: 0 }),
-  turn: () => {},
-  tap: press,
-});
-
 registerSurface("drums", {
   core() {
-    const { parts, chosen, forAll } = drums.get();
+    const { parts, chosen, forAll, beats, all } = drums.get();
     return [
       dial("density", muteChosen),
       dial("shift", () => turn("shift", 0)),
@@ -131,7 +134,17 @@ registerSurface("drums", {
       dial("drop"),
       dial("swing", chooseKnob(0)),
       dial("accent", chooseKnob(1)),
-      button("Ln 3", "Line 3", chooseKnob(2)),
+      stepKnob({
+        short: "Pad",
+        label: "Pad",
+        hint: "for this line",
+        min: 1,
+        max: PADS,
+        start: Math.min(PADS, chosen + 1),
+        get: () => padOf(parts[chosen]) + 1,
+        set: (pad) => setPad(chosen, pad - 1),
+        tap: chooseKnob(2),
+      }),
       // Reaches the lines that have no knob of their own, with all of them at the left end.
       stepKnob({
         short: "Line",
@@ -141,16 +154,30 @@ registerSurface("drums", {
         get: () => (forAll ? 0 : chosen + 1),
         set: (line) => (line ? choose(line - 1) : shapeAll(true)),
         text: shapedNow,
+        start: 0,
         tap: chooseKnob(3),
       }),
-      button("New", "New hits", () => {
-        newHits();
-        return `New ${shapedNow()}`;
+      buttonKnob({
+        short: "New",
+        label: "New hits",
+        press() {
+          newHits();
+          return `New ${shapedNow()}`;
+        },
       }),
-      button("Undo", "Undo", () => (undo() ? "Undone" : "No more undo")),
-      button("Clr", "Clear", () => {
-        clearHits();
-        return `Clear ${shapedNow()}`;
+      buttonKnob({
+        short: "Undo",
+        label: "Undo",
+        press: () => (undo() ? "Undone" : "No more undo"),
+        isOff: !canUndo.get(),
+      }),
+      buttonKnob({
+        short: "Clr",
+        label: "Clear",
+        press() {
+          clearHits();
+          return `Clear ${shapedNow()}`;
+        },
       }),
       // Lines longer than the 16 knobs are written one bar at a time.
       barCount() > 1
@@ -166,9 +193,14 @@ registerSurface("drums", {
           })
         : null,
       null,
-      button("Copy", "Copy beat", () => {
-        copyBeat();
-        return sideNow() ? "B copied to A" : "A copied to B";
+      buttonKnob({
+        short: "Copy",
+        label: sideNow() ? "Copy B to A" : "Copy A to B",
+        press() {
+          copyBeat();
+          return sideNow() ? "B copied to A" : "A copied to B";
+        },
+        isOff: !differenceCount(beats, all),
       }),
       dial("morph", () => {
         flip();
@@ -200,5 +232,5 @@ registerSurface("drums", {
     })),
   player: drumsPlayer,
   take: drumsTake,
-  sources: [drums, swing, writeBar],
+  sources: [drums, swing, writeBar, canUndo],
 });

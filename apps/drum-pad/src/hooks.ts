@@ -4,6 +4,12 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
 
+/** Matches the two columns in `app.css`. */
+const WIDE = window.matchMedia("(min-width: 800px)");
+const onWideChange = (handler: () => void) => {
+  WIDE.addEventListener("change", handler);
+  return () => WIDE.removeEventListener("change", handler);
+};
 const SYNC_CHECK_MS = 250;
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
@@ -22,6 +28,9 @@ export const useSongStep = (wanted: boolean): number | null => {
   }, [wanted]);
   return step;
 };
+
+/** Whether the page has its two halves side by side. */
+export const useIsWide = () => useSyncExternalStore(onWideChange, () => WIDE.matches);
 
 /** What the page plays in time with now. */
 export const useSync = (): Sync =>

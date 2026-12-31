@@ -16,9 +16,9 @@ body {
 main {
   display: grid;
   gap: 12px;
-  max-width: 912px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(24px, var(--safe-bottom))
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom))
     max(16px, var(--safe-left));
 }
 a {
@@ -93,31 +93,41 @@ a {
 .learning {
   align-self: center;
 }
-.lanes {
+/* One row of a pattern. Every tab has the same columns, so the steps line up. */
+.lane-list {
   display: grid;
-  gap: 12px;
+  gap: 6px;
 }
-.lane-head {
-  display: flex;
+.lane {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
+  gap: 8px;
   color: var(--text-secondary);
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.1;
 }
-.lane-head span:not(button span) {
-  flex: 1;
+.lane small {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
 }
-.group-title {
-  margin-bottom: 8px;
+.choice {
+  display: grid;
+  align-content: start;
+  gap: 4px;
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
 }
-.knobs {
-  display: grid;
-  gap: 12px 4px;
+.icon {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 /* The columns stay put while the count in the button changes. */
 .take-actions {
@@ -167,18 +177,79 @@ a {
     animation: none;
   }
 }
-.halves,
-.stack {
+/* The drawing and the knobs: two cards of one size, with their parts at the same heights. */
+.halves {
   display: grid;
-  align-content: start;
   gap: 12px;
 }
-/* Two columns on a laptop. */
+.half {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+}
+.half-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr) 36px;
+  gap: 8px;
+}
+/* The menus choose their own least width, which is too wide for three in a row on a phone. */
+.half-head button {
+  min-width: 0 !important;
+  padding-inline: 2px !important;
+}
+.half-body {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+}
+.half-foot {
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.half-foot > button {
+  display: grid !important;
+  place-content: center;
+}
+.mute {
+  display: grid !important;
+  padding: 0 !important;
+  place-content: center;
+}
+.mute[aria-pressed="true"] {
+  color: #ef5b5b !important;
+}
+.settings-card summary {
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-align: center;
+  list-style: none;
+  cursor: pointer;
+}
+.settings-card summary::-webkit-details-marker {
+  display: none;
+}
+.settings-card summary::after {
+  content: " +";
+}
+.settings-card[open] summary::after {
+  content: " −";
+}
+.settings-card .settings {
+  margin-top: 12px;
+}
+/* Two halves on a laptop. */
 @media (min-width: 800px) {
   .halves {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .half {
+    min-height: 660px;
+  }
+  .half-body > .lane-list {
+    height: 100%;
+    align-content: space-between;
   }
   .settings {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
