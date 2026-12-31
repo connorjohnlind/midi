@@ -1,10 +1,13 @@
 import {
   ALL_START,
   type Beats,
+  beatIdeas,
   type DrumKnobs,
   type DrumLine,
   emptyLine,
   evenLine,
+  FIRST_BEAT,
+  lineOf,
   withLongLoops,
   writtenLine,
 } from "@connorjohnlind/midi";
@@ -31,6 +34,7 @@ export type DrumSet = {
 /** The saved drums. What an earlier version saved opens as beat A and plays the same. */
 export function readDrums({ drums, seed = FIRST_SEED, macros, voices, pattern }: Settings): DrumSet {
   if (drums) return { ...drums, beats: drums.beats.map((lines) => lines.map(withLongLoops)) as Beats };
+  if (!pattern && !macros && !voices && seed === FIRST_SEED) return firstSet();
   const { density, shift, polymeter, drop, accent } = { ...ALL_START, polymeter: 0, ...macros };
   const all = { ...ALL_START, drop, accent };
   if (pattern) return { ...setFrom(pattern), all };
@@ -42,6 +46,20 @@ export function readDrums({ drums, seed = FIRST_SEED, macros, voices, pattern }:
       each((i) => evenLine(seed + NEXT_SEED, i)),
     ],
     all,
+    morph: 0,
+  };
+}
+
+/** The set to start from. Beat B is beat A after its first few ideas, one of each. */
+function firstSet(): DrumSet {
+  const roles = FIRST_BEAT.map((_, role) => role);
+  const ideas = [0, 1, 2];
+  const next = ideas.reduce((beat, i) => beatIdeas(beat, roles)[i].beat, FIRST_BEAT);
+  const linesOf = (beat: typeof FIRST_BEAT) => beat.map((hits) => lineOf(hits, blankLine()));
+  return {
+    parts: roles.map((pad) => ({ name: null, pad, muted: false })),
+    beats: [linesOf(FIRST_BEAT), linesOf(next)],
+    all: ALL_START,
     morph: 0,
   };
 }

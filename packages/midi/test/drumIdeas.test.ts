@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   beatIdeas,
   fewestMarked,
+  FIRST_BEAT,
   HIT,
   type Hits,
   lineIdeas,
@@ -28,8 +29,8 @@ test("every device finds something to do in a plain beat, to one line at a time"
 });
 
 test("however many moves are kept, beat 1 and the pulse stay", () => {
-  for (let walk = 0; walk < 300; walk++) {
-    let beat = BEAT;
+  for (let walk = 0; walk < 600; walk++) {
+    let beat = walk % 2 ? FIRST_BEAT : BEAT;
     for (let move = 0; move < 12; move++) {
       const only = (walk + move) % 5;
       const ideas = only < 4 ? lineIdeas(beat, only, ROLES) : beatIdeas(beat, ROLES);
@@ -58,4 +59,10 @@ test("a line made from an idea plays exactly its hits", () => {
 test("an empty line gets places to start", () => {
   const ideas = lineIdeas([BEAT[0], line("................")], 1, ROLES);
   assert.equal(ideas.length, 5);
+});
+
+test("the first beat has every device to offer, off the beat first", () => {
+  const ideas = beatIdeas(FIRST_BEAT, ROLES);
+  assert.equal(ideas.length, 10);
+  assert.equal(ideas[0].name, "Off the beat");
 });

@@ -53,10 +53,14 @@ type Device = {
   moves: (hits: Hits, beat: Hits[]) => Move[];
 };
 
+/**
+ * What sets IDM and trip-hop beats apart the most comes first: kicks off the beat, soft hits beside loud ones, few
+ * lines and uneven spacing. Then what makes loops change, and last the way back to a plain beat.
+ */
 const DEVICES: Device[] = [
   {
     name: "Off the beat",
-    roles: [0, 3, 2],
+    roles: [0, 1, 3, 2],
     moves: (hits) =>
       weakFirst(stepsOf(hits).filter((step) => step % STEPS && step % BEAT === 0)).flatMap((step) =>
         [step - 1, step + 2]
@@ -66,6 +70,35 @@ const DEVICES: Device[] = [
             hits: put(hits, { [step]: 0, [to]: hits[step] }),
           })),
       ),
+  },
+  {
+    name: "Soft hits",
+    roles: [1, 0, 3],
+    moves(hits, beat) {
+      const isQuiet = (step: number) => beat.every((line) => !line[step % line.length]);
+      const between = hits.flatMap((velocity, step) => (step % 2 && !velocity ? [step] : []));
+      const quiet = between.filter(isQuiet);
+      const free = quiet.length > 1 ? quiet : between;
+      if (free.length < 2) return [];
+      const [a, b] = [free[Math.floor(free.length / 4)], free[Math.floor((free.length * 3) / 4)]];
+      return [
+        {
+          why: `quiet ones on ${[...new Set([count(a), count(b)])].join(" and ")}`,
+          hits: put(hits, { [a]: GHOST, [b]: GHOST }),
+        },
+      ];
+    },
+  },
+  {
+    name: "Make room",
+    roles: [2, 3, 0, 1],
+    moves: (hits) =>
+      stepsOf(hits).length < 2
+        ? []
+        : weakFirst(stepsOf(hits)).map((step) => ({
+            why: `without the hit on ${count(step)}`,
+            hits: put(hits, { [step]: 0 }),
+          })),
   },
   {
     name: "Uneven groups",
@@ -89,43 +122,6 @@ const DEVICES: Device[] = [
             })),
   },
   {
-    name: "Half a beat early",
-    roles: [3, 2, 1],
-    moves: (hits) => [{ why: "every hit 2 steps sooner", hits: [...hits.slice(2), ...hits.slice(0, 2)] }],
-  },
-  {
-    name: "Soft hits",
-    roles: [1, 0, 3],
-    moves(hits, beat) {
-      const isQuiet = (step: number) => beat.every((line) => !line[step % line.length]);
-      const between = hits.flatMap((velocity, step) => (step % 2 && !velocity ? [step] : []));
-      const quiet = between.filter(isQuiet);
-      const free = quiet.length > 1 ? quiet : between;
-      if (free.length < 2) return [];
-      const [a, b] = [free[Math.floor(free.length / 4)], free[Math.floor((free.length * 3) / 4)]];
-      return [
-        {
-          why: `quiet ones on ${[...new Set([count(a), count(b)])].join(" and ")}`,
-          hits: put(hits, { [a]: GHOST, [b]: GHOST }),
-        },
-      ];
-    },
-  },
-  {
-    name: "Roll",
-    roles: [1, 2, 3],
-    moves(hits) {
-      const long = hits.length === STEPS ? [...hits, ...hits] : hits;
-      return stepsOf(long)
-        .filter((step) => step >= long.length - STEPS && step > 1 && !long[step - 1] && !long[step - 2])
-        .reverse()
-        .map((step) => ({
-          why: `two quick hits into ${count(step)}${hits.length === STEPS ? ", bar 2" : ""}`,
-          hits: put(long, { [step - 2]: GHOST, [step - 1]: 75, [step]: ACCENT }),
-        }));
-    },
-  },
-  {
     name: "Drift",
     roles: [3, 2, 1],
     moves: (hits) =>
@@ -134,14 +130,6 @@ const DEVICES: Device[] = [
             why: `loops in ${length} steps, lines up in ${lapOf(length)} bars`,
             hits: hits.slice(0, length),
           }))
-        : [],
-  },
-  {
-    name: "Start over",
-    roles: [2, 3, 1, 0],
-    moves: (hits) =>
-      hits.length === STEPS
-        ? [{ why: "bar 2 plays its first half twice", hits: [...hits, ...hits.slice(0, 8), ...hits.slice(0, 8)] }]
         : [],
   },
   {
@@ -159,6 +147,33 @@ const DEVICES: Device[] = [
     },
   },
   {
+    name: "Roll",
+    roles: [1, 2, 3],
+    moves(hits) {
+      const long = hits.length === STEPS ? [...hits, ...hits] : hits;
+      return stepsOf(long)
+        .filter((step) => step >= long.length - STEPS && step > 1 && !long[step - 1] && !long[step - 2])
+        .reverse()
+        .map((step) => ({
+          why: `two quick hits into ${count(step)}${hits.length === STEPS ? ", bar 2" : ""}`,
+          hits: put(long, { [step - 2]: GHOST, [step - 1]: 75, [step]: ACCENT }),
+        }));
+    },
+  },
+  {
+    name: "Half a beat early",
+    roles: [3, 2, 1],
+    moves: (hits) => [{ why: "every hit 2 steps sooner", hits: [...hits.slice(2), ...hits.slice(0, 2)] }],
+  },
+  {
+    name: "Start over",
+    roles: [2, 3, 1, 0],
+    moves: (hits) =>
+      hits.length === STEPS
+        ? [{ why: "bar 2 plays its first half twice", hits: [...hits, ...hits.slice(0, 8), ...hits.slice(0, 8)] }]
+        : [],
+  },
+  {
     name: "Plain",
     roles: [0, 1, 3, 2],
     moves: (hits) =>
@@ -171,17 +186,6 @@ const DEVICES: Device[] = [
         ];
       }),
   },
-  {
-    name: "Make room",
-    roles: [2, 3, 0, 1],
-    moves: (hits) =>
-      stepsOf(hits).length < 2
-        ? []
-        : weakFirst(stepsOf(hits)).map((step) => ({
-            why: `without the hit on ${count(step)}`,
-            hits: put(hits, { [step]: 0 }),
-          })),
-  },
 ];
 
 const far = (size: number, hits: Hits) => Math.abs(size - (stepsOf(hits).length * STEPS) / hits.length);
@@ -191,6 +195,11 @@ function lapOf(length: number) {
   while ((bars * STEPS) % length) bars++;
   return bars;
 }
+
+/** A beat to start from: a line for each role, on the steps where IDM and trip-hop beats hit most often. */
+export const FIRST_BEAT: Hits[] = ["x..x.......x..x.", "....x....-..x...", "-.x.-.x.-.x.-.x.", "......x.......-."].map(
+  (line) => [...line].map((step) => ({ x: HIT, "-": GHOST })[step] ?? 0),
+);
 
 const STARTS: [name: string, why: string, steps: number[]][] = [
   ["On the beat", "a hit on every beat", [0, 4, 8, 12]],

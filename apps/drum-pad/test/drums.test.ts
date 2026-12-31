@@ -133,7 +133,7 @@ test("the knobs shape one line, or all of them", () => {
   assert.deepEqual(shape(), before);
   shapeAll(true);
   turn("density", 0);
-  assert(shape().every((line) => line.split("x").length === 2));
+  assert.equal(shape()[0].split("x").length, 2, "soft hits are written, so only the kick's plain ones go");
   turn("density", 0.5);
   assert.deepEqual(shape(), before);
 });
