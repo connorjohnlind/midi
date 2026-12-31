@@ -1,5 +1,6 @@
 /** The pages, gestures and values of a controller that shows what its 16 knobs do. It knows nothing about MIDI. */
 import { createValue } from "../engine/value.ts";
+import type { WovenLine } from "../engine/weave.ts";
 
 export const SURFACE_KNOBS = 16;
 export const HOLD_MS = 800;
@@ -58,7 +59,15 @@ type OnPage = {
 export type Rgb = [red: number, green: number, blue: number];
 
 /** Something that can be muted. */
-export type Part = { short: string; label: string; muted: boolean; setMuted: (muted: boolean) => void; color?: Rgb };
+export type Part = {
+  short: string;
+  label: string;
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
+  color?: Rgb;
+  /** What lets it be shaped together with lines of other parts. */
+  line?: WovenLine;
+};
 
 export type Instrument = {
   title: string;

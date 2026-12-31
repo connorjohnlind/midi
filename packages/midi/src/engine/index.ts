@@ -11,6 +11,7 @@ export * from "./rhythm.ts";
 export * from "./take.ts";
 export * from "./transport.ts";
 export * from "./value.ts";
+export * from "./weave.ts";
 export {
   CHORD_TYPES,
   HIGHEST_NOTE,

@@ -1,49 +1,55 @@
-import { JOURNEY_BARS, type JourneyShape, STEPS, strayAt } from "@connorjohnlind/midi";
-import { Button, Toggle, useValue } from "@connorjohnlind/ui";
+import { type Journey, type JourneyShape, ROAD_BARS, STEPS, strayAt } from "@connorjohnlind/midi";
+import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import type { CSSProperties } from "react";
 import { useSongStep } from "./hooks.ts";
-import { barOf, changeJourney, heldBar, journey, newRoads } from "./journey.ts";
+import { barOf, barsApart, changeJourney, heldBar, journey, newRoads } from "./journey.ts";
 import "./journeyMap.css";
 import { harmony } from "./services.ts";
 import { knobsChanged } from "./surface.ts";
+import { barsText } from "./text.ts";
 import { chooseTab, tab as shownTab, TAB_OPTIONS, type TabName } from "./tab.ts";
 import { chordNameAt, keepBar as keepChordBar } from "./tabs/chords/chords.ts";
 import { drumMarks, drums, keepBar as keepDrumBar } from "./tabs/drums/drums.ts";
 import { keepBar as keepMelodicBar, melodicMarks, melodics } from "./tabs/melodics/melodics.ts";
 
 const SHAPES: { value: JourneyShape; label: string }[] = [
-  { value: "return", label: "Return" },
-  { value: "leave", label: "Leave" },
+  { value: "leave", label: "Go there" },
+  { value: "return", label: "And back" },
   { value: "wander", label: "Wander" },
-  { value: "turn", label: "Last bar" },
+  { value: "turn", label: "At the end" },
 ];
-const BARS = Array.from({ length: JOURNEY_BARS }, (_, bar) => bar);
+/** The first bar of every place on the map. */
+const placesOf = (road: Journey) =>
+  Array.from({ length: road.bars / barsApart(road) }, (_, place) => place * barsApart(road));
 
 /** A hit or a note in a bar: its step, its height from 0 to 1, and how loud it is. */
 export type Mark = { step: number; height: number; level: number };
 
-/** All three parts over the 8 bars of the journey, and how far they go from home together. */
+const LENGTHS = ROAD_BARS.map((bars) => ({ value: bars, label: barsText(bars) }));
+
+/** Every part along the road, and where they go together. */
 export const JourneyMap = () => {
-  const { shape, distance } = useValue(journey);
+  const road = useValue(journey);
   const held = useValue(heldBar);
   const step = useSongStep(true);
   const now = step === null ? null : barOf(step);
+  const { shape, bars, distance } = road;
   return (
     <section className="card map" aria-label="Every part">
       {TAB_OPTIONS.map(({ value, label }) => (
-        <Row key={value} name={value} label={label} now={now} />
+        <Row key={value} name={value} label={label} now={now === null ? null : now - (now % barsApart(road))} />
       ))}
       <div className="road">
         <Toggle
           options={SHAPES}
           value={shape}
           onValueChange={(next) => changeJourney({ shape: next as JourneyShape })}
-          ariaLabel="Shape of the journey"
+          ariaLabel="How to get there"
           uniformWidth
           fullWidth
         />
         <label>
-          Distance
+          How far
           <input
             type="range"
             min={0}
@@ -53,26 +59,38 @@ export const JourneyMap = () => {
             onChange={(event) => changeJourney({ distance: Number(event.target.value) })}
           />
         </label>
+        <Select
+          hideLabel
+          label="Length of the road"
+          options={LENGTHS}
+          value={bars}
+          onValueChange={(next) => changeJourney({ bars: next })}
+        />
         <Button type="button" variant="ghost" disabled={!distance} onClick={newRoads}>
-          New road
+          Elsewhere
         </Button>
         <Button
           type="button"
           variant="ghost"
-          disabled={held === null}
-          onClick={() => {
-            keepChordBar(held!);
-            keepDrumBar(held!);
-            keepMelodicBar(held!);
-            heldBar.set(null);
-          }}
+          disabled={held === null && !distance}
+          title={held === null ? "Make the end the new home, and go on from it" : "Make what repeats the new home"}
+          onClick={() => goOnFrom(held ?? bars - 1)}
         >
-          Keep bar
+          {held === null ? "Go on" : "Keep this"}
         </Button>
       </div>
     </section>
   );
 };
+
+/** Makes a bar home for every part, and leads them to another place from there. */
+function goOnFrom(bar: number) {
+  keepChordBar(bar);
+  keepDrumBar(bar);
+  keepMelodicBar(bar);
+  heldBar.set(null);
+  newRoads();
+}
 
 const Row = ({ name, label, now }: { name: TabName; label: string; now: number | null }) => {
   const isOpen = useValue(shownTab) === name;
@@ -83,11 +101,16 @@ const Row = ({ name, label, now }: { name: TabName; label: string; now: number |
   useValue(drums);
   useValue(melodics.state);
   return (
-    <div className={isOpen ? "map-row open" : "map-row"} role="group" aria-label={label}>
+    <div
+      className={isOpen ? "map-row open" : "map-row"}
+      style={{ "--places": placesOf(road).length } as CSSProperties}
+      role="group"
+      aria-label={label}
+    >
       <button type="button" className="map-name" aria-pressed={isOpen} onClick={() => chooseTab(name)}>
         {label}
       </button>
-      {BARS.map((bar) => (
+      {placesOf(road).map((bar) => (
         <button
           key={bar}
           type="button"
