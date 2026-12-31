@@ -253,15 +253,18 @@ button.lane-name {
   font-weight: 600;
 }
 .mix {
-  align-content: start;
+  align-content: stretch;
+}
+.mix .group {
+  grid-template-rows: auto 1fr;
 }
 .mutes {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 8px;
 }
 .mutes button {
-  height: 44px;
+  min-height: 48px;
   padding: 0 2px;
   overflow: hidden;
   border: 1px solid var(--card-border);

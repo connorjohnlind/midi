@@ -17,16 +17,14 @@ import { ChordCircle, isInKey } from "./ChordCircle.tsx";
 
 /** From bare to clouded, for major and for minor chords. */
 const COLORS = {
-  major: ["5", "sus2", "sus4", "", "6", "add9", "add11", "7sus4", "7", "maj7", "maj9", "maj7♯11", "maj7♯5", "aug"],
-  minor: ["5", "sus2", "sus4", "m", "m6", "m(add9)", "m7", "m(maj7)", "7sus4", "m9", "m11", "m7♭5", "dim", "dim7"],
+  major: ["5", "sus2", "sus4", "", "6", "add9", "add11", "7sus4", "7", "maj7", "maj9", "maj7♯11"],
+  minor: ["5", "sus2", "sus4", "m", "m6", "m(add9)", "m7", "m(maj7)", "m9", "m11", "m7♭5", "dim"],
 };
 const LABELS: Record<string, string> = {
   "": "major",
   m: "minor",
   "m(add9)": "m add9",
-  "m(maj7)": "mM7",
-  "maj7♯11": "M7♯11",
-  "maj7♯5": "M7♯5",
+  "m(maj7)": "m maj7",
 };
 /** Types that are neither major nor minor. */
 const OPEN = ["5", "sus2", "sus4", "7sus4"];

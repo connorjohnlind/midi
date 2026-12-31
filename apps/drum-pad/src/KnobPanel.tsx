@@ -5,7 +5,7 @@ import { useIsWide, useSongStep } from "./hooks.ts";
 import { goToPage, hasPage, knobPage, knobsChanged, knobsNow } from "./surface.ts";
 import "./knobPanel.css";
 
-const SIZE = { wide: 64, narrow: 48 };
+const SIZE = { large: 88, wide: 64, narrow: 48 };
 /** With fewer clicks than this, a drag turns the knob by whole clicks. */
 const LEAST_SMOOTH = 11;
 /** Longer text goes under the name, where there is room. */
@@ -54,17 +54,22 @@ export const KnobPanel = () => {
   );
 };
 
+type PlacesProps = {
+  knobs: (SurfaceKnob | null)[];
+  name: string;
+  /** Larger, where a page has few of them. */ isLarge?: boolean;
+};
 /** Knobs, four to a row. */
-export const Places = ({ knobs, name }: { knobs: (SurfaceKnob | null)[]; name: string }) => (
+export const Places = ({ knobs, name, isLarge }: PlacesProps) => (
   <div className="knob-panel">
     {knobs.map((knob, i) => (
-      <Place key={`${name} ${i}`} knob={knob} />
+      <Place key={`${name} ${i}`} knob={knob} isLarge={isLarge} />
     ))}
   </div>
 );
 
-const Place = ({ knob }: { knob: SurfaceKnob | null }) => {
-  const size = useIsWide() ? SIZE.wide : SIZE.narrow;
+const Place = ({ knob, isLarge }: { knob: SurfaceKnob | null; isLarge?: boolean }) => {
+  const size = useIsWide() ? (isLarge ? SIZE.large : SIZE.wide) : SIZE.narrow;
   if (!knob) return <div className="knob-place empty" aria-hidden="true" />;
   const { short, label, hint = "", clicks, hasStart, isButton, isOff, isChosen, isPinned, isSounding, isSilent } = knob;
   const { text: plain, fill } = knob.read();

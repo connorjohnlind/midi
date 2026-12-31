@@ -69,14 +69,14 @@ const Vary = () => {
   return (
     <div className="groups">
       <Group title="Every chord">
-        <Places name="all" knobs={[play("color"), play("shade"), play("register"), play("spread")]} />
+        <Places isLarge name="all" knobs={[play("color"), play("shade"), play("register"), play("spread")]} />
       </Group>
       <Group title="Notes in each chord">
-        <Places name="thin" knobs={[play("voices"), play("drop"), play("linger"), play("drift")]} />
+        <Places isLarge name="thin" knobs={[play("voices"), play("drop"), play("linger"), play("drift")]} />
       </Group>
       <Group title="Each time round">
         <div className="keep">
-          <Places name="time" knobs={[play("pace"), play("mutate")]} />
+          <Places isLarge name="time" knobs={[play("pace"), play("mutate")]} />
           <Button type="button" disabled={!canKeep} onClick={keepPlay}>
             Keep in the loop
           </Button>

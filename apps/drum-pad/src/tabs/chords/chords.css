@@ -496,7 +496,7 @@
 .circle {
   display: block;
   width: 100%;
-  max-width: 320px;
+  max-width: 312px;
   margin: auto;
   user-select: none;
   -webkit-user-select: none;
@@ -573,17 +573,17 @@
 }
 .colors {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 .colors button {
-  height: 32px;
+  height: 36px;
   padding: 0;
   border: 1px solid var(--card-border);
   border-radius: 6px;
   background: none;
   color: var(--text-primary);
-  font: 600 11px/1 var(--font-sans);
+  font: 600 12px/1 var(--font-sans);
   cursor: pointer;
 }
 .colors button[aria-pressed="true"] {
@@ -599,9 +599,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-}
-.stepper {
-  gap: 4px;
 }
 .stepper button {
   min-width: 0 !important;
@@ -627,7 +624,7 @@
 .rhythms {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+  gap: 8px;
 }
 .rhythms button {
   display: grid;
@@ -637,7 +634,7 @@
   border-radius: 6px;
   background: none;
   color: var(--text-primary);
-  font: 600 11px/1 var(--font-sans);
+  font: 600 12px/1 var(--font-sans);
   cursor: pointer;
 }
 .rhythms button[aria-pressed="true"] {
@@ -654,4 +651,9 @@
 }
 .rhythms rect.hit {
   fill: var(--accent);
+}
+@media (min-width: 800px) {
+  .colors {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
