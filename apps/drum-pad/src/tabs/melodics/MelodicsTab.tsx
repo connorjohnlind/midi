@@ -1,13 +1,13 @@
 import { cellAt, lanesOf, type LineId, type Mode, NOTE_NAMES, START, STEPS } from "@connorjohnlind/midi";
 import { Button, Knob, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { BarsSelect, ChannelSelect, KnobGroup, PlayButton } from "../../components.tsx";
 import { useIsFromLink, useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony, swing } from "../../services.ts";
 import { TakeNotice } from "../../Notice.tsx";
 import { TakeButton } from "../../TakeButton.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
-import { setKnob } from "./controls.ts";
+import { setKnob, shownLine } from "./controls.ts";
 import { hintOf, KNOB_ROWS, labelOf } from "./knobs.ts";
 import { melodics, melodicsPlayer, melodicsTake, startRow, takeBars, WRITTEN_KNOBS } from "./melodics.ts";
 import { NotesLane } from "./NotesLane.tsx";
@@ -28,7 +28,7 @@ const KEYS = (["minor", "major"] as Mode[]).flatMap((mode) =>
 );
 
 export const MelodicsTab = () => {
-  const [id, setId] = useState<LineId>(0);
+  const id = useValue(shownLine);
   const { lines, linked, restart } = useValue(melodics.state);
   const key = useValue(harmony.key);
   const sharedSwing = useValue(swing);
@@ -76,7 +76,7 @@ export const MelodicsTab = () => {
           <Toggle
             options={LINES}
             value={String(id)}
-            onValueChange={(next) => setId(Number(next) as LineId)}
+            onValueChange={(next) => shownLine.set(Number(next) as LineId)}
             ariaLabel="Line"
             uniformWidth
             fullWidth

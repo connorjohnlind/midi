@@ -53,15 +53,17 @@ function edit(change: (set: DrumSet) => Partial<DrumsState>, what = "") {
   canUndo.set(true);
 }
 
-export function undo() {
+/** Whether there was anything to undo. */
+export function undo(): boolean {
   const before = past.pop();
-  if (!before) return;
+  if (!before) return false;
   const { parts, chosen } = drums.get();
   last = { what: "", at: 0 };
   // Mutes and pads belong to the moment, so Undo only brings back lines.
   const kept = before.parts.length === parts.length ? parts : before.parts;
   changeDrums({ ...before, parts: kept, chosen: Math.min(chosen, before.parts.length - 1) });
   canUndo.set(past.length > 0);
+  return true;
 }
 
 // A link replaces the whole set, so what came before it can't be undone into it.

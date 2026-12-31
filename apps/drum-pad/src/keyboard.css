@@ -1,0 +1,63 @@
+.keyboard {
+  position: relative;
+  height: var(--keyboard-height, 96px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.keyboard.playable {
+  touch-action: none;
+  cursor: pointer;
+}
+.keyboard > * {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  padding: 0 0 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0 0 4px 4px;
+  font: 600 10px/1 var(--font-sans);
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.keyboard .white {
+  background: #d9d9e0;
+  box-shadow: inset 0 0 0 0.5px var(--bg);
+  color: #26262e;
+}
+.keyboard .black {
+  background: #26262e;
+  box-shadow: 0 0 0 1px var(--bg);
+  color: #fff;
+  font-size: 8px;
+  overflow: visible;
+}
+.keyboard .on {
+  background: var(--accent);
+  color: #fff;
+}
+.keyboard .chosen {
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 0 0.5px var(--bg);
+}
+.keyboard .on.chosen {
+  box-shadow:
+    inset 0 0 0 2px #fff,
+    0 0 0 0.5px var(--bg);
+}
+.keyboard i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.keyboard .pin {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}

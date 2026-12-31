@@ -192,6 +192,7 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | 3 | Melodics line B: 1 to 16 |
 | 4 | Chords, Play: 1 to 16 |
 | 5 | Chords, Write: 1 to 16 |
+| 6 | Mix: mutes, on every tab |
 | 11 | Drums, Write: the first 16 steps of the open line. Turn for silent, ghost, hit or accent; press to write or silence |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
@@ -205,6 +206,52 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 - **The Write page works best with steps,** because its knobs have no ends. With positions,
   every four are one step, and a knob stops at its own end.
 - **The controller's clock is ignored,** so the page keeps following the box.
+
+- **On the Mix channel,** turning left mutes a part, turning right brings it back, and a press
+  switches it. Drums start at knob 1. Melodics and Chords end at knob 15, and knob 16 turns
+  everything back on.
+- **A controller plugged into the box's own interface,** such as an H4MIDI over Bluetooth,
+  arrives on the box's port. Choose **Through** and its name. Only the knobs' messages are taken
+  from it, so set **Knobs send** to steps, turn off the controller's clock, and route it to
+  Bluetooth only, not to the box.
+
+### Show the knobs on an OXI E16
+
+**E16 screen** shows the open tab on the E16's own screen and rings, in the Remote Mode of
+OXI's firmware. Nothing is installed on it, and its own scene comes back when you turn this
+off or close the page. Chrome asks for one more permission the first time. Use the E16's
+first USB port.
+
+| Do | What happens |
+| --- | --- |
+| Turn a knob | Changes its value, shown at the top of the screen |
+| Tap a knob | Its own action, such as choosing a line |
+| Hold a knob | Resets it |
+| Hold and turn | Its second value, when it has one. **More** has the same values as plain knobs |
+| Tap Shift | Goes between playing and writing |
+| Hold Shift | Shows the map. Press a knob to go there |
+
+| Map | | | |
+| --- | --- | --- | --- |
+| Drums | Melodics | Chords | Mix |
+| Core | Write | More | |
+| Play this tab, or stop it | Record this tab | Play every tab, or stop them | |
+
+On Drums, the knobs shape the open line. Tap 5, 6, 7 or 8 for lines 1 to 4, and the open line
+again for all lines. Turning 8 reaches the others. Writing shows the line's first 16 steps:
+turn for silent, ghost, hit or accent, or tap to write and silence.
+
+| Drums | | | |
+| --- | --- | --- | --- |
+| 1 Density, tap to mute | 2 Shift, tap for 0 | 3 Loops | 4 Drop |
+| 5 Swing, tap for line 1 | 6 Accent, tap for line 2 | 7 Tap for line 3 | 8 Line, tap for line 4 |
+| 9 New hits | 10 Undo | 11 Clear | |
+| | 14 Copy this beat to the other | 15 Morph, tap for beat A or B | |
+
+- **Not tried on a real E16 yet.** It was built from OXI's protocol and tested against a
+  simulated one. If the E16 doesn't answer, its plain scene goes on working as above.
+- **Over Bluetooth** the message with the names may be too long for some adapters. The rings
+  and knobs still work, and the page shows the names.
 
 ## Timing
 
@@ -309,6 +356,8 @@ connection is confirmed separately.
 ## Develop
 
 - `npm run dev` serves the page at `http://localhost:5173`, where Chrome allows MIDI.
+- `src/surface.ts` shows each tab's knobs on an E16 and on the Mix channel. A tab describes
+  its knobs and mutes once, with `registerSurface` in its `controls.ts`.
 - `src/tabs/` holds one folder for each tab. They share the box, clock, swing and
   harmony in `src/services.ts`, and take the rest from
   [`packages/midi`](../../packages/midi/README.md) and [`packages/ui`](../../packages/ui/README.md).
