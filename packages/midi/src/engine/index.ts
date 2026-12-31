@@ -1,6 +1,7 @@
 export * from "./clock.ts";
 export * from "./drums.ts";
 export * from "./drumIdeas.ts";
+export * from "./livingBeat.ts";
 export * from "./harmony.ts";
 export * from "./lanes.ts";
 export * from "./melodics.ts";
