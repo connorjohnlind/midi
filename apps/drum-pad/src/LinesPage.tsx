@@ -5,7 +5,6 @@ import {
   LONGEST_CYCLE,
   meetsAfter,
   mod,
-  type Part,
   STEPS,
   weave,
 } from "@connorjohnlind/midi";
@@ -13,7 +12,7 @@ import { Button, useValue } from "@connorjohnlind/ui";
 import { Icon, SPEAKER_OFF, SPEAKER_ON } from "./components.tsx";
 import { useSongStep } from "./hooks.ts";
 import "./linesPage.css";
-import { knobsChanged, partsByTab } from "./surface.ts";
+import { knobsChanged, everyPart } from "./surface.ts";
 import { barsText } from "./text.ts";
 
 /** How many steps of each line are drawn. */
@@ -22,19 +21,15 @@ const SHOWN = 4 * STEPS;
 /** The lines that are shaped together, by name. With none picked, it is all of them. */
 const picked = createValue<string[]>([]);
 
-type Row = Part & { id: string };
-type Shaped = Row & { line: WovenLine };
-/** Read again for every change, because a change can replace the lines. */
-const every = (): Row[] =>
-  partsByTab().flatMap(({ name, parts }) => parts.map((part, i) => ({ ...part, id: `${name} ${i}` })));
+type Shaped = ReturnType<typeof everyPart>[number] & { line: WovenLine };
 const shaped = (): Shaped[] => {
-  const lines = every().filter((part): part is Shaped => part.line !== undefined);
+  const lines = everyPart().filter((part): part is Shaped => part.line !== undefined);
   const chosen = lines.filter(({ id }) => picked.get().includes(id));
   return chosen.length ? chosen : lines.filter(({ muted }) => !muted);
 };
 /** Changes each of the shaped lines, one after another. */
 const shape = (change: (line: WovenLine, i: number) => void) =>
-  shaped().forEach(({ id }, i) => change(every().find((part) => part.id === id)!.line!, i));
+  shaped().forEach(({ id }, i) => change(everyPart().find((part) => part.id === id)!.line!, i));
 
 const shiftTo = (line: WovenLine, steps: number) => line.setShift(mod(steps, line.cycle));
 
@@ -50,7 +45,7 @@ export const LinesPage = () => {
   useValue(knobsChanged);
   const chosen = useValue(picked);
   const step = useSongStep(true);
-  const parts = every();
+  const parts = everyPart();
   const lines = shaped().map(({ line }) => line);
   const cycles = lines.map(({ cycle }) => cycle);
   const meets = meetsAfter(cycles);

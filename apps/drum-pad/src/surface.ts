@@ -85,9 +85,11 @@ export function playAll() {
   for (const { play, isOn } of Object.values(instruments)) if (!!isOn?.() === wasOn) play?.();
 }
 
-/** Every part that can be muted, by tab. */
-export const partsByTab = () =>
-  TAB_OPTIONS.map(({ value, label }) => ({ name: value, label, parts: instruments[value].parts() }));
+/** Every part of every tab with its id, read again each time because a change can replace them. */
+export const everyPart = () =>
+  TAB_OPTIONS.flatMap(({ value }) =>
+    instruments[value].parts().map((part, i) => ({ ...part, tab: value, id: `${value} ${i}` })),
+  );
 
 const mix = () => mixKnobs(TAB_OPTIONS.map(({ value }) => instruments[value]));
 setControllerPage(

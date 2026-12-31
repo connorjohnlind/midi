@@ -58,6 +58,7 @@ const SHORT: Record<string, string> = {
   shade: "Shad",
   drift: "Drft",
   voices: "Vces",
+  leash: "Far",
   voice0: "Bass",
   voice1: "Vc 1",
   voice2: "Vc 2",

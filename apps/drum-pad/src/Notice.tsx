@@ -1,6 +1,8 @@
 import type { Player, Sync, Take } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { useIsOn, useSync } from "./hooks.ts";
+import { everyPart } from "./surface.ts";
+import { tab } from "./tab.ts";
 import { connection, device, transport } from "./services.ts";
 
 /** The longest pattern of an Elektron box, in steps. */
@@ -25,9 +27,24 @@ export const TakeNotice = ({ player, take, length }: { player: Player; take: Tak
   );
   const isTooLong = length > LONGEST_PATTERN;
   return (
-    <Notice text={problem || (isTooLong ? "Record fits up to 8 bars, the longest pattern on an Elektron box." : "")} />
+    <Notice
+      text={
+        problem ||
+        (phase === "done" ? lengthsToSet(length) : "") ||
+        (isTooLong ? "Record fits up to 8 bars, the longest pattern on an Elektron box." : "")
+      }
+    />
   );
 };
+
+/** The track lengths that make a box play the lines' own loops, where they are shorter than the take. */
+function lengthsToSet(length: number) {
+  const lengths = everyPart().flatMap(({ tab: of, label, muted, line }) => {
+    const steps = of === tab.get() && !muted ? line?.repeats() : null;
+    return steps && length % steps ? [`${label} ${steps}`] : [];
+  });
+  return lengths.length ? `Set these track lengths on the box: ${lengths.join(", ")}.` : "";
+}
 
 const Notice = ({ text }: { text: string }) => text && <Line>{text}</Line>;
 const Line = ({ children }: { children: string }) => (

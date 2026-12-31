@@ -237,7 +237,7 @@ export const PLAY_KNOBS: PlayKnobId[] = [
   "voices",
 ];
 
-export const nameOfKnob = (id: PlayKnobId) => id[0].toUpperCase() + id.slice(1);
+export const nameOfKnob = (id: PlayKnobId) => (id === "leash" ? "How far" : id[0].toUpperCase() + id.slice(1));
 const steps = (count: number) => (count > 0 ? `+${count}` : String(count).replace("-", "−"));
 
 /** What a Play knob shows inside. */

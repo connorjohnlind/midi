@@ -1,11 +1,10 @@
 import { fitLoop, MAX_CHORDS, nameOf, performLoop, PLAY_START } from "@connorjohnlind/midi";
-import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
+import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
 import { Icon, MuteButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony } from "../../services.ts";
 import { TabPage } from "../../TabPage.tsx";
-import { barsText } from "../../text.ts";
 import {
   addChord,
   chords,
@@ -14,12 +13,10 @@ import {
   isKeepable,
   keepTrying,
   lastChange,
-  LOOP_BARS,
   moveChord,
   performanceAt,
   playKnobs,
   removeChord,
-  setBars,
   setMuted,
   setView,
   shownLoop,
@@ -35,6 +32,7 @@ import "./chords.css";
 import "./controls.ts";
 import { Controls } from "./Controls.tsx";
 import { addBetween, canAddBetween, tools } from "./tools.ts";
+import { LoopLength } from "./LoopLength.tsx";
 import { LoopView } from "./views.tsx";
 
 const VERSIONS = [
@@ -45,12 +43,11 @@ const VIEWS = [
   { value: "piano", label: "Piano" },
   { value: "roll", label: "Roll" },
 ];
-const LENGTHS = LOOP_BARS.map((bars) => ({ value: bars, label: bars ? barsText(bars) : "Fit chords" }));
 
 /** Writes a loop of chords, one move at a time, and plays it. */
 export const ChordsTab = () => {
   const state = useValue(chords);
-  const { bars, muted, slot, view } = state;
+  const { muted, slot, view } = state;
   const { idea } = useValue(tools);
 
   useEffect(() => {
@@ -69,7 +66,7 @@ export const ChordsTab = () => {
       player={chordsPlayer}
       take={chordsTake}
       length={takeSteps(state)}
-      lengthMenu={<Select hideLabel label="Loop length" options={LENGTHS} value={bars} onValueChange={setBars} />}
+      lengthMenu={<LoopLength />}
       head={
         <>
           <Toggle
