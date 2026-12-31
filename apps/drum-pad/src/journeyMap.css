@@ -66,6 +66,9 @@
 .road > :first-child {
   grid-column: 1 / -1;
 }
+.road.stays > * {
+  grid-column: 1 / -1;
+}
 .road label {
   display: grid;
   gap: 4px;
@@ -97,10 +100,8 @@
   .road.stays {
     grid-template-columns: 1fr 160px;
   }
-  .road.stays > :only-child {
-    grid-column: 1 / -1;
-  }
-  .road:not(.stays) > :first-child {
+  .road.stays > :last-child:not(:first-child),
+  .road > :first-child:not(:only-child) {
     grid-column: auto;
   }
 }
