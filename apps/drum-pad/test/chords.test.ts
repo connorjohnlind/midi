@@ -5,6 +5,7 @@ import {
   createTake,
   hitGaps,
   hitSteps,
+  identify,
   type LoopChord,
   moveVoice,
   PLAY_START,
@@ -17,6 +18,8 @@ import {
   hearing,
   changeNotes,
   chordsPlayer,
+  chordsTake,
+  dueAt,
   isKeepable,
   keepPlay,
   keepTrying,
@@ -49,6 +52,7 @@ import {
 } from "../src/tabs/chords/chords.ts";
 import { shiftWindow, voiceFor, windowFor } from "../src/tabs/chords/keys.ts";
 import { createChordPlay, createChordTakePlay, type Performance, soundingAt } from "../src/tabs/chords/player.ts";
+import { harmony, transport } from "../src/services.ts";
 import { saved } from "../src/settings.ts";
 import { core } from "../src/tabs/chords/controls.ts";
 import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
@@ -667,22 +671,196 @@ test("the pianos show what sounds: the chord that still rings, and nothing after
     ...{ loop: [Cm, E], channel: 4, bassChannel: 4, split: false, strikeAgain: false },
     knobs: play({ hits: 3 / 16, span: 6 / 30 }),
   };
-  assert.deepEqual(
-    soundingAt(5, () => performance),
-    Cm.notes,
-  );
-  assert.deepEqual(
-    soundingAt(6, () => performance),
-    E.notes,
-  );
+  assert.deepEqual(soundingAt(5, performance), Cm.notes);
+  assert.deepEqual(soundingAt(6, performance), E.notes);
   const silent = [null, null, null, null, null];
   const short = { ...performance, knobs: { ...performance.knobs!, gate: 0.3 } };
+  assert.deepEqual(soundingAt(5, short), silent);
+  assert.deepEqual(soundingAt(6, { ...performance, muted: true }), silent);
+});
+
+/**
+ * Plays a loop on a box's clock. `to` goes on to a step, and `now` says which chord is
+ * due there or some steps later, and how many 16ths into it.
+ */
+function playing(loop: LoopChord[], bars: number) {
+  openLoop(loop, bars);
+  const real = performance.now;
+  let time = real.call(performance) + 10_000;
+  let tick = -1;
+  performance.now = () => time;
+  const receive = (status: number) => transport.receive("box", [status], time);
+  receive(0xf8);
+  receive(0xfa);
+  chordsPlayer.start();
+  const step = () => tick / 6;
+  return {
+    to(next: number) {
+      for (; tick < next * 6; tick++) {
+        time += TICK;
+        receive(0xf8);
+      }
+    },
+    now(later = 0) {
+      const { index, done } = dueAt(step() + later);
+      const played = performanceAt(step() + later).loop[index];
+      // The other tabs follow the same chord.
+      assert.equal(harmony.chordAt(step() + later).root, identify(played.notes).root);
+      return [index, Math.round(done * played.length)];
+    },
+    restart() {
+      tick = -1;
+      receive(0xfa);
+    },
+    stop() {
+      chordsPlayer.stop();
+      receive(0xfc);
+      performance.now = real;
+    },
+  };
+}
+const four = [0, 5, 7, 2].map((root) => createChord(root, "m", 8));
+
+test("a loop whose lengths change while it plays stays on its chord", () => {
+  const { to, now, restart, stop } = playing(four, 0);
+  to(42);
+  assert.deepEqual(now(), [1, 2], "the second time round, on the second chord");
+  selectChord(0);
+  setLength(13);
   assert.deepEqual(
-    soundingAt(5, () => short),
-    silent,
+    [now(), now(5), now(6)],
+    [
+      [1, 2],
+      [1, 7],
+      [2, 0],
+    ],
   );
+  setLength(3);
+  assert.deepEqual(now(), [1, 2]);
+  selectChord(1);
+  setLength(20);
   assert.deepEqual(
-    soundingAt(6, () => ({ ...performance, muted: true })),
-    silent,
+    [now(), now(17), now(18)],
+    [
+      [1, 2],
+      [1, 19],
+      [2, 0],
+    ],
   );
+  setLength(1);
+  assert.deepEqual(
+    [now(), now(1)],
+    [
+      [1, 0],
+      [2, 0],
+    ],
+    "shorter than where it is, so the next one follows",
+  );
+  undo();
+  restart();
+  to(3);
+  assert.deepEqual(now(), [1, 0], "a song that starts again starts at the top, and the first chord is 3 long now");
+  stop();
+});
+
+test("adding, deleting and moving chords, bars and Pace keep the place too", () => {
+  const { to, now, stop } = playing(four, 0);
+  to(18);
+  assert.deepEqual(now(), [2, 2]);
+  selectChord(0);
+  addChord();
+  assert.deepEqual(now(), [3, 2]);
+  removeChord();
+  assert.deepEqual(now(), [2, 2]);
+  selectChord(2);
+  moveChord(1);
+  assert.deepEqual(now(), [3, 2]);
+  moveChord(-1);
+  assert.deepEqual(now(), [2, 2]);
+  setPlayKnob("pace", 0);
+  assert.deepEqual(
+    [now(), now(12)],
+    [
+      [2, 4],
+      [3, 0],
+    ],
+  );
+  setPlayKnob("pace", 1);
+  assert.deepEqual(
+    [now(), now(3)],
+    [
+      [2, 1],
+      [3, 0],
+    ],
+  );
+  setPlayKnob("pace", 0.5);
+  assert.deepEqual(now(), [2, 2]);
+  removeChord();
+  assert.deepEqual(now(1), [2, 0], "the chord after a deleted one starts at once");
+  undo();
+  setBars(1);
+  assert.deepEqual(now(1), [0, 0], "a chord past the end makes way for the top");
+  stop();
+});
+
+test("Push still moves the chords, and nothing else moves the loop", () => {
+  const { to, now, stop } = playing(four, 2);
+  to(18);
+  setPlayKnob("push", 0.5 + 3 / 16);
+  assert.deepEqual(now(), [2, 5]);
+  setPlayKnob("push", 0.5);
+  setPlayKnob("color", 0.75);
+  setPlayKnob("hits", 0.5);
+  selectChord(2);
+  changeNotes(moveVoice(chords.get().loop[2].notes, 0, 1));
+  assert.equal(performanceAt(18).moved, 0);
+  stop();
+});
+
+test("the other version carries on from the same time after its top", () => {
+  const { to, now, stop } = playing(four, 0);
+  to(42);
+  swapVersion();
+  assert.deepEqual(now(), [1, 2], "a copy is in the same place");
+  removeChord();
+  selectChord(0);
+  setLength(4);
+  const place = () => {
+    const [index, inside] = now();
+    return performanceAt(0)
+      .loop.slice(0, index)
+      .reduce((sum, { length }) => sum + length, inside);
+  };
+  const before = place();
+  swapVersion();
+  assert.equal(place(), before);
+  stop();
+});
+
+test("a take starts at the first chord, wherever the loop was", () => {
+  const { to, now, stop } = playing(four, 0);
+  to(10);
+  selectChord(0);
+  setLength(11);
+  assert.notEqual(performanceAt(11).moved, 0);
+  chordsTake.arm();
+  to(35);
+  assert.equal(chordsTake.state.get().phase, "recording");
+  assert.equal(chordsPlayer.on, false);
+  assert.deepEqual(now(), [0, 0]);
+  chordsTake.cancel();
+  stop();
+});
+
+test("a loop that stays in its place strikes nothing again", () => {
+  const { run, state, ons, sent, hanging } = setup();
+  run(6);
+  const before = sent.length;
+  state.loop = [{ ...Cm, length: 7 }, E];
+  state.moved = 3;
+  run(1);
+  assert.equal(sent.length, before, "the second chord rings on");
+  run(2);
+  assert.deepEqual(ons(8, 9), [36, 55, 60, 63]);
+  assert.equal(hanging(), 5);
 });

@@ -39,23 +39,34 @@ export type ChordOutput = {
 };
 
 /** What to play at a step. */
-export type Performance = ChordOutput & { loop: LoopChord[]; knobs?: PlayKnobs; muted?: boolean };
+export type Performance = ChordOutput & {
+  loop: LoopChord[];
+  knobs?: PlayKnobs;
+  muted?: boolean;
+  /** How many 16ths the loop is ahead of the song, once its length has changed while it plays. */
+  moved?: number;
+  /** The loop as it was at an earlier step, when Mutate can change it each time round. */
+  loopAt?: (step: number) => LoopChord[];
+};
+
+/** How far the chords are ahead of the song's steps, with Push. */
+export const aheadOf = ({ knobs = PLAY_START, moved = 0 }: Performance) => pushOf(knobs) + moved;
 
 export const channelOf = (voice: number, { channel, bassChannel, split }: ChordOutput) =>
   !voice ? bassChannel : split ? ((channel + voice - 2) % MOST_CHANNEL) + 1 : channel;
 
 /** Everything about the chord at a step that both players need. */
-function lookAt(step: number, read: (step: number) => Performance) {
-  const { loop, knobs = PLAY_START, muted, ...output } = read(step);
-  const push = pushOf(knobs);
+function lookAt(step: number, performance: Performance) {
+  const { loop, knobs = PLAY_START, muted, loopAt, ...output } = performance;
+  const ahead = aheadOf(performance);
   const total = loopSteps(loop);
-  /** The chord that is due at a step, which Push reads early or late. */
+  /** The chord that is due at a step. */
   const dueAt = (at: number) => {
-    const { index, start, end } = chordIndexAt(loop, at + push);
-    return { index, start: start - push, end: end - push };
+    const { index, start, end } = chordIndexAt(loop, at + ahead);
+    return { index, start: start - ahead, end: end - ahead };
   };
   const strike = (at: number) => {
-    const round = Math.floor((at + push) / total) * total - push;
+    const round = Math.floor((at + ahead) / total) * total - ahead;
     return strikeAt(at, dueAt(at).start, round, knobs);
   };
   const waits = waitsForHit(knobs);
@@ -69,7 +80,7 @@ function lookAt(step: number, read: (step: number) => Performance) {
   for (const last = waits ? step + REACH : due.end; next < last && !strike(next);) next++;
   const { index, start } = dueAt(since);
   // A chord that rings on from the time round before keeps the notes it had there.
-  const from = since < step ? read(since).loop : loop;
+  const from = (since < step && loopAt?.(since)) || loop;
   const before = from[(index - 1 + from.length) % from.length];
   const { notes, linger = [], length } = from[index];
   return {
@@ -102,8 +113,8 @@ function lookAt(step: number, read: (step: number) => Performance) {
 }
 
 /** The notes that sound at a step, bass first, with null for a voice that is silent. */
-export function soundingAt(step: number, read: (step: number) => Performance) {
-  const { voices, struck, since, next, knobs } = lookAt(step, read);
+export function soundingAt(step: number, performance: Performance) {
+  const { voices, struck, since, next, knobs } = lookAt(step, performance);
   const isOn = struck > 0 && step < since + Math.max(SHORTEST_STEPS, (next - since) * knobs.gate);
   return Array.from({ length: VOICES }, (_, i) =>
     isOn ? (voices.find(({ voice }) => voice === i)?.note ?? null) : null,
@@ -111,14 +122,15 @@ export function soundingAt(step: number, read: (step: number) => Performance) {
 }
 
 /** Every strike of the time round the loop that a step is in, by chord and how far into it. */
-export function strikesAround(step: number, { loop, knobs = PLAY_START }: Performance) {
-  const push = pushOf(knobs);
+export function strikesAround(step: number, performance: Performance) {
+  const { loop, knobs = PLAY_START } = performance;
+  const ahead = aheadOf(performance);
   const total = loopSteps(loop);
-  const round = Math.floor((step + push) / total) * total;
+  const round = Math.floor((step + ahead) / total) * total;
   return Array.from({ length: total }, (_, i) => {
     const { index, start, end } = chordIndexAt(loop, round + i);
-    const velocity = strikeAt(round + i - push, start - push, round - push, knobs);
-    return { index, done: (round + i - start) / (end - start), velocity, isBar: (round + i - push) % STEPS === 0 };
+    const velocity = strikeAt(round + i - ahead, start - ahead, round - ahead, knobs);
+    return { index, done: (round + i - start) / (end - start), velocity, isBar: (round + i - ahead) % STEPS === 0 };
   });
 }
 
@@ -136,7 +148,7 @@ export function createChordPlay(read: (step: number) => Performance): Play {
   const held: SoundingNote[] = [];
   return (step, at, notes: Notes) => {
     const performance = read(step);
-    const { knobs, strikesAll, velocity, struck, voices, until } = lookAt(step, read);
+    const { knobs, strikesAll, velocity, struck, voices, until } = lookAt(step, performance);
     const isHeld = knobs.gate === 1;
     const sounds = (voice: number) => held[voice] && notes.isSounding(held[voice]);
     held.forEach((note, voice) => {
@@ -174,7 +186,7 @@ export function createChordTakePlay(read: (step: number) => Performance): Play {
   let isStart = true;
   return (step, at, notes) => {
     const performance = read(step);
-    const { velocity: strike, struck, voices, since, next, knobs } = lookAt(step, read);
+    const { velocity: strike, struck, voices, since, next, knobs } = lookAt(step, performance);
     const velocity = strike || (isStart && step < since + (next - since) * knobs.gate ? struck : 0);
     isStart = false;
     if (!struck) return;

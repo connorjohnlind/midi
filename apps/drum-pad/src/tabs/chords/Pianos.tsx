@@ -166,7 +166,7 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
   // While a chord can be edited, or a new one is tried, the selected one stays in view.
   const step = useSongStep(isOn && !canEdit && !trying);
   const shown = step === null ? selected : dueAt(step).index;
-  const sounding = step === null ? null : soundingAt(step, performanceAt);
+  const sounding = step === null ? null : soundingAt(step, performanceAt(step));
   const { notes: written, pins } = loop[shown] ?? loop[0];
   const notes = sounding ?? written;
   const before = loop[(shown - 1 + loop.length) % loop.length].notes;

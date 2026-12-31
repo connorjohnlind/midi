@@ -336,6 +336,12 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
   chords, so 7 and 11 steps loop every 18. In bars, the last chord holds to the end, and chords past the
   end are dimmed and aren't played. A loop from a link opens at the whole bars that hold its
   chords.
+- **You can change the loop while it plays.** Change a chord's length, the bars or Pace, or
+  add, move or delete a chord, and the loop stays on the chord it is on and carries on from
+  there. A deleted chord makes way for the next one. When the song starts over, so does the
+  loop, and Stop then Start puts it back in step with the song.
+- **A and B trade places in time:** the other version carries on from the same step after
+  its top, so you compare the same moment. One that is shorter wraps around.
 - **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
 

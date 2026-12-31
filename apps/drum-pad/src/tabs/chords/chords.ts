@@ -14,6 +14,7 @@ import {
   type LoopChord,
   loopSteps,
   MAX_CHORDS,
+  mod,
   mutateLoop,
   Notes,
   paceOf,
@@ -31,7 +32,14 @@ import {
 } from "@connorjohnlind/midi";
 import { device, harmony, swing, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
-import { channelOf, type ChordOutput, createChordPlay, createChordTakePlay, type Performance } from "./player.ts";
+import {
+  aheadOf,
+  channelOf,
+  type ChordOutput,
+  createChordPlay,
+  createChordTakePlay,
+  type Performance,
+} from "./player.ts";
 
 const FIRST_CHANNEL = 4;
 const HEARD_MS = 900;
@@ -86,7 +94,12 @@ export const chords = createValue<ChordsState>({ ...START, ...restore(saved.chor
 type Remembered = Written & { selected: number; slot: 0 | 1; by?: string; play?: Partial<PlayKnobs> };
 export const undoable = createValue<Remembered[]>([]);
 
-const change = (part: Partial<ChordsState>) => chords.set({ ...chords.get(), ...part });
+function change(part: Partial<ChordsState>) {
+  const before = chords.get();
+  const after = { ...before, ...part };
+  stayInPlace(before, after);
+  chords.set(after);
+}
 chords.onChange(({ selected: _selected, voice: _voice, trying: _trying, ...rest }) => save("chords", rest));
 
 /** Every chord as written, with what is being tried in place. */
@@ -98,12 +111,8 @@ export const playedLoop = (state: ChordsState): LoopChord[] => fitLoop(shownLoop
 /** The Play knobs as they are now. */
 export const playKnobs = ({ play }: ChordsState): PlayKnobs => ({ ...play, swing: swing.get() });
 
-/** Which time round the loop a step is in. Late chords at the very start are still in the first. */
-const roundAt = (step: number, steps: number, knobs: PlayKnobs) =>
-  Math.max(0, Math.floor((step + pushOf(knobs)) / steps));
-
-/** What plays at any step: the loop with the Play knobs on top. */
-export function createPerformance(state: ChordsState, home: number): (step: number) => Performance {
+/** What plays at any step: the loop with the Play knobs on top, some 16ths ahead of the song. */
+export function createPerformance(state: ChordsState, home: number): (step: number, moved?: number) => Performance {
   const { channel, bassChannel, split, strikeAgain, muted } = state;
   const knobs = playKnobs(state);
   const loop = performLoop(playedLoop(state), knobs, home);
@@ -116,12 +125,60 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
     rounds.set(round, mutated);
     return mutated;
   };
-  return (step) => {
-    return { loop: loopIn(roundAt(step, steps, knobs)), knobs, channel, bassChannel, split, strikeAgain, muted };
+  return (step, moved = 0) => {
+    const loopAt = (at: number) => loopIn(roundAt(at + pushOf(knobs) + moved, steps));
+    return { loop: loopAt(step), loopAt, moved, knobs, channel, bassChannel, split, strikeAgain, muted };
   };
 }
+/** Which time round the loop a place is in. Late chords at the very start are still in the first. */
+const roundAt = (place: number, steps: number) => Math.max(0, Math.floor(place / steps));
 
-let current: { state: ChordsState; home: number; swing: number; perform: (step: number) => Performance } | null = null;
+// How far the loop is ahead of the song, and the step that counts from. It is 0 until the loop's length changes
+// while it plays, and again when the song starts over.
+let moved = { from: 0, by: 0 };
+let latestStep = -1;
+const movedAt = (step: number) => (step >= moved.from ? moved.by : 0);
+/** How far behind the last step sent the page can still draw. */
+const DRAWN_STEPS = 3;
+
+/** Keeps the loop where it is when a change while it plays gives it other lengths. */
+function stayInPlace(before: ChordsState, after: ChordsState) {
+  if (latestStep < 0) return;
+  const at = latestStep + pushOf(after.play);
+  const by = placeAfter(before, after, at + moved.by) - at;
+  if (by !== moved.by) moved = { from: Math.max(1, latestStep - DRAWN_STEPS), by };
+}
+
+/** The place in a changed loop that carries on from a place in the one before. */
+function placeAfter(before: ChordsState, after: ChordsState, place: number): number {
+  const isSame = (["loop", "trying", "bars", "slot"] as const).every((key) => before[key] === after[key]);
+  if (isSame && paceOf(before.play) === paceOf(after.play)) return place;
+  const [was, now] = [timedLoop(before), timedLoop(after)];
+  const steps = loopSteps(now);
+  const round = Math.floor(place / loopSteps(was)) * steps;
+  const { index, start } = chordIndexAt(was, place);
+  const inside = Math.floor(((place - start) * paceOf(before.play)) / paceOf(after.play));
+
+  const [wasShown, nowShown] = [shownLoop(before), shownLoop(after)];
+  const chord = wasShown[index];
+  const isSplit = wasShown.length !== nowShown.length && loopSteps(wasShown) === loopSteps(nowShown);
+  const found = nowShown[index] === chord ? index : nowShown.indexOf(chord);
+  // The other version carries on from the same time after its top, and so does a bridge, which shares out a chord's time.
+  if (before.slot !== after.slot || (isSplit && found < 0)) return round + (mod(place, loopSteps(was)) % steps);
+
+  const next = found < 0 ? index : found;
+  // Past the end of the loop now, so it starts from the top.
+  if (next >= now.length) return round + steps - 1;
+  const from = round + loopSteps(now.slice(0, next));
+  // A chord that was deleted makes way for the one after it, from its start.
+  if (found < 0 && wasShown.length !== nowShown.length) return from - 1;
+  return from + Math.min(inside, now[next].length - 1);
+}
+/** The played chords with the lengths Pace gives them. */
+const timedLoop = (state: ChordsState) => performLoop(playedLoop(state), { ...PLAY_START, pace: state.play.pace }, 0);
+
+let current: { state: ChordsState; home: number; swing: number; perform: ReturnType<typeof createPerformance> } | null =
+  null;
 /** What the loop plays at a step now. */
 export function performanceAt(step: number): Performance {
   const state = chords.get();
@@ -129,20 +186,19 @@ export function performanceAt(step: number): Performance {
   if (current?.state !== state || current.home !== home || current.swing !== swing.get()) {
     current = { state, home, swing: swing.get(), perform: createPerformance(state, home) };
   }
-  return current.perform(step);
+  return current.perform(step, movedAt(step));
 }
 
 /** The chord that is due at a step, with Push in it, and how far into it the step is. */
 export function dueAt(step: number) {
-  const { loop, knobs } = performanceAt(step);
-  const at = step + pushOf(knobs!);
-  const { index, start, end } = chordIndexAt(loop, at);
+  const performance = performanceAt(step);
+  const at = step + aheadOf(performance);
+  const { index, start, end } = chordIndexAt(performance.loop, at);
   return { index, done: (at - start) / (end - start) };
 }
 
 /** How many 16ths the loop lasts, however fast it plays. */
-export const loopLength = (state: ChordsState) =>
-  loopSteps(performLoop(playedLoop(state), { ...PLAY_START, pace: state.play.pace }, 0));
+export const loopLength = (state: ChordsState) => loopSteps(timedLoop(state));
 
 /** How many 16ths pass until the hits and the chords start together again. */
 export function meetSteps(state: ChordsState) {
@@ -165,20 +221,30 @@ export const chordsTake = createTake(transport, {
   length: () => takeSteps(chords.get()),
   begin: () => {
     chordsPlayer.stop();
-    return createChordTakePlay(createPerformance({ ...chords.get(), muted: false }, harmony.key.get().root));
+    const perform = createPerformance({ ...chords.get(), muted: false }, harmony.key.get().root);
+    return createChordTakePlay((step) => perform(step));
   },
 });
-export const chordsPlayer = transport.add(createChordPlay(performanceAt));
+const play = createChordPlay(performanceAt);
+export const chordsPlayer = transport.add((step, at, notes) => {
+  if (step < latestStep) moved = { from: 0, by: 0 };
+  latestStep = step;
+  play(step, at, notes);
+});
+chordsPlayer.onChange(() => {
+  moved = { from: 0, by: 0 };
+  latestStep = -1;
+});
 chordsPlayer.onChange(() => chordsPlayer.on && chordsTake.cancel());
 /** Whether the loop is what the box plays now: from here, or from the take it recorded. */
 const isHeard = () => chordsPlayer.on || chordsTake.state.get().phase !== "idle";
 // The other instruments follow the loop while it plays, from here or from the box, and the key's home chord otherwise.
 harmony.setSource((step) => {
   if (!isHeard()) return null;
-  const { loop, knobs } = performanceAt(step);
-  const push = pushOf(knobs!);
-  const chord = chordAt(loop, step + push);
-  return { ...chord, changesAt: chord.changesAt === null ? null : chord.changesAt - push };
+  const performance = performanceAt(step);
+  const ahead = aheadOf(performance);
+  const chord = chordAt(performance.loop, step + ahead);
+  return { ...chord, changesAt: chord.changesAt === null ? null : chord.changesAt - ahead };
 });
 
 // Hearing chords by hand, outside the loop.
@@ -247,8 +313,8 @@ export function keepPlay() {
   const state = chords.get();
   if (!isKeepable(state)) return;
   const step = (chordsPlayer.on && transport.stepAt(performance.now())) || 0;
-  const steps = loopSteps(performanceAt(step).loop);
-  const round = roundAt(step, steps, state.play);
+  const performed = performanceAt(step);
+  const round = roundAt(step + aheadOf(performed), loopSteps(performed.loop));
   const { loop, knobs } = keepHeard(state.loop, state.bars, state.play, harmony.key.get().root, round);
   remember();
   undoable.set(undoable.get().with(-1, { ...undoable.get().at(-1)!, play: keptKnobs(state.play) }));
