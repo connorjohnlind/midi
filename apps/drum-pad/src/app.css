@@ -346,6 +346,21 @@ button.lane-name {
 .path rect.moves {
   fill: var(--accent);
 }
+/* A titled part of a page of controls. */
+.groups {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+}
+.group {
+  display: grid;
+  gap: 8px;
+}
+.group h2 {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
 /* What the project shares, under both halves. */
 .project,
 .project > section {
