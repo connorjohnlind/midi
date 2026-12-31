@@ -1,18 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { drumVelocityAt, linesAt } from "@connorjohnlind/midi";
 import { readLink } from "../src/link.ts";
 import { keep, opened, openLink, putBack } from "../src/opened.ts";
 import { bpm, swing } from "../src/services.ts";
 import { chords, chordsPlayer, undo } from "../src/tabs/chords/chords.ts";
-import { setMacro } from "../src/tabs/drums/controls.ts";
+import { turnAll } from "../src/tabs/drums/actions.ts";
+import { readDrums, setFrom } from "../src/tabs/drums/saved.ts";
 import { melodics, startRow, takeBars } from "../src/tabs/melodics/melodics.ts";
 import { setKnob } from "../src/tabs/melodics/controls.ts";
-import { changeDrums, drums, drumsPlayer, padOf } from "../src/tabs/drums/drums.ts";
-import { drumFor, rowVelocityAt } from "../src/tabs/drums/pattern.ts";
+import { changeDrums, drums, drumsPlayer } from "../src/tabs/drums/drums.ts";
+import { drumFor, type DrumPattern } from "../src/tabs/drums/pattern.ts";
 
-const PLAIN = { drop: 0, accent: 0.5 };
 const DRUM_LINK = "#drums?bpm=122&swing=58&BD=1,5,9,13&CP=5:110,13:1";
 const CHORD_LINK = "#chords?bpm=84&chord=C2,G3,C4,Eb4,G4&chord=Ab1,Ab3,C4,F%234,G4:8";
+
+const play = (pattern: DrumPattern, knobs: { drop?: number; accent?: number } = {}, first = 0, count = 32, by = 1) => {
+  const { beats, all, morph } = setFrom(pattern);
+  const lines = linesAt(beats, { ...all, ...knobs }, morph);
+  return pattern.map((_, row) =>
+    Array.from({ length: count }, (_, i) => drumVelocityAt(beats, lines, row, first + i * by)),
+  );
+};
 
 function drumsIn(hash: string) {
   const link = readLink(hash);
@@ -26,9 +35,7 @@ test("reads a drum pattern exactly", () => {
   assert(Math.abs(swing - 0.48) < 1e-9);
   assert.deepEqual(pattern[0].velocities, [100, 0, 0, 0, 100, 0, 0, 0, 100, 0, 0, 0, 100, 0, 0, 0]);
   assert.deepEqual([pattern[1].velocities[4], pattern[1].velocities[12]], [110, 1]);
-  for (let step = 0; step < 32; step++) {
-    assert.equal(rowVelocityAt(pattern[1], 1, step, PLAIN), pattern[1].velocities[step % 16]);
-  }
+  assert.deepEqual(play(pattern)[1], [...pattern[1].velocities, ...pattern[1].velocities]);
 });
 
 test("is as long as it says, or as many bars as it needs", () => {
@@ -112,39 +119,36 @@ test("knows a numbered drum, and takes one it doesn't know", () => {
 
 test("Accent evens hits out or sets them apart, and Drop skips them", () => {
   const row = { name: "CH", velocities: [120, 40], muted: false };
-  const at = (accent: number) => [0, 1].map((step) => rowVelocityAt(row, 0, step, { drop: 0, accent }));
+  const at = (accent: number) => play([row], { accent }, 0, 2)[0];
   assert.deepEqual(at(0), [100, 100]);
   assert.deepEqual(at(1), [127, 1]);
-  const heard = (from: number) =>
-    Array.from({ length: 200 }, (_, i) => rowVelocityAt(row, 0, i * 2 + from, { drop: 0.9, accent: 0.5 })).filter(
-      Boolean,
-    );
+  const heard = (from: number) => play([row], { drop: 0.9 }, from, 200, 2)[0].filter(Boolean);
   assert(heard(0).length > heard(1).length && heard(0).length < 200);
 });
 
 test("a drum link leaves your pattern alone until you keep it", () => {
-  setMacro("density", 0.9);
+  turnAll("density", 0.9);
   bpm.set(100);
-  const { seed } = drums.get();
+  const { beats } = drums.get();
 
   openLink(DRUM_LINK);
   assert.equal(drumsPlayer.on, false);
   assert.equal(bpm.get(), 122);
-  setMacro("density", 0.1);
-  setMacro("drop", 0.3);
+  turnAll("density", 0.1);
+  turnAll("drop", 0.3);
   changeDrums({ pads: { BD: 3 } });
   putBack();
   assert.equal(opened.get(), null);
-  assert.deepEqual([drums.get().pattern, drums.get().seed, drums.get().macros.density], [null, seed, 0.9]);
-  assert.deepEqual([drums.get().macros.drop, bpm.get(), swing.get()], [0, 100, 0]);
-  assert.equal(padOf("BD"), 3);
+  assert.deepEqual([drums.get().beats, drums.get().all.density], [beats, 0.9]);
+  assert.deepEqual([drums.get().all.drop, bpm.get(), swing.get()], [0, 100, 0]);
+  assert.equal(drums.get().pads.BD, 3);
 
   openLink(DRUM_LINK);
-  setMacro("drop", 0.3);
+  turnAll("drop", 0.3);
   keep();
   openLink("#drums?BD=2");
   putBack();
-  assert.deepEqual([drums.get().pattern?.length, drums.get().macros.drop, bpm.get()], [2, 0.3, 122]);
+  assert.deepEqual([drums.get().parts.length, drums.get().all.drop, bpm.get()], [2, 0.3, 122]);
 });
 
 test("a chord link leaves your loop alone until you keep it", () => {
@@ -190,7 +194,7 @@ test("a song leaves every part alone until you keep it, and Keep saves them all"
   const now = () =>
     structuredClone([
       takeBars.get(),
-      drums.get().pattern,
+      drums.get().beats,
       melodics.state.get(),
       chords.get().loop,
       bpm.get(),
@@ -225,4 +229,44 @@ test("a song leaves every part alone until you keep it, and Keep saves them all"
   assert.equal(melodics.state.get().lines[0].knobs.drop, 0.4);
   startRow(0);
   assert.equal(melodics.state.get().lines[0].written, null);
+});
+
+/** What the page saved before lines could be written, and the first bar and a checksum of 2000 steps it played. */
+const OLD = [
+  {
+    saved: { seed: 7, macros: { density: 0.5, shift: 0, polymeter: 0, drop: 0, swing: 0, accent: 0.5 } },
+    line3: [0, 0, 96, 0, 0, 0, 89, 0, 0, 77, 0, 0, 108, 0, 0, 81],
+    sum: 340336624,
+  },
+  {
+    saved: { seed: 1234567, macros: { density: 0.8, shift: 0.4, polymeter: 0.6, drop: 0.35, swing: 0, accent: 0.9 } },
+    line3: [120, 71, 74, 62, 105, 59, 0, 71, 111, 65, 86, 66, 113, 0, 81, 71],
+    sum: -2019909833,
+  },
+  {
+    saved: { seed: 99, macros: { density: 0.15, shift: 1, polymeter: 1, drop: 0, swing: 0, accent: 0.2 } },
+    line3: [0, 91, 0, 0, 0, 0, 0, 91, 0, 0, 0, 0, 0, 0, 94, 0],
+    sum: -660115355,
+  },
+];
+
+test("drums saved by an earlier version play exactly as they did", () => {
+  for (const { saved, line3, sum } of OLD) {
+    const { beats, all, morph } = readDrums(saved);
+    const lines = linesAt(beats, all, morph);
+    const at = (line: number, step: number) => drumVelocityAt(beats, lines, line, step);
+    assert.deepEqual(
+      line3.map((_, step) => at(2, step)),
+      line3,
+    );
+    let total = 0;
+    for (let line = 0; line < 4; line++) {
+      for (let step = 0; step < 2000; step++) total = (Math.imul(total, 31) + at(line, step)) | 0;
+    }
+    assert.equal(total, sum);
+  }
+  const voices = [{ pad: 9, muted: true }];
+  assert.deepEqual(readDrums({ voices }).parts[0], { name: null, pad: 9, muted: true });
+  const pattern = [{ name: "BD", velocities: [100, 0], muted: true }];
+  assert.deepEqual(readDrums({ pattern, seed: 1 }).parts, [{ name: "BD", pad: 0, muted: true }]);
 });

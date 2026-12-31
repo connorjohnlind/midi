@@ -42,10 +42,36 @@ the box's tempo, start, stop, continue and song position, and keeps playing whil
 other tabs are open. If the box was already playing when the page opened, stop
 it and press play again so the page knows where the bar starts.
 
-Each of the four lines spreads a number of hits as evenly as possible over its
-steps, so "5 in 16, shifted 2" is a Euclidean rhythm moved two steps later. Each
-line plays the pad you choose on it.
-New pattern picks new hit counts and shifts.
+**Write steps.** Tap a line to open its steps, then tap a step to write a hit, an accent or
+a ghost, whichever is chosen below them. Tapping it again silences it. A step you wrote has
+a dot, and no knob takes it away. Each line plays the pad you choose on it, and there can
+be up to eight.
+
+**Shape one line or all of them.** The switch above the knobs says which.
+
+| Knob    | On one line                                               | On all lines                                      |
+| ------- | --------------------------------------------------------- | ------------------------------------------------- |
+| Density | How many hits it plays besides the ones you wrote         | One hit per line, through each line as it is at 50, to busy |
+| Shift   | Moves the line later, up to 15 steps                      | Moves lines 2–4 later by different amounts        |
+| Loops   | How many steps before it repeats, up to 32                | Shortens lines 2–4 by 1, 3 and 5 steps, so they drift apart |
+| Drop    | Skips more hits by chance                                 | The same, and line 1 least                        |
+| Swing   | Delays every second step for all lines, up to a triplet feel | The same                                       |
+| Accent  | Every hit equal, to strong beats and quiet off-beats      | The same                                          |
+
+Drag a knob up or down; double-tap returns it to its starting value. The knobs for all
+lines work on top of each line's own, so putting them back returns every line to how it was.
+
+**Density never moves a hit.** Each line has its hits in a fixed order. Turning up adds the
+next one and turning down takes the last one away: the line's own hits from the strongest
+beat to the weakest, then the step before each of them, then the rest.
+
+**New hits** spreads a new number of hits as evenly as possible. **Clear** empties the line, or all of
+them, to write from nothing. **Undo** takes back the last 50 changes.
+
+**Morph turns beat A into beat B,** one step at a time over all the lines, the weakest steps
+first. Stop anywhere to keep playing a beat in between. The steps and knobs change the beat
+you hear most of; a step written in between goes into both. Copy starts one beat from the
+other.
 
 Channel and Pads play set what the pads send:
 
@@ -54,17 +80,6 @@ Channel and Pads play set what the pads send:
 | Tracks 1–16         | 0–15       | Each pad triggers its own track  |
 | Channels 1–16 | Middle C, each pad on its own channel | Each pad plays the track on its channel |
 | Notes from middle C | 60–75      | Pads play one sound up the scale |
-
-| Knob      | From 0 to 100                                                    |
-| --------- | ---------------------------------------------------------------- |
-| Density   | One hit per line, through the pattern's own count at 50, to busy |
-| Shift     | Moves lines 2–4 later by different amounts; line 1 stays put     |
-| Polymeter | Shortens lines 2–4 to 15, 13 and 11 steps, so they drift apart   |
-| Drop      | Skips more hits at random, line 1 least                          |
-| Swing     | Delays every second step, from straight to a triplet feel        |
-| Accent    | Every hit equal, to strong beats and quiet off-beats             |
-
-Drag a knob up or down; double-tap returns it to its starting value.
 
 ## Open a song from a link
 
@@ -99,9 +114,9 @@ https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab
 - **Melodies:** one note at a time on each line, from C0 to G9, one start to a step. A note
   ends when the next one starts, if not before. They play as written, whatever the chords
   are. A line the link leaves out is muted.
-- **Knobs:** Drop, Swing and Accent work on written drums and melodies. At their starting
-  values they play exactly as written. After you keep them, New pattern and New row return
-  to generated ones.
+- **Knobs:** every Drums knob works on a link's drums, and Drop, Swing and Accent on its
+  melodies. At their starting values they play exactly as written. After you keep them, New
+  hits and New row return to generated ones.
 - **A link with a mistake opens nothing,** and the page says what is wrong with it.
 
 ## Melodics
@@ -172,11 +187,12 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 
 | Channel | Knobs |
 | --- | --- |
-| 1 | Drums: 1 to 6 |
+| 1 | Drums, all lines: 1 to 6 |
 | 2 | Melodics line A: 1 to 16, in the page's order |
 | 3 | Melodics line B: 1 to 16 |
 | 4 | Chords, Play: 1 to 16 |
 | 5 | Chords, Write: 1 to 16 |
+| 11 | Drums, Write: the first 16 steps of the open line. Turn for silent, ghost, hit or accent; press to write or silence |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
   in order.

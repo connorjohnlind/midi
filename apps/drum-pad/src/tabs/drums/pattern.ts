@@ -1,12 +1,8 @@
 /** A drum pattern with every hit written out, as a link brings it. */
-import { type MacroId, type Macros, writtenVelocity } from "@connorjohnlind/midi";
 
 /** One drum. `velocities` has one for each step, and 0 is a rest. */
 export type PatternRow = { name: string; velocities: number[]; muted: boolean };
 export type DrumPattern = PatternRow[];
-
-/** The knobs that change how a written pattern plays. The others would rewrite it. */
-export const PATTERN_MACROS: MacroId[] = ["drop", "swing", "accent"];
 
 /** Drum codes, and the pad, from 0, each plays until you change it. */
 const DRUMS: Record<string, { label: string; pad: number }> = {
@@ -46,10 +42,14 @@ export function drumFor(name: string): { label: string; pad: number } {
   return { label: `${DRUMS[plain].label} ${name.slice(-1)}`, pad: DRUMS[plain].pad };
 }
 
-/** The velocity a row plays at a step counted from the start of the song, or 0 for silence. */
-export const rowVelocityAt = (
-  { velocities }: PatternRow,
-  rowIndex: number,
-  step: number,
-  macros: Pick<Macros, "drop" | "accent">,
-): number => writtenVelocity(velocities[step % velocities.length], macros, rowIndex, step, 2);
+const KICK = 0;
+const BACKBEAT = 1;
+const HATS = 2;
+const OTHERS = 3;
+/** Which of the four kinds of generated line suits a drum. Lines without a name take turns. */
+export function roleFor(name: string | null, index: number): number {
+  if (name === null) return index % 4;
+  if (/^BD/.test(name)) return KICK;
+  if (/^(SD|SN|CP|RS)/.test(name)) return BACKBEAT;
+  return /^(CH|OH|RD|SH|MA|TB|CA)\d?$/.test(name) ? HATS : OTHERS;
+}

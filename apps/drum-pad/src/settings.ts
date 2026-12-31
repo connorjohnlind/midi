@@ -1,9 +1,8 @@
-import type { ControllerSetup, Key, Macros, MelodicsState } from "@connorjohnlind/midi";
+import type { ControllerSetup, Key, MelodicsState } from "@connorjohnlind/midi";
 import type { DrumPattern } from "./tabs/drums/pattern.ts";
+import type { DrumSet } from "./tabs/drums/saved.ts";
 
 const SETTINGS_KEY = "drum-pad";
-
-export type DrumVoice = { pad: number; muted: boolean };
 
 /** What the page remembers between visits. */
 export type Settings = Partial<{
@@ -23,12 +22,13 @@ export type Settings = Partial<{
   key: Key;
   channel: string;
   notes: string;
-  macros: Macros;
-  voices: DrumVoice[];
+  drums: DrumSet;
+  /** Saved by an earlier version, as are `voices`, `seed` and `pattern`. */
+  macros: Record<"density" | "shift" | "polymeter" | "drop" | "swing" | "accent", number>;
+  voices: { pad: number; muted: boolean }[];
   seed: number;
-  /** A written drum pattern, played instead of the seed's. */
   pattern: DrumPattern | null;
-  /** The pad each named drum of a written pattern plays. */
+  /** The pad each named drum plays. */
   drumPads: Record<string, number>;
   drumsTakeBars: number;
   melodics: MelodicsState;

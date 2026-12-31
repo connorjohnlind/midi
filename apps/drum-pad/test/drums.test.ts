@@ -1,8 +1,40 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STEPS } from "@connorjohnlind/midi";
+import { controller } from "../src/controller.ts";
+import "../src/tabs/drums/controls.ts";
 import { device, transport } from "../src/services.ts";
-import { changeDrums, drums, drumsPlayer, drumsTake, noteOf, OWN_CHANNELS, takeBars } from "../src/tabs/drums/drums.ts";
+import {
+  addLine,
+  canUndo,
+  choose,
+  clearHits,
+  copyBeat,
+  flip,
+  levelAt,
+  newHits,
+  removeLine,
+  setLevel,
+  setMuted,
+  shapeAll,
+  tapStep,
+  turn,
+  turnAll,
+  undo,
+  valueOf,
+} from "../src/tabs/drums/actions.ts";
+import {
+  changeDrums,
+  drums,
+  drumsPlayer,
+  drumsTake,
+  linesNow,
+  noteOf,
+  OWN_CHANNELS,
+  putBackDrums,
+  takeBars,
+} from "../src/tabs/drums/drums.ts";
+import { readDrums } from "../src/tabs/drums/saved.ts";
 
 const STEP_MS = 125;
 
@@ -24,7 +56,9 @@ test("a take plays what the lines would at that place in the song, then stops", 
     for (let i = 0; i < steps * 6; i++, tick++) transport.receive("box", [0xf8], start + (tick * STEP_MS) / 6);
   };
   const between = (from: number, to: number) => sent.filter(({ step }) => step >= from && step < to);
-  changeDrums({ macros: { ...drums.get().macros, density: 1, polymeter: 1, drop: 0.5 } });
+  turnAll("density", 1);
+  turnAll("loops", 1);
+  turnAll("drop", 0.5);
   takeBars.set(2);
 
   transport.receive("box", [0xf8], start);
@@ -51,4 +85,128 @@ test("pads play notes on one channel, or one note on their own channels", () => 
   assert.deepEqual(noteOf(3), { channel: 10, note: 3 });
   changeDrums({ firstNote: OWN_CHANNELS });
   assert.deepEqual(noteOf(3), { channel: 4, note: 60 });
+});
+
+const shape = () => linesNow().map(({ cells }) => cells.map(({ hit }) => (hit ? "x" : ".")).join(""));
+const fresh = () => {
+  putBackDrums();
+  drums.set({ ...drums.get(), ...readDrums({}), chosen: 0, forAll: false });
+};
+
+test("what you write stays while Density adds and takes away around it", () => {
+  fresh();
+  clearHits();
+  tapStep(4);
+  tapStep(11, "accent");
+  turn("density", 1);
+  assert.equal(shape()[0], "xxxxxxxxxxxxxxxx");
+  turn("density", 0);
+  assert.equal(shape()[0], "....x......x....");
+  assert.deepEqual([levelAt(4), levelAt(11)], ["hit", "accent"]);
+  tapStep(4);
+  assert.equal(shape()[0], "...........x....");
+});
+
+test("silencing a hit Density plays keeps it silent", () => {
+  fresh();
+  assert.equal(levelAt(0), "hit");
+  tapStep(0);
+  turn("density", 1);
+  assert.equal(shape()[0], ".xxxxxxxxxxxxxxx");
+});
+
+test("the knobs shape one line, or all of them", () => {
+  fresh();
+  const before = shape();
+  choose(2);
+  turn("density", 1);
+  assert.deepEqual(
+    shape().map((line, i) => line === before[i]),
+    [true, true, false, true],
+  );
+  undo();
+  assert.deepEqual(shape(), before);
+  shapeAll(true);
+  turn("density", 0);
+  assert(shape().every((line) => line.split("x").length === 2));
+  turn("density", 0.5);
+  assert.deepEqual(shape(), before);
+});
+
+test("Morph goes from one beat to the other and back, and edits only the one you hear", () => {
+  fresh();
+  const a = shape();
+  flip();
+  const b = shape();
+  assert.notDeepEqual(a, b);
+  tapStep(1);
+  turn("morph", 0);
+  assert.deepEqual(shape(), a);
+  turn("morph", 0.4);
+  const was = levelAt(3);
+  setLevel(3, was === "off" ? "accent" : "off");
+  assert.notEqual(levelAt(3), was);
+  copyBeat();
+  const same = shape();
+  for (const at of [0, 0.3, 0.7, 1]) {
+    turn("morph", at);
+    assert.deepEqual(shape(), same);
+  }
+});
+
+test("lines can be added and removed, and Undo leaves mutes alone", () => {
+  fresh();
+  addLine();
+  assert.deepEqual([drums.get().parts.length, drums.get().chosen, drums.get().parts[4].pad], [5, 4, 4]);
+  tapStep(2);
+  setMuted(0, true);
+  undo();
+  assert.equal(shape()[4], "................");
+  assert.equal(drums.get().parts[0].muted, true);
+  removeLine();
+  assert.deepEqual([shape().length, drums.get().chosen], [4, 3]);
+  undo();
+  assert.equal(shape().length, 5);
+  while (canUndo.get()) undo();
+  undo();
+  assert.equal(shape().length, 4);
+});
+
+test("a turn of a knob is undone at once", () => {
+  fresh();
+  const start = valueOf("density");
+  for (const value of [0.5, 0.6, 0.7]) turn("density", value);
+  undo();
+  assert.equal(valueOf("density"), start);
+});
+
+test("new hits keep Drop and Accent, and the other lines", () => {
+  fresh();
+  const before = shape();
+  turn("drop", 0.4);
+  newHits();
+  assert.equal(valueOf("drop"), 0.4);
+  assert.deepEqual(shape().slice(1), before.slice(1));
+});
+
+test("a controller writes the steps of the open line, and shapes all lines", () => {
+  fresh();
+  clearHits();
+  controller.setup.set({ ...controller.setup.get(), mode: "relative-2s", presses: ["note 1", "note 2"] });
+  const turnKnob = (channel: number, knob: number, steps: number) =>
+    controller.receive([0xb0 | (channel - 1), 102 + knob, steps < 0 ? 128 + steps : steps]);
+  controller.receive([0x9a, 2, 100]);
+  assert.equal(levelAt(1), "hit");
+  controller.receive([0x9a, 2, 100]);
+  assert.equal(levelAt(1), "off");
+  const heard: string[] = [];
+  for (let i = 0; i < 100; i++) {
+    turnKnob(11, 5, 1);
+    if (heard.at(-1) !== levelAt(5)) heard.push(levelAt(5));
+  }
+  assert.deepEqual(heard, ["off", "ghost", "hit", "accent"]);
+  for (let i = 0; i < 100; i++) turnKnob(11, 5, -1);
+  assert.equal(levelAt(5), "off");
+  turnKnob(1, 0, 20);
+  assert(Math.abs(drums.get().all.density - 0.7) < 1e-9);
 });
