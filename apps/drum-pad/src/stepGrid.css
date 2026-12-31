@@ -1,0 +1,32 @@
+.step-grid {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  /* The gaps belong to the squares, so a tap between two still finds one. */
+  margin: calc(var(--step-gap) / -2);
+}
+.step {
+  aspect-ratio: 1;
+  padding: calc(var(--step-gap) / 2);
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button.step {
+  cursor: pointer;
+}
+.step > div,
+.step > div > div {
+  border-radius: 4px !important;
+}
+/* Shows where each beat starts. */
+.step:nth-child(4n + 1) > div {
+  background: rgba(255, 255, 255, 0.07);
+}
+.step i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-primary);
+}

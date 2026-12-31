@@ -1,7 +1,7 @@
 import { fitLoop, MAX_CHORDS, nameOf, performLoop, PLAY_START } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
-import { ChannelSelect, Icon, MuteButton } from "../../components.tsx";
+import { Icon, MuteButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony } from "../../services.ts";
 import { knobPage } from "../../surface.ts";
@@ -13,7 +13,6 @@ import {
   chordsPlayer,
   chordsTake,
   isKeepable,
-  keepTrying,
   lastChange,
   LOOP_BARS,
   moveChord,
@@ -22,7 +21,6 @@ import {
   removeChord,
   setBars,
   setMuted,
-  setOutput,
   setView,
   shownLoop,
   silence,
@@ -37,7 +35,7 @@ import "./chords.css";
 import "./controls.ts";
 import { Hits } from "./Hits.tsx";
 import { setTools, tools } from "./tools.ts";
-import { Tools } from "./Tools.tsx";
+import { Tools, TryButtons } from "./Tools.tsx";
 import { LoopView } from "./views.tsx";
 
 const VERSIONS = [
@@ -47,22 +45,13 @@ const VERSIONS = [
 const VIEWS = [
   { value: "piano", label: "Piano" },
   { value: "roll", label: "Roll" },
-  { value: "tools", label: "Tools" },
 ];
 const LENGTHS = LOOP_BARS.map((bars) => ({ value: bars, label: bars ? barsText(bars) : "Fit chords" }));
-const HELD_NOTES = [
-  { value: "ring", label: "Keep ringing" },
-  { value: "again", label: "Are struck again" },
-];
-const SPLIT = [
-  { value: "one", label: "Share a channel" },
-  { value: "each", label: "A channel each" },
-];
 
 /** Writes a loop of chords, one move at a time, and plays it. */
 export const ChordsTab = () => {
   const state = useValue(chords);
-  const { bars, channel, bassChannel, strikeAgain, split, muted, slot, view } = state;
+  const { bars, muted, slot, view } = state;
   const { isOpen } = useValue(tools);
 
   useEffect(() => {
@@ -94,11 +83,8 @@ export const ChordsTab = () => {
           />
           <Toggle
             options={VIEWS}
-            value={isOpen ? "tools" : view}
-            onValueChange={(next) => {
-              setTools({ isOpen: next === "tools" });
-              if (next !== "tools") setView(next as View);
-            }}
+            value={view}
+            onValueChange={(next) => setView(next as View)}
             ariaLabel="View"
             uniformWidth
             fullWidth
@@ -106,36 +92,11 @@ export const ChordsTab = () => {
           <MuteButton name="the chords" muted={muted} onClick={() => setMuted(!muted)} />
         </>
       }
+      own={{ label: "Doors", isOpen, setOpen: (next) => setTools({ isOpen: next }), content: <Tools /> }}
       foot={state.trying ? <TryButtons /> : <LoopButtons />}
-      settings={
-        <>
-          <ChannelSelect
-            label={split ? "First channel" : "Channel"}
-            value={channel}
-            onValueChange={(next) => setOutput({ channel: next })}
-          />
-          <ChannelSelect
-            label="Bass channel"
-            value={bassChannel}
-            onValueChange={(next) => setOutput({ bassChannel: next })}
-          />
-          <Select
-            label="Voices"
-            options={SPLIT}
-            value={split ? "each" : "one"}
-            onValueChange={(next) => setOutput({ split: next === "each" })}
-          />
-          <Select
-            label="Notes that stay"
-            options={HELD_NOTES}
-            value={strikeAgain ? "again" : "ring"}
-            onValueChange={(next) => setOutput({ strikeAgain: next === "again" })}
-          />
-        </>
-      }
     >
       <Loop />
-      {isOpen ? <Tools /> : <Hits />}
+      <Hits />
     </TabPage>
   );
 };
@@ -149,7 +110,7 @@ const Loop = () => {
   const { bars, view, selected, voice } = state;
   const shown = shownLoop(state);
   const isOn = useIsOn(chordsPlayer);
-  const isPlay = page !== "write" && (isOn || isKeepable(state));
+  const isPlay = page !== "write" && !isOpen && (isOn || isKeepable(state));
   const step = useSongStep(isPlay && isOn && state.play.mutate > 0);
   const mutated = step === null ? [] : performanceAt(step).loop;
   const loop = isPlay
@@ -160,7 +121,7 @@ const Loop = () => {
     : shown;
   return (
     <LoopView
-      view={isOpen ? "tools" : view}
+      view={view}
       loop={loop}
       played={fitLoop(loop, bars)}
       selected={selected}
@@ -193,15 +154,3 @@ const LoopButtons = () => {
     </Button>
   ));
 };
-
-/** Keeps or drops what is being tried. */
-const TryButtons = () => (
-  <>
-    <Button type="button" onClick={keepTrying}>
-      Keep
-    </Button>
-    <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
-      Cancel
-    </Button>
-  </>
-);

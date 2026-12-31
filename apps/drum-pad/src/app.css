@@ -8,6 +8,8 @@ html {
   text-size-adjust: 100%;
 }
 body {
+  --lane-name: 52px;
+  --step-gap: 3px;
   background: var(--bg);
   color: var(--text-primary);
   font: 14px/1.5 var(--font-sans);
@@ -96,20 +98,35 @@ a {
 /* One row of a pattern. Every tab has the same columns, so the steps line up. */
 .lane-list {
   display: grid;
-  gap: 6px;
+  align-content: start;
+  gap: 10px;
 }
 .lane {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: var(--lane-name) minmax(0, 1fr);
   gap: 8px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.1;
 }
-.lane small {
+.lane-name {
+  align-self: center;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: 600 12px/1.1 var(--font-sans);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.lane-name {
+  cursor: pointer;
+}
+.lane.chosen .lane-name {
+  color: var(--accent);
+}
+.lane-name small {
   display: block;
+  color: var(--text-secondary);
   font-size: 10px;
   font-weight: 400;
 }
@@ -184,7 +201,7 @@ a {
 }
 .half {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   gap: 12px;
 }
 .half-head {
@@ -193,7 +210,8 @@ a {
   gap: 8px;
 }
 /* The menus choose their own least width, which is too wide for three in a row on a phone. */
-.half-head button {
+.half-head button,
+.half > [aria-label="Page of knobs"] button {
   min-width: 0 !important;
   padding-inline: 2px !important;
 }
@@ -218,38 +236,44 @@ a {
 .mute[aria-pressed="true"] {
   color: #ef5b5b !important;
 }
-.settings-card summary {
-  color: var(--text-secondary);
+/* What the project shares, under both halves. */
+.project,
+.project > section {
+  display: grid;
+  gap: 12px;
+}
+.project h2 {
+  font-size: 13px;
   font-weight: 600;
-  text-align: center;
-  list-style: none;
-  cursor: pointer;
 }
-.settings-card summary::-webkit-details-marker {
-  display: none;
+.project-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
 }
-.settings-card summary::after {
-  content: " +";
-}
-.settings-card[open] summary::after {
-  content: " −";
-}
-.settings-card .settings {
-  margin-top: 12px;
+.project-row > button {
+  grid-column: 1 / -1;
 }
 /* Two halves on a laptop. */
 @media (min-width: 800px) {
+  body {
+    --lane-name: 64px;
+    --step-gap: 4px;
+  }
   .halves {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .half {
-    min-height: 660px;
-  }
-  .half-body > .lane-list {
-    height: 100%;
-    align-content: space-between;
+    min-height: 560px;
   }
   .settings {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .project-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 96px;
+  }
+  .project-row > button {
+    grid-column: auto;
   }
 }

@@ -32,7 +32,7 @@ In Settings > MIDI Config (menu names can vary by OS version):
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
 Tap Start on a tab and it waits for play on the box, then starts and stops with it. When
-the box sends no clock, the page plays at its own tempo, set in Settings. A line under
+the box sends no clock, the page plays at its own tempo, set at the bottom. A line under
 Start says what to do when the two can't play together.
 
 ## The screen
@@ -55,7 +55,12 @@ the two change together:
 Drag a knob up or down. A double tap puts it back, or presses it if it has nowhere to go back
 to: a note becomes a rest, and a voice is pinned. Round buttons need one tap.
 
-**Settings**, under both halves, holds the channels, the device, the timing and the controller.
+The knobs are there to mirror an E16. What is easier with a finger or a mouse has its own
+control: tap the squares to write steps, and pick chords on **Doors**, the page before the knobs
+on the Chords tab.
+
+**The project's settings are at the bottom,** the same under every tab: the key, the tempo, the
+device and when notes are sent. **Channels** opens the rest for each tab, and the controllers.
 
 ## Drums
 
@@ -64,10 +69,10 @@ the box's tempo, start, stop, continue and song position, and keeps playing whil
 other tabs are open. If the box was already playing when the page opened, stop
 it and press play again so the page knows where the bar starts.
 
-**Write steps.** Tap a line to choose it. Its steps are under the lines, large enough to tap. Tap one to write a hit, an accent or
-a ghost, whichever is chosen below them. Tapping it again silences it. A step you wrote has
-a dot, and no knob takes it away. Each line plays the pad you choose on it, and there can
-be up to eight.
+**Write steps.** Each line is a row of 16 small squares, with more rows of 16 when it is longer.
+Tap a square to write a hit, an accent or a ghost, whichever is chosen below. Tapping it again
+silences it. A step you wrote has a dot, and no knob takes it away. Tap a line's name to choose
+it. The Pad knob says which pad it plays, and there can be up to eight lines.
 
 **Shape one line or all of them.** The switch above the lines says which, for the knobs and the mute.
 
@@ -75,7 +80,7 @@ be up to eight.
 | ------- | --------------------------------------------------------- | ------------------------------------------------- |
 | Density | How many hits it plays besides the ones you wrote         | One hit per line, through each line as it is at 50, to busy |
 | Shift   | Moves the line later, up to 15 steps                      | Moves lines 2–4 later by different amounts        |
-| Loops   | How many steps before it repeats, up to 32                | Shortens lines 2–4 by 1, 3 and 5 steps, so they drift apart |
+| Loops   | How many steps before it repeats, up to 64                | Shortens lines 2–4 by 1, 3 and 5 steps, so they drift apart |
 | Drop    | Skips more hits by chance                                 | The same, and line 1 least                        |
 | Swing   | Delays every second step for all lines, up to a triplet feel | The same                                       |
 | Accent  | Every hit equal, to strong beats and quiet off-beats      | The same                                          |
@@ -98,7 +103,7 @@ first. Stop anywhere to keep playing a beat in between. The steps and knobs chan
 you hear most of; a step written in between goes into both. Copy starts one beat from the
 other.
 
-Channel and Pads play set what the pads send:
+Channel and Pads play, under **Channels**, set what the pads send:
 
 | Pads play           | Notes sent | On the Digitakt II               |
 | ------------------- | ---------- | -------------------------------- |
@@ -151,7 +156,7 @@ new notes. Every knob is explained in [`design/melodics.md`](../../design/melodi
 
 - **New row** picks new notes, and **Back** returns to any of the last 16 rows.
 - **Drag a note** to change its pitch, and tap it to pin it, so Mutate leaves it alone.
-- **B plays A's notes,** in Settings, makes B read A's notes through its own rhythm.
+- **B plays A's notes,** under Channels, makes B read A's notes through its own rhythm.
 - **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
   portamento on LEGATO ONLY.
 
@@ -174,13 +179,13 @@ copy of a bar or two of what the line plays, and **Row** goes back to it. Your n
 - **Add** copies the chosen note after itself, **Delete** closes the gap, and **Pin** keeps Mutate
   away from it. **Back** undoes the last 16 changes.
 - **The numbers on the keys** count from the root of the key.
-- **Chords move them,** in Settings, says what your notes do while the Chords tab plays. Off, they stay at the
+- **Chords move Line A** and **Line B,** under Channels, say what your notes do while the Chords tab plays. Off, they stay at the
   pitch you wrote while the chords change under them. On, they are steps up and down from each
   chord's root, so the whole line moves with it. Transpose, Register and Key move them either way.
 - **The keyboard is the 25 keys around the line's Register,** and every note stays on it. The keys
   can write notes outside the scale too.
 - **A MIDI keyboard** connected to the phone or computer writes notes too, while My notes is open.
-  If it arrives through the box's port, choose its channel under **MIDI keyboard** in Settings.
+  If it arrives through the box's port, choose its channel under **MIDI keyboard** under Channels.
 
 ## Record into the box
 
@@ -369,10 +374,10 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
   loop, and Stop then Start puts it back in step with the song.
 - **A and B trade places in time:** the other version carries on from the same step after
   its top, so you compare the same moment. One that is shorter wraps around.
-- **Notes that stay,** in Settings: a note shared by two chords keeps ringing, or is struck again.
+- **Notes that stay,** under Channels: a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
 
-- **Voices,** in Settings: all on one channel, or a channel each, counted up from the first. Drift needs
+- **Voices,** under Channels: all on one channel, or a channel each, counted up from the first. Drift needs
   a channel each.
 
 - **Mute,** the speaker above the chords, silences the chords. Record still records them.
@@ -413,19 +418,19 @@ They are two separate loops. The marks under the chord names show every strike.
 - **Record** goes on until the hits and the chords line up again if that fits in 8 bars, and
   otherwise lasts one loop.
 
-### Tools
+### Doors and other tools
 
 | Tool | What it does to the selected chord |
 | --- | --- |
 | Doors | Moves out of the chord before, from near, sharing two notes, to farthest, sharing none. Tap one to hear the move, then Keep |
-| Shade | The same chord from darker and brighter scales, around its root or in the key set on the Melodics tab |
+| Shade | The same chord from darker and brighter scales, around its root or in the project's key |
 | Color | The chord types on its root, from bare to clouded, or any root and type |
 | Bass | Other bass notes under it. Hold puts its bass under every chord |
 | Line | Walks one voice down or up through the chords after it, or holds it, and finds chords that hold each note |
 | Bridge | Puts chords between it and another one, each a small step on. They share its time, so the loop keeps its length |
 | Shift | Moves the whole shape, with the bass or without |
 
-**Tools**, beside Piano and Roll, opens them under the harmony. Doors, Line and Bridge are shown
+They are on the page called **Doors**, beside the pages of knobs, next to the pianos. Doors, Line and Bridge are shown
 and heard first, and change the loop only when you tap Keep, below them.
 
 ### Knobs

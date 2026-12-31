@@ -42,16 +42,27 @@ export const Choice = ({ label, children }: { label: string; children: ReactNode
   </div>
 );
 
+type LaneProps = {
+  name: string;
+  text: string;
+  isChosen?: boolean;
+  /** Makes the name a button. */
+  onChoose?: () => void;
+  children: ReactNode;
+};
 /** One row of a pattern, with its name and a few words beside it. */
-export const Lane = ({ name, text, children }: { name: ReactNode; text: string; children: ReactNode }) => (
-  <div className="lane">
-    <span>
-      {name}
-      <small>{text}</small>
-    </span>
-    {children}
-  </div>
-);
+export const Lane = ({ name, text, isChosen, onChoose, children }: LaneProps) => {
+  const Name = onChoose ? "button" : "span";
+  return (
+    <div className={isChosen ? "lane chosen" : "lane"}>
+      <Name className="lane-name" {...(onChoose && { type: "button", "aria-pressed": isChosen, onClick: onChoose })}>
+        {name}
+        <small>{text}</small>
+      </Name>
+      {children}
+    </div>
+  );
+};
 
 /** The mute of what is open, in the same place on every tab. */
 export const MuteButton = ({ name, muted, onClick }: { name: string; muted: boolean; onClick: () => void }) => (

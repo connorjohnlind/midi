@@ -35,8 +35,8 @@ export const WALKS = [
 
 /** How the tools are set. The knobs and the screen share it. */
 export const tools = createValue({
-  /** Whether they are open, in place of the melody, the bass and the hits. */
-  isOpen: false,
+  /** Whether they are open, in place of the knobs. */
+  isOpen: true,
   tool: "doors" as Tool,
   /** Its place in `REACHES`. */
   reach: 2,

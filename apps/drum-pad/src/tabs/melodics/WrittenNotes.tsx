@@ -10,8 +10,8 @@ const LANE_HEIGHT = 72;
 const LONG_LANE_HEIGHT = 40;
 const MOST_TALL_BARS = 2;
 /** On a laptop the bars share one height, and a few are no taller than this. */
-const WIDE_HEIGHT = 240;
-const WIDE_LANE_HEIGHT = 200;
+const WIDE_HEIGHT = 170;
+const WIDE_LANE_HEIGHT = 140;
 
 type WrittenNotesProps = {
   line: WrittenLine;

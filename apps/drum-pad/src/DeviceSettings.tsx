@@ -11,42 +11,47 @@ const TIMINGS = Array.from({ length: MOST_EARLY_MS + MOST_LATE_MS + 1 }, (_, i) 
   label: ms ? `${Math.abs(ms)} ms ${ms > 0 ? "earlier" : "later"}` : "0, no change",
 }));
 
-/** The box, when its notes go out, and the tempo when no box sends a clock. */
-export const DeviceSettings = () => {
-  const { outputs, output, early } = useValue(device.state);
-  const sync = useSync();
+/** The box or synth that plays. */
+export const DeviceSelect = () => {
+  const { outputs, output } = useValue(device.state);
   return (
-    <>
-      <Select
-        label="Device"
-        options={
-          outputs.length
-            ? outputs.map(({ id, name }) => ({ value: id, label: name }))
-            : [{ value: "", label: "No device" }]
-        }
-        value={output?.id ?? ""}
-        onValueChange={device.choose}
-        disabled={!output}
-      />
-      <Select label="Send notes" options={TIMINGS} value={early} onValueChange={device.setEarly} disabled={!output} />
-      {(sync === "own" || sync === "lost") && <Tempo />}
-    </>
+    <Select
+      label="Device"
+      options={
+        outputs.length
+          ? outputs.map(({ id, name }) => ({ value: id, label: name }))
+          : [{ value: "", label: "No device" }]
+      }
+      value={output?.id ?? ""}
+      onValueChange={device.choose}
+      disabled={!output}
+    />
   );
 };
 
-/** The page's own tempo, for when no box sends a clock. */
-const Tempo = () => {
+/** How early or late notes go out to the device. */
+export const TimingSelect = () => {
+  const { output, early } = useValue(device.state);
+  return (
+    <Select label="Send notes" options={TIMINGS} value={early} onValueChange={device.setEarly} disabled={!output} />
+  );
+};
+
+/** The page's own tempo. A box that sends a clock sets it instead. */
+export const Tempo = () => {
   const ownBpm = useValue(bpm);
+  const isFollowing = useSync() === "playing";
   const link = useValue(opened);
   const [shownLink, setShownLink] = useState({ link, count: 0 });
   if (shownLink.link !== link) setShownLink({ link, count: shownLink.count + 1 });
   return (
     <label className="tempo">
-      Tempo in BPM
+      {isFollowing ? "Tempo, from the box" : "Tempo in BPM"}
       <input
         // Opening or closing a link changes the tempo, so the field starts over.
         key={shownLink.count}
         type="number"
+        disabled={isFollowing}
         inputMode="numeric"
         min={MIN_BPM}
         max={MAX_BPM}

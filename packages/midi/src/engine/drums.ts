@@ -1,7 +1,7 @@
 /** The drum rules: lines that are generated, written by hand or both, and two beats to morph between. Pure functions, so the same input always plays the same. */
 import { euclid, mix, random, STEPS, writtenVelocity } from "./rhythm.ts";
 
-export const MOST_LOOP_STEPS = 32;
+export const MOST_LOOP_STEPS = 64;
 export const HIT = 100;
 export const ACCENT = 127;
 export const GHOST = 45;
@@ -53,6 +53,18 @@ const strengthOf = (step: number) => {
 export const loopsFor = (steps: number, most: number) => (steps - 1) / (most - 1);
 /** How many steps a line lasts by its own Loops knob. */
 export const loopOf = ({ knobs, most }: DrumLine) => 1 + Math.round(knobs.loops * (most - 1));
+
+/** The same line with a Loops knob that reaches as far as it does now. A saved line may have reached less. */
+export function withLongLoops(line: DrumLine): DrumLine {
+  if (line.most >= MOST_LOOP_STEPS) return line;
+  const loops = (value: number) => loopsFor(1 + Math.round(value * (line.most - 1)), MOST_LOOP_STEPS);
+  return {
+    ...line,
+    knobs: { ...line.knobs, loops: loops(line.knobs.loops) },
+    start: { ...line.start, loops: loops(line.start.loops) },
+    most: MOST_LOOP_STEPS,
+  };
+}
 
 /** The order Density follows: the given hits from strong to weak, then the step before each one, then the rest. */
 function orderFrom(hits: number[]): number[] {

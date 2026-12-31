@@ -2,7 +2,7 @@
 .notes-lane {
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: clamp(3px, 0.8vw, 4px);
+  gap: var(--step-gap);
   margin-bottom: 4px;
   touch-action: none;
   user-select: none;
@@ -103,9 +103,9 @@
 }
 @media (min-width: 800px) {
   .phrase-keys .keyboard {
-    --keyboard-height: 140px;
+    --keyboard-height: 112px;
   }
   .notes-lane {
-    --notes-height: 312px;
+    --notes-height: 236px;
   }
 }

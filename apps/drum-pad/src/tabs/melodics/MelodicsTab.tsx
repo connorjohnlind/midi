@@ -1,56 +1,39 @@
-import { cellAt, lanesOf, type LineId, type Mode, NOTE_NAMES, STEPS } from "@connorjohnlind/midi";
-import { Button, Select, type StepLevel, StepRow, Toggle, useValue } from "@connorjohnlind/ui";
+import { cellAt, lanesOf, type LineId, STEPS } from "@connorjohnlind/midi";
+import { Button, type StepLevel, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
-import { BarsSelect, ChannelSelect, Choice, Lane, MuteButton } from "../../components.tsx";
-import { useIsOn, useIsWide, useSongStep } from "../../hooks.ts";
+import { BarsSelect, Lane, MuteButton } from "../../components.tsx";
+import { useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony, swing } from "../../services.ts";
 import { goToPage } from "../../surface.ts";
+import { StepGrid } from "../../StepGrid.tsx";
 import { TabPage } from "../../TabPage.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
 import { LINE_NAMES, shownLine } from "./controls.ts";
 import { melodics, melodicsPlayer, melodicsTake, startRow, takeBars } from "./melodics.ts";
 import { NotesLane } from "./NotesLane.tsx";
-import { keyboardChannel, openLine, songStepNow } from "./phrase.ts";
+import { openLine, songStepNow } from "./phrase.ts";
 import { PhraseEditor, PhraseTools } from "./PhraseEditor.tsx";
 import { WrittenNotes } from "./WrittenNotes.tsx";
 import "./melodics.css";
 
-const LANE_HEIGHT = { wide: 38, narrow: 24 };
 const LINES = [
   { value: "0", label: "A" },
   { value: "1", label: "B" },
 ];
-const MOVES = [
-  { value: "step", label: "Every step" },
-  { value: "hit", label: "Every hit" },
-];
-const OFF_ON = [
-  { value: "off", label: "Off" },
-  { value: "on", label: "On" },
-];
-const KEYBOARDS = [
-  { value: 0, label: "Its own port" },
-  ...Array.from({ length: 16 }, (_, i) => ({ value: i + 1, label: `Channel ${i + 1}` })),
-];
-const KEYS = (["minor", "major"] as Mode[]).flatMap((mode) =>
-  NOTE_NAMES.map((name, root) => ({ value: `${root} ${mode}`, label: `${name} ${mode}` })),
-);
-
 export const MelodicsTab = () => {
   const id = useValue(shownLine);
-  const { lines, linked, restart } = useValue(melodics.state);
-  const key = useValue(harmony.key);
+  const { lines } = useValue(melodics.state);
+  useValue(harmony.key);
   const sharedSwing = useValue(swing);
   const isOn = useIsOn(melodicsPlayer);
   const { phase } = useValue(melodicsTake.state);
   const songStep = useSongStep(isOn || phase === "recording");
   const bars = useValue(takeBars);
 
-  const { channel, muted, everyHit } = lines[id];
+  const { muted, everyHit } = lines[id];
   const source = melodics.sourceOf(id);
   const isPhrase = source === "phrase";
   const written = source === "written" ? lines[id].written! : null;
-  const keyboard = useValue(keyboardChannel);
   const row = melodics.rowOf(id);
   const knobs = { ...lines[id].knobs, swing: sharedSwing };
   const lanes = lanesOf(row, knobs);
@@ -64,15 +47,12 @@ export const MelodicsTab = () => {
     return () => openLine.set(null);
   }, [id, isPhrase]);
 
-  const laneHeight = useIsWide() ? LANE_HEIGHT.wide : LANE_HEIGHT.narrow;
   const lane = (name: string, steps: boolean[], level: StepLevel) => (
     <Lane name={name} text={`${steps.length} steps`}>
-      <StepRow
-        label={name}
-        steps={steps.map((on) => (on ? level : null))}
+      <StepGrid
+        label={`${name}: ${steps.filter(Boolean).length} of ${steps.length} steps`}
+        steps={steps.map((on) => ({ level: on ? level : undefined }))}
         current={step === null ? null : step % steps.length}
-        columns={STEPS}
-        height={laneHeight}
       />
     </Lane>
   );
@@ -126,61 +106,6 @@ export const MelodicsTab = () => {
           </>
         )
       }
-      settings={
-        <>
-          <Select
-            label="Key"
-            options={KEYS}
-            value={`${key.root} ${key.mode}`}
-            onValueChange={(next) => {
-              const [root, mode] = next.split(" ");
-              harmony.key.set({ root: Number(root), mode: mode as Mode });
-            }}
-          />
-          <ChannelSelect
-            label={`${name} channel`}
-            value={channel}
-            onValueChange={(next) => melodics.change(id, { channel: next })}
-          />
-          {isPhrase && (
-            <Select label="MIDI keyboard" options={KEYBOARDS} value={keyboard} onValueChange={keyboardChannel.set} />
-          )}
-          {isPhrase && (
-            <Switch
-              label="Chords move them"
-              value={melodics.followsChords(id)}
-              onValueChange={(next) => melodics.setFollows(id, next)}
-            />
-          )}
-          {source === "row" && (
-            <Choice label="Notes move">
-              <Toggle
-                options={MOVES}
-                value={everyHit ? "hit" : "step"}
-                onValueChange={(next) => melodics.change(id, { everyHit: next === "hit" })}
-                ariaLabel="Notes move"
-                size="xs"
-                uniformWidth
-                fullWidth
-              />
-            </Choice>
-          )}
-          {source !== "written" && (
-            <Switch
-              label="Restart every 8 bars"
-              value={restart}
-              onValueChange={(next) => melodics.state.set({ ...melodics.state.get(), restart: next })}
-            />
-          )}
-          {!lines.some((line) => line.written) && (
-            <Switch
-              label="B plays A’s notes"
-              value={linked}
-              onValueChange={(next) => melodics.state.set({ ...melodics.state.get(), linked: next })}
-            />
-          )}
-        </>
-      }
     >
       {isPhrase ? (
         <PhraseEditor id={id} step={songStep} />
@@ -208,18 +133,3 @@ export const MelodicsTab = () => {
     </TabPage>
   );
 };
-
-type SwitchProps = { label: string; value: boolean; onValueChange: (value: boolean) => void };
-const Switch = ({ label, value, onValueChange }: SwitchProps) => (
-  <Choice label={label}>
-    <Toggle
-      options={OFF_ON}
-      value={value ? "on" : "off"}
-      onValueChange={(next) => onValueChange(next === "on")}
-      ariaLabel={label}
-      size="xs"
-      uniformWidth
-      fullWidth
-    />
-  </Choice>
-);

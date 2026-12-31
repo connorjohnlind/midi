@@ -26,7 +26,7 @@ const MELODY_LOW = 48;
  * Three 25-key pianos, for the melody, the harmony and the bass. On a phone one is open
  * and the others are strips; choosing a voice opens its piano.
  */
-export const Pianos = ({ isAlone = false, ...props }: DrawingProps & { isAlone?: boolean }) => {
+export const Pianos = (props: DrawingProps) => {
   const isWide = useIsWide();
   const [isMelody, setIsMelody] = useState(false);
   const isBass = props.voice === 0;
@@ -34,8 +34,6 @@ export const Pianos = ({ isAlone = false, ...props }: DrawingProps & { isAlone?:
     setIsMelody(false);
     if ((voice === 0) !== isBass) selectVoice(voice);
   };
-  // Beside the tools there is room for the harmony alone.
-  if (isAlone) return <ChordPiano {...props} part={HARMONY} isOpen onOpen={() => {}} />;
   return (
     <div className="pianos">
       <Melody isOpen={isWide || isMelody} onOpen={() => setIsMelody(true)} />

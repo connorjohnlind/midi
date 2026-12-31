@@ -220,11 +220,11 @@ test("a controller writes a long line one bar at a time", () => {
   fresh();
   clearHits();
   turn("loops", 1);
-  assert.equal(barCount(), 2);
+  assert.equal(barCount(), 4);
   writeBar.set(1);
   controller.receive([0x9a, 2, 100]);
   assert.deepEqual([levelAt(17), levelAt(1)], ["hit", "off"]);
-  turn("loops", 0.4);
+  turn("loops", 0.2);
   assert.equal(firstWritten(), 0);
   writeBar.set(0);
 });

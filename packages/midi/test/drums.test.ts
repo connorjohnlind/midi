@@ -12,6 +12,8 @@ import {
   lineFrom,
   linesAt,
   loopsFor,
+  MOST_LOOP_STEPS,
+  withLongLoops,
   writeStep,
   writtenLine,
 } from "../src/engine/drums.ts";
@@ -27,10 +29,10 @@ const hitsIn = (shape: string) => [...shape].flatMap((step, i) => (step === "x" 
 test("Density adds one hit at a time and never moves one", () => {
   for (let seed = 0; seed < 40; seed++) {
     for (const line of [0, 1, 2, 3]) {
-      for (const steps of [16, 11, 32]) {
+      for (const steps of [16, 11, 32, 64]) {
         let before: number[] = [];
         for (let count = 0; count <= steps; count++) {
-          const knobs = { density: count / steps, loops: loopsFor(steps, 32) };
+          const knobs = { density: count / steps, loops: loopsFor(steps, MOST_LOOP_STEPS) };
           const now = hitsIn(shapes(both(withKnobs(evenLine(seed, line), knobs)))[0]);
           assert.equal(now.length, count);
           assert(before.every((step) => now.includes(step)));
@@ -61,8 +63,8 @@ test("Shift moves the whole line, written steps too", () => {
 
 test("a step is written where it is shown", () => {
   for (const shift of [0, 5 / 15]) {
-    for (const steps of [16, 13, 32]) {
-      const beats = both(withKnobs(evenLine(3, 2), { shift, loops: loopsFor(steps, 32) }));
+    for (const steps of [16, 13, 32, 64]) {
+      const beats = both(withKnobs(evenLine(3, 2), { shift, loops: loopsFor(steps, MOST_LOOP_STEPS) }));
       for (let step = 0; step < steps; step++) {
         const [before] = shapes(beats);
         const isHit = before[step] === "x";
@@ -141,4 +143,14 @@ test("a loop can start over in the middle of the song", () => {
     [16, 21, 23].map((step) => drumVelocityAt(beats, lines, 0, step, 16) > 0),
     [true, false, true],
   );
+});
+
+test("a line saved when loops were shorter keeps its loop, its hits and what the reset gives back", () => {
+  for (const steps of [1, 7, 16, 20, 32]) {
+    const old = { ...withKnobs(evenLine(3, 1), { loops: loopsFor(steps, 32) }), most: 32 };
+    const line = withLongLoops(old);
+    assert.equal(line.most, MOST_LOOP_STEPS);
+    assert.deepEqual(shapes(both(line)), shapes(both(old)));
+    assert.deepEqual(shapes(both(withKnobs(line, line.start))), shapes(both(withKnobs(old, old.start))));
+  }
 });

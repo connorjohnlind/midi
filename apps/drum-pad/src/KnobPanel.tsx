@@ -1,5 +1,6 @@
 import { SURFACE_KNOBS, type SurfaceKnob, type SurfacePage } from "@connorjohnlind/midi";
 import { Knob, Toggle, useValue } from "@connorjohnlind/ui";
+import type { ReactNode } from "react";
 import { Icon, SPEAKER_OFF, SPEAKER_ON } from "./components.tsx";
 import { useIsWide, useSongStep } from "./hooks.ts";
 import { goToPage, hasPage, knobPage, knobsChanged, knobsNow } from "./surface.ts";
@@ -10,6 +11,7 @@ const SIZE = { wide: 64, narrow: 48 };
 const LEAST_SMOOTH = 11;
 /** Longer text goes under the name, where there is room. */
 const MOST_INSIDE = 6;
+const OWN = "own";
 const PAGES: { value: SurfacePage; label: string }[] = [
   { value: "core", label: "Core" },
   { value: "write", label: "Write" },
@@ -30,8 +32,11 @@ const ICONS: Record<string, string> = {
   All: SPEAKER_ON,
 };
 
+/** A page of controls made for a finger or a mouse, before the pages of knobs. */
+export type OwnPage = { label: string; isOpen: boolean; setOpen: (isOpen: boolean) => void; content: ReactNode };
+
 /** The 16 knobs as an E16 has them, four to a row, on the same pages. */
-export const KnobPanel = () => {
+export const KnobPanel = ({ own }: { own?: OwnPage }) => {
   const { page } = useValue(knobPage);
   useValue(knobsChanged);
   // Some knobs show what sounds, so they are drawn again on every step.
@@ -40,18 +45,28 @@ export const KnobPanel = () => {
   return (
     <section className="card half" aria-label="Knobs">
       <Toggle
-        options={PAGES.map((each) => ({ ...each, disabled: !hasPage(each.value) }))}
-        value={page}
-        onValueChange={(next) => goToPage(next as SurfacePage)}
+        options={[
+          ...(own ? [{ value: OWN, label: own.label }] : []),
+          ...PAGES.map((each) => ({ ...each, disabled: !hasPage(each.value) })),
+        ]}
+        value={own?.isOpen ? OWN : page}
+        onValueChange={(next) => {
+          own?.setOpen(next === OWN);
+          if (next !== OWN) goToPage(next as SurfacePage);
+        }}
         ariaLabel="Page of knobs"
         uniformWidth
         fullWidth
       />
-      <div className="knob-panel">
-        {Array.from({ length: SURFACE_KNOBS }, (_, i) => (
-          <Place key={`${page} ${i}`} knob={knobs[i] ?? null} />
-        ))}
-      </div>
+      {own?.isOpen ? (
+        own.content
+      ) : (
+        <div className="knob-panel">
+          {Array.from({ length: SURFACE_KNOBS }, (_, i) => (
+            <Place key={`${page} ${i}`} knob={knobs[i] ?? null} />
+          ))}
+        </div>
+      )}
     </section>
   );
 };

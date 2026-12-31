@@ -2,6 +2,7 @@ import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useLayoutEffect } from "react";
 import { ConnectionNotice } from "./Notice.tsx";
 import { keep, opened, type Part, putBack } from "./opened.ts";
+import { ProjectSettings } from "./ProjectSettings.tsx";
 import { connect, connection } from "./services.ts";
 import { chooseTab, tab as shownTab, TAB_OPTIONS, type TabName } from "./tab.ts";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
@@ -45,6 +46,7 @@ export const App = () => {
       )}
       <LinkNote />
       <Tab />
+      <ProjectSettings />
     </main>
   );
 };
