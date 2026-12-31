@@ -3,13 +3,15 @@
  * the loop as written and never change it. Pure functions: the same step always
  * plays the same, so a take records what you heard.
  */
-import { doors, type LoopChord, mod, sum, VOICES } from "./chords.ts";
+import { doors, fitLoop, type LoopChord, mod, sum, VOICES } from "./chords.ts";
 import { colors, revoice, shades, spreads, turnTo } from "./chordTools.ts";
-import { euclid, mix, random, STEPS } from "./rhythm.ts";
+import { mix, random, STEPS } from "./rhythm.ts";
 
 export type PlayKnobId =
-  | "density"
-  | "shift"
+  | "hits"
+  | "start"
+  | "span"
+  | "push"
   | "pace"
   | "drop"
   | "swing"
@@ -25,12 +27,19 @@ export type PlayKnobId =
   | "drift"
   | "voices";
 /** Every knob runs from 0 to 1. */
-export type PlayKnobs = Record<PlayKnobId, number>;
+export type PlayKnobs = Record<PlayKnobId, number> & {
+  /** The hits put in or taken out by hand, as steps counted from Start. */
+  taps?: number[];
+  /** Whether a chord is also struck as it starts, between the hits. */
+  onChange?: boolean;
+};
 
 /** With every knob here the loop plays as written. */
 export const PLAY_START: PlayKnobs = {
-  density: 0,
-  shift: 0,
+  hits: 0,
+  start: 0,
+  span: 14 / 30,
+  push: 0.5,
   pace: 0.5,
   drop: 0,
   swing: 0,
@@ -48,6 +57,10 @@ export const PLAY_START: PlayKnobs = {
 };
 
 const PACES = [0.5, 1, 2];
+const SPANS = [2, 32];
+export const MOST_HITS = 16;
+/** The most Push moves the chords, in 16ths. */
+const MOST_PUSH = 8;
 const MOST_TURNS = 4;
 /** How many 16ths each voice lingers for, bass first, with Linger all the way up. The top voice leads. */
 const LINGER = [0, 2, 6, 4, 0];
@@ -58,8 +71,41 @@ const WRITTEN_VELOCITY = 100;
 const DRIFT_SPEEDS = [0.11, 0.17, 0.23, 0.13, 0.19];
 
 export const paceOf = ({ pace }: PlayKnobs) => PACES[Math.round(pace * (PACES.length - 1))];
-export const pulsesOf = ({ density }: PlayKnobs) => Math.round(density * STEPS);
-export const pushOf = ({ shift }: PlayKnobs) => Math.round(shift * (STEPS - 1));
+/** How many steps the row of hits has before it starts over. */
+export const spanOf = ({ span }: PlayKnobs) => Math.round(mix(SPANS[0], SPANS[1], span));
+/** The step the row starts on. */
+export const startOf = (knobs: PlayKnobs) => Math.round(knobs.start * (spanOf(knobs) - 1));
+/** How many 16ths early the chords change, or late when it is below 0. */
+export const pushOf = ({ push }: PlayKnobs) => Math.round((push - 0.5) * 2 * MOST_PUSH);
+
+/**
+ * Whether the row has a hit at a step of the song. Hits are spread as evenly as
+ * they fit, then moved later by Start. A tapped step is the other way round.
+ */
+export function isHit(step: number, knobs: PlayKnobs): boolean {
+  const span = spanOf(knobs);
+  const place = mod(step - startOf(knobs), span);
+  const pulses = Math.min(span, Math.round(knobs.hits * MOST_HITS));
+  return (place * pulses) % span < pulses !== Boolean(knobs.taps?.includes(place));
+}
+/** The steps of the row that have a hit. */
+export const hitSteps = (knobs: PlayKnobs) =>
+  Array.from({ length: spanOf(knobs) }, (_, step) => step).filter((step) => isHit(step, knobs));
+/** Whether the row has any hits. Without them, each chord is struck once, as it starts. */
+export const hasHits = (knobs: PlayKnobs) => (knobs.hits > 0 || !!knobs.taps?.length) && hitSteps(knobs).length > 0;
+/** Whether a chord that is due waits for the next hit. */
+export const waitsForHit = (knobs: PlayKnobs) => !knobs.onChange && hasHits(knobs);
+/** The steps from each hit to the next, such as 3, 3, 4, 3, 3. */
+export function hitGaps(knobs: PlayKnobs): number[] {
+  const steps = hitSteps(knobs);
+  return steps.map((step, i) => (steps[i + 1] ?? steps[0] + spanOf(knobs)) - step);
+}
+/** Puts a hit on a step of the row, or takes it out. */
+export function tapHit(step: number, knobs: PlayKnobs): PlayKnobs {
+  const place = mod(step - startOf(knobs), spanOf(knobs));
+  const taps = knobs.taps ?? [];
+  return { ...knobs, taps: taps.includes(place) ? taps.filter((each) => each !== place) : [...taps, place] };
+}
 /** How many steps a knob that starts in the middle is turned, down or up. */
 export const turnsOf = (value: number) => Math.round((value - 0.5) * 2 * MOST_TURNS);
 export const voiceCount = ({ voices }: PlayKnobs) => 2 + Math.round(voices * 2);
@@ -70,6 +116,7 @@ export const isThinned = (voice: number, knobs: PlayKnobs) =>
 /** The loop with Pace, Shade, Color, Spread, Register and Linger on top. `home` is the note Shade is counted from. */
 export function performLoop(loop: LoopChord[], knobs: PlayKnobs, home: number): LoopChord[] {
   const pace = paceOf(knobs);
+  let end = 0;
   const turns = {
     shade: turnsOf(knobs.shade),
     color: turnsOf(knobs.color),
@@ -77,7 +124,10 @@ export function performLoop(loop: LoopChord[], knobs: PlayKnobs, home: number): 
     register: turnsOf(knobs.register),
   };
   return loop.map((written) => {
-    const chord = { ...written, length: written.length / pace };
+    // Rounded where it starts and ends, so an odd length at double speed doesn't add up to a drift.
+    const start = end;
+    end += written.length / pace;
+    const chord = { ...written, length: Math.round(end) - Math.round(start) };
     if (turns.shade) chord.notes = turnTo(shades(chord, home), chord.notes, turns.shade);
     if (turns.color) chord.notes = turnTo(colors(chord), chord.notes, turns.color);
     if (turns.spread) chord.notes = turnTo(spreads(chord), chord.notes, turns.spread);
@@ -101,14 +151,33 @@ export function mutateLoop(loop: LoopChord[], { mutate }: PlayKnobs, round: numb
   return loop.with(index, { ...loop[index], notes: found[Math.floor(random(round, 23) * found.length)].notes });
 }
 
+/** The knobs whose result Keep can write into the loop. The others are about time, and stay as they are. */
+const KEPT: PlayKnobId[] = ["shade", "color", "spread", "register", "mutate"];
+/** Whether Keep would change anything. */
+export const canKeep = (knobs: PlayKnobs) =>
+  KEPT.some((id) => (id === "mutate" ? knobs.mutate > 0 : turnsOf(knobs[id]) !== 0));
+/** The loop with what is heard in a round written into it, and the knobs that made it, back at their start. */
+export function keepHeard(loop: LoopChord[], bars: number, knobs: PlayKnobs, home: number, round: number) {
+  const whole = performLoop(loop, { ...knobs, pace: PLAY_START.pace, linger: 0 }, home);
+  const played = mutateLoop(fitLoop(whole, bars), knobs, round);
+  return {
+    loop: whole.map((chord, i) => ({ ...chord, notes: played[i]?.notes ?? chord.notes })),
+    knobs: keptKnobs(PLAY_START),
+  };
+}
+/** Only the knobs that Keep puts back. */
+export const keptKnobs = (knobs: PlayKnobs): Partial<PlayKnobs> =>
+  Object.fromEntries(KEPT.map((id) => [id, knobs[id]]));
+
 /**
  * How hard the chord is struck at a step, from 1 to 127, or 0 when it isn't.
- * `start` is where the chord starts and `round` where the loop does.
+ * `start` is where the chord starts and `round` where the loop does. Hits in the
+ * row strike whichever chord is due.
  */
 export function strikeAt(step: number, start: number, round: number, knobs: PlayKnobs): number {
   const isFirst = step === start;
-  const pulses = pulsesOf(knobs);
-  if (!isFirst && !(pulses && euclid(pulses, STEPS, pushOf(knobs))[mod(step, STEPS)])) return 0;
+  const isStruck = (isFirst && !waitsForHit(knobs)) || (hasHits(knobs) && isHit(step, knobs));
+  if (!isStruck) return 0;
   // A chord's own strike drops out less often than the ones between.
   if (random(step - round, 24) < knobs.drop * (isFirst ? 0.5 : 0.9)) return 0;
   if (isFirst) return WRITTEN_VELOCITY;

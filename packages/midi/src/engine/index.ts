@@ -9,9 +9,9 @@ export * from "./take.ts";
 export * from "./transport.ts";
 export * from "./value.ts";
 export {
-  CHORD_LENGTHS,
   CHORD_TYPES,
   HIGHEST_NOTE,
+  LONGEST_CHORD,
   LOWEST_NOTE,
   MAX_CHORDS,
   VOICES,

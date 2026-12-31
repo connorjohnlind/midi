@@ -109,8 +109,7 @@ https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab
 - **Drums:** up to 16, each with its own name of up to six letters and one digit, starting
   with a capital. `src/tabs/drums/pattern.ts` lists the names the page knows and the pad
   each plays. Change a drum's pad on its line, and later links use it too.
-- **Chords:** one to eight, in order. A length is 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28
-  or 32. Write sharps as flats, `Gb4` for F♯4, or as `F%234`.
+- **Chords:** one to eight, in order. A length is a whole number from 1 to 64. Write sharps as flats, `Gb4` for F♯4, or as `F%234`.
 - **Melodies:** one note at a time on each line, from C0 to G9, one start to a step. A note
   ends when the next one starts, if not before. They play as written, whatever the chords
   are. A line the link leaves out is muted.
@@ -190,7 +189,7 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | 1 | Drums, all lines: 1 to 6 |
 | 2 | Melodics line A: 1 to 16, in the page's order |
 | 3 | Melodics line B: 1 to 16 |
-| 4 | Chords, Play: 1 to 16 |
+| 4 | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
 | 5 | Chords, Write: 1 to 16 |
 | 6 | Mix: mutes, on every tab |
 | 11 | Drums, Write: the first 16 steps of the open line. Turn for silent, ghost, hit or accent; press to write or silence |
@@ -253,6 +252,18 @@ turn for silent, ghost, hit or accent, or tap to write and silence.
 - **Over Bluetooth** the message with the names may be too long for some adapters. The rings
   and knobs still work, and the page shows the names.
 
+On **Chords** the first page has these. Spread, Linger, Shade, Drift and Voices are the
+second values of Register, Strum, Color, Pace and Gate.
+
+| | | | |
+| --- | --- | --- | --- |
+| Hits. Tap: mute | Start. Tap: chords wait for a hit, or are also struck as they start | Span. Tap: back to 16 | Drop |
+| Swing | Accent | Gate | Strum |
+| Mutate | Back: tap or turn left to undo | Push | Pace |
+| Color | Register | | Keep: tap |
+
+Steps of the row are tapped in on the page.
+
 ## Timing
 
 **Send notes** sets how many milliseconds early or late notes go out. Every device starts
@@ -285,8 +296,11 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
 - **Above the chords:** move the selected chord left or right, add a copy after it, delete
   it, or undo any change. **A** and **B** hold two versions of the loop, each with its own
   Undo. B starts as a copy of A.
+- **Chord length:** drag the selected chord's right edge, or turn Length. It can be any
+  number of 16ths up to 64.
 - **Loop length:** the menu beside Record, in bars of 16 steps. Set it to match the box's
-  pattern; it never changes by itself. The last chord holds to the end, and chords past the
+  pattern; it never changes by itself. **Fit chords** makes the loop exactly as long as its
+  chords, so 7 and 11 steps loop every 18. In bars, the last chord holds to the end, and chords past the
   end are dimmed and aren't played. A loop from a link opens at the whole bars that hold its
   chords.
 - **Notes that stay:** a note shared by two chords keeps ringing, or is struck again.
@@ -295,7 +309,29 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
 - **Voices:** all on one channel, or a channel each, counted up from the first. Drift needs
   a channel each.
 
-While the loop plays, the Melodics tab follows its chords.
+- **Mute,** the speaker beside the loop length, silences the chords. Record still records them.
+
+While the loop plays, the Melodics tab follows its chords, muted or not.
+
+### Hits
+
+The row of hits says when chords are struck, and the chords under it say what is struck.
+They are two separate loops. The marks under the chord names show every strike.
+
+- **With no hits,** each chord is struck once, as it starts.
+- **Tap a step** to put a hit there or take it out, or turn **Hits** to spread up to 16 as
+  evenly as they fit. The line under the row counts the steps between them, such as 3 3 4 3 3.
+  Turning Hits clears what you tapped.
+- **Start** moves the whole row later.
+- **Span** is how many steps the row has, from 2 to 32. A row of 10 over a loop of 64 lands
+  on the chords in a new place each time round, and the page says when they line up again.
+- **Chords wait for a hit:** a new chord is heard at the next hit, and the one before rings
+  until then, so a chord can come in late or be passed over. **Also as they start** strikes
+  every new chord at once, with the hits in between.
+- **Push** changes the chords up to 8 steps early or late against the bar, while the hits
+  stay where they are. +2 is an 8th early.
+- **Record** goes on until the hits and the chords line up again if that fits in 8 bars, and
+  otherwise lasts one loop.
 
 ### Tools
 
@@ -325,16 +361,21 @@ Reach, which it puts back, and on Door and Line, which it keeps.
 | Chord: which is selected | Door | Reach: how far doors go | Register: the lowest voice over the top, or back |
 | Line, for the selected voice | Spread: from close to wide | Linger: how long the selected voice stays on the chord before | Length |
 
-**Play** moves the whole loop while it plays and never changes what you wrote. While it is
+**Play** moves the whole loop while it plays, and changes what you wrote only when you tap
+**Keep**. While it is
 open, the piano and the roll show what plays, and can't be edited. A double tap puts a knob
 back, and with every knob at its start the loop plays as written.
 
 | | | | |
 | --- | --- | --- | --- |
-| Density: extra strikes in each bar | Shift: moves them later | Pace: half, normal or double speed | Drop: leaves strikes out |
-| Swing | Accent: how much quieter the extra strikes are | Gate: from short to held | Strum: each voice after the one below |
-| Color | Spread | Linger: the inner voices arrive late | Register |
-| Mutate: now and then goes through a door for one chord | Shade, in the key | Drift: each voice slowly out of tune | Voices: four, three or two over the bass |
+| Drop: leaves strikes out | Swing | Accent: how much quieter the strikes inside a chord are | Pace: half, normal or double speed |
+| Gate: from short to held | Strum: each voice after the one below | Linger: the inner voices arrive late | Drift: each voice slowly out of tune |
+| Color | Spread | Register | Shade, in the key |
+| Voices: four, three or two over the bass | Mutate: now and then goes through a door for one chord | Keep | |
+
+**Keep** writes the chords as they sound now into the loop, and puts Color, Spread, Register,
+Shade and Mutate back. It sounds the same, and now you can edit it and turn those knobs
+again from there. Undo takes it back, with the knobs.
 
 Drift bends pitch, so it assumes the synth's bend range is two semitones. At half speed a
 loop takes twice its bars, and so does Record.

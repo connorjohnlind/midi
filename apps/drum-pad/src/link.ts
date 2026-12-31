@@ -1,7 +1,7 @@
 /** Reads the parts of a song written in a link. The README describes the format. Links can come from anyone, so nothing is guessed. */
 import {
-  CHORD_LENGTHS,
   HIGHEST_NOTE,
+  LONGEST_CHORD,
   type LoopChord,
   LOWEST_NOTE,
   MAX_CHORDS,
@@ -138,9 +138,9 @@ function readLoop(params: string[]): LoopChord[] {
   return params.map((text, i) => {
     const [names, time = String(BAR), ...rest] = text.split(":");
     const notes = names.split(",").map(noteNumber);
-    const length = whole(time, 1, Math.max(...CHORD_LENGTHS));
-    if (rest.length || length === null || !CHORD_LENGTHS.includes(length)) {
-      return refuse(`The length of chord ${i + 1} must be one of ${CHORD_LENGTHS.join(", ")}.`);
+    const length = whole(time, 1, LONGEST_CHORD);
+    if (rest.length || length === null) {
+      return refuse(`The length of chord ${i + 1} must be a whole number from 1 to ${LONGEST_CHORD}.`);
     }
     const isPlayable = notes.every(
       (note, at) => note >= LOWEST_NOTE && note <= HIGHEST_NOTE && (!at || note > notes[at - 1]),

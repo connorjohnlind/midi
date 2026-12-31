@@ -1,30 +1,26 @@
-import {
-  chordIndexAt,
-  type LoopChord,
-  moveVoice,
-  nameOf,
-  nameParts,
-  noteName,
-  STEPS,
-  VOICES,
-} from "@connorjohnlind/midi";
+import { type LoopChord, moveVoice, nameOf, nameParts, noteName, VOICES } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
-import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type PointerEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import {
   changeNotes,
   chords,
   chordsPlayer,
   chordsTake,
+  dueAt,
   hearing,
   performanceAt,
   remember,
   selectChord,
   selectVoice,
+  setLength,
   setNotes,
   togglePin,
   type View,
 } from "./chords.ts";
+import { harmony } from "../../services.ts";
+import { beatsText } from "./knobs.ts";
+import { strikesAround } from "./player.ts";
 import { isBlack, type PianoKey, pianoKeys, voiceFor } from "./keys.ts";
 
 const FIRST_WIDTH = 335;
@@ -57,9 +53,72 @@ export const LoopView = ({ view, ...props }: ViewProps & { view: View }) => {
         {loop.map(({ notes }, i) => (
           <ChartCell key={i} index={i} notes={notes} isSelected={i === selected} isPlayed={i < played.length} />
         ))}
+        {props.canEdit && <LengthHandle columns={columns} played={played} selected={selected} />}
       </div>
       <Drawing {...props} columns={columns} />
+      <Strikes columns={columns} />
       <Playhead columns={columns} />
+    </div>
+  );
+};
+
+/** Changes the selected chord's length by dragging its right edge, in 16ths. */
+const LengthHandle = ({ columns, played, selected }: { columns: Column[]; played: LoopChord[]; selected: number }) => {
+  const drag = useRef<{ from: number; length: number; perStep: number } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const { loop, bars } = useValue(chords);
+  // In a loop of a set length, the last chord holds to the end.
+  if (selected >= played.length || (bars && selected === played.length - 1)) return null;
+  const { from, share } = columns[selected];
+  const { length } = loop[selected];
+  const release = () => {
+    drag.current = null;
+    setIsDragging(false);
+  };
+  return (
+    <div
+      className="length-handle"
+      style={{ left: `${(from + share) * 100}%` }}
+      title="Drag to change the length"
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const { width } = event.currentTarget.parentElement!.getBoundingClientRect();
+        drag.current = { from: event.clientX, length, perStep: width * stepShare(played, loop.length) };
+        setIsDragging(true);
+      }}
+      onPointerMove={({ clientX }) => {
+        const now = drag.current;
+        if (now) setLength(now.length + (clientX - now.from) / now.perStep);
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+    >
+      {isDragging && (
+        <output>
+          {beatsText(length)} {length > 4 ? "beats" : "beat"}
+        </output>
+      )}
+    </div>
+  );
+};
+
+/** Every strike over the chords, and where each bar starts. It follows the loop, because hits can fall elsewhere each time round. */
+const Strikes = ({ columns }: { columns: Column[] }) => {
+  useValue(chords);
+  useValue(harmony.key);
+  const step = useSongStep(useIsOn(chordsPlayer)) ?? 0;
+  const left = (index: number, done: number) => `${(columns[index].from + columns[index].share * done) * 100}%`;
+  return (
+    <div className="strikes" aria-hidden="true">
+      {strikesAround(step, performanceAt(step)).map(
+        ({ index, done, velocity, isBar }, i) =>
+          columns[index] && (
+            <Fragment key={i}>
+              {isBar && i > 0 && <s style={{ left: left(index, done) }} />}
+              {velocity > 0 && <b style={{ left: left(index, done), height: 3 + velocity / 16 }} />}
+            </Fragment>
+          ),
+      )}
     </div>
   );
 };
@@ -70,10 +129,10 @@ const Playhead = ({ columns }: { columns: Column[] }) => {
   const isOn = useIsOn(chordsPlayer);
   const step = useSongStep(isOn || phase === "recording" || phase === "done");
   const heard = useValue(hearing);
-  const now = step === null ? null : chordIndexAt(performanceAt(step).loop, step);
+  const now = step === null ? null : dueAt(step);
   const column = columns[now?.index ?? heard ?? -1];
   if (!column) return null;
-  const done = now && step !== null ? (step - now.start) / (now.end - now.start) : 1;
+  const done = now ? now.done : 1;
   const percent = (share: number) => `${share * 100}%`;
   return (
     <div className="playhead" aria-hidden="true">
@@ -85,13 +144,17 @@ const Playhead = ({ columns }: { columns: Column[] }) => {
 
 type Column = { from: number; share: number };
 
+const LEAST = NARROWEST / FIRST_WIDTH;
+/** How much of the width a 16th adds to its chord. */
+const stepShare = (loop: LoopChord[], count: number) =>
+  (1 - LEAST * count) / loop.reduce((sum, { length }) => sum + length, 0);
+
 /** Each chord's part of the width. It follows the length, but stays wide enough to tap on a phone. */
 function columnsOf(loop: LoopChord[]): Column[] {
-  const total = loop.reduce((sum, { length }) => sum + length, 0);
-  const least = NARROWEST / FIRST_WIDTH;
+  const each = stepShare(loop, loop.length);
   let from = 0;
   return loop.map(({ length }) => {
-    const share = least + (1 - least * loop.length) * (length / total);
+    const share = LEAST + each * length;
     from += share;
     return { from: from - share, share };
   });
@@ -421,10 +484,6 @@ const Roll = ({ loop, played, selected, voice, canEdit, columns }: DrawingProps)
           moveTo(Math.max(region.low, Math.min(region.high, region.high - Math.floor((y - region.top) / region.row))));
         }}
       />
-      {barLines(played).map(({ index, done }) => {
-        const x = spans[index].x + spans[index].width * done;
-        return <line key={`${index}-${done}`} className="bar-line" x1={x} x2={x} y1={0} y2={height} />;
-      })}
       {spans.slice(1).map(({ x }) => (
         <line key={x} className="chord-line" x1={x} x2={x} y1={0} y2={height} />
       ))}
@@ -521,13 +580,6 @@ const Bar = ({ loop, index, voice, region, span, isSelected, isEdited, children 
 const barPath = (x: number, width: number, y: number, height: number, left: number, right: number) =>
   `M${x + left} ${y}h${width - left - right}q${right} 0 ${right} ${right}v${height - right * 2}q0 ${right} ${-right} ${right}` +
   `h${-(width - left - right)}q${-left} 0 ${-left} ${-left}v${-(height - left * 2)}q0 ${-left} ${left} ${-left}z`;
-
-/** Where each bar after the first starts, inside which chord, unless a chord starts there. */
-const barLines = (played: LoopChord[]) =>
-  Array.from({ length: Math.ceil(played.reduce((sum, { length }) => sum + length, 0) / STEPS) }, (_, i) => {
-    const { index, start, end } = chordIndexAt(played, i * STEPS);
-    return { index, done: (i * STEPS - start) / (end - start) };
-  }).filter(({ done }) => done);
 
 const Pin = ({ x, y }: { x: number; y: number }) => (
   <g className="pin" transform={`translate(${x} ${y})`}>

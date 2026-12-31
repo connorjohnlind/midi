@@ -5,6 +5,7 @@ main:has(.chords-tab) {
 .panels,
 .loop-card,
 .tools,
+.hits-card,
 .knob-card {
   display: grid;
   align-content: start;
@@ -47,7 +48,9 @@ main:has(.chords-tab) {
 
 /* The chord names, the same over the piano and the roll. */
 .chart {
+  position: relative;
   display: grid;
+  margin-bottom: 14px;
 }
 .loop-view.roll .chart {
   margin-left: 22px;
@@ -156,10 +159,6 @@ main:has(.chords-tab) {
 .chord-line {
   stroke: var(--border-hover);
 }
-.bar-line {
-  stroke: var(--border-hover);
-  stroke-dasharray: 2 4;
-}
 .bar {
   fill: #4d44a0;
 }
@@ -184,6 +183,63 @@ main:has(.chords-tab) {
 }
 .loop-view {
   position: relative;
+}
+.strikes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.loop-view.roll .strikes {
+  left: 22px;
+}
+.strikes b {
+  position: absolute;
+  top: 44px;
+  width: 2px;
+  margin-left: 1px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+.strikes s {
+  position: absolute;
+  top: 44px;
+  height: 10px;
+  border-left: 1px dashed var(--border-hover);
+}
+.loop-view.roll .strikes s {
+  height: auto;
+  bottom: 0;
+}
+.length-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  margin-left: -10px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.length-handle::after {
+  position: absolute;
+  top: 11px;
+  bottom: 11px;
+  left: 8px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+  content: "";
+}
+.length-handle output {
+  position: absolute;
+  right: 50%;
+  bottom: 100%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--text-primary);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .playhead {
   position: absolute;
@@ -386,6 +442,38 @@ main:has(.chords-tab) {
   gap: 8px;
 }
 
+.hits {
+  display: grid;
+  gap: 4px 3px;
+}
+.hits button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hits-card p {
+  font-size: 13px;
+}
+.hits-card strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.chords-tab .take-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 40px;
+}
+.mute {
+  padding: 0 !important;
+}
+.mute[aria-pressed="true"] {
+  color: #ef5b5b !important;
+}
+.keep {
+  grid-column: span 2;
+  align-self: center;
+  margin: 0 8px;
+}
 .chord-knobs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
