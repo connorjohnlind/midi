@@ -533,7 +533,7 @@ export function keepLoop() {
 }
 
 function firstLoop(): Written {
-  return { loop: [createChord(0, "m")], bars: FIRST_BARS };
+  return { loop: [createChord(0, "m9")], bars: FIRST_BARS };
 }
 
 /** What was saved on an earlier visit, if it still makes sense. */

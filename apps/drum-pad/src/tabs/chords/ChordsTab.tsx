@@ -12,6 +12,7 @@ import {
   chordsPlayer,
   chordsTake,
   isKeepable,
+  keepTrying,
   lastChange,
   LOOP_BARS,
   moveChord,
@@ -50,6 +51,7 @@ const LENGTHS = LOOP_BARS.map((bars) => ({ value: bars, label: bars ? barsText(b
 export const ChordsTab = () => {
   const state = useValue(chords);
   const { bars, muted, slot, view } = state;
+  const { idea } = useValue(tools);
 
   useEffect(() => {
     const onHidden = () => document.hidden && silence();
@@ -90,7 +92,7 @@ export const ChordsTab = () => {
         </>
       }
       controls={<Controls />}
-      foot={<LoopButtons />}
+      foot={state.trying && idea === null ? <TryButtons /> : <LoopButtons />}
     >
       <Loop />
     </TabPage>
@@ -100,7 +102,7 @@ export const ChordsTab = () => {
 /** The loop as written, or as the knobs of the Core page make it while they are open and change something. */
 const Loop = () => {
   const state = useValue(chords);
-  const { page } = useValue(tools);
+  const { page, idea, at } = useValue(tools);
   const { root } = useValue(harmony.key);
   const { bars, view, selected, voice } = state;
   const shown = shownLoop(state);
@@ -119,12 +121,24 @@ const Loop = () => {
       view={view}
       loop={loop}
       played={fitLoop(loop, bars)}
-      selected={selected}
+      selected={idea === null || !state.trying ? selected : at}
       voice={voice}
       canEdit={!isPlay && !state.trying}
     />
   );
 };
+
+/** Keeps or drops the door or line a controller is trying. */
+const TryButtons = () => (
+  <>
+    <Button type="button" onClick={keepTrying}>
+      Keep
+    </Button>
+    <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
+      Cancel
+    </Button>
+  </>
+);
 
 /** Moves, adds and deletes chords. */
 const LoopButtons = () => {
