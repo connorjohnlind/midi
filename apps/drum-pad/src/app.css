@@ -211,7 +211,8 @@ button.lane-name {
 }
 /* The menus choose their own least width, which is too wide for three in a row on a phone. */
 .half-head button,
-.half > [aria-label="Page of knobs"] button {
+.half > [aria-label="Page of knobs"] button,
+.half > [aria-label="Page of controls"] button {
   min-width: 0 !important;
   padding-inline: 2px !important;
 }
@@ -235,6 +236,45 @@ button.lane-name {
 }
 .mute[aria-pressed="true"] {
   color: #ef5b5b !important;
+}
+/* A titled part of a page of controls. */
+.groups {
+  display: grid;
+  align-content: space-between;
+  gap: 12px;
+}
+.group {
+  display: grid;
+  gap: 8px;
+}
+.group h2 {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mix {
+  align-content: start;
+}
+.mutes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.mutes button {
+  height: 44px;
+  padding: 0 2px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 12px/1.1 var(--font-sans);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.mutes button[aria-pressed="true"] {
+  color: #ef5b5b;
+  opacity: 0.7;
 }
 /* What the project shares, under both halves. */
 .project,

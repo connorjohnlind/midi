@@ -281,6 +281,23 @@ export function doors(before: LoopChord, current: LoopChord, after: LoopChord | 
   }
 }
 
+/**
+ * The major or minor chord on any root for the slot of `current`, led from `before`. It keeps the
+ * color of `current`, or takes the one that suits the other quality.
+ */
+export function leadTo(
+  root: number,
+  minor: boolean,
+  { before, current, after }: { before: LoopChord; current: LoopChord; after: LoopChord | null },
+): number[] | null {
+  const from = identify(current.notes).type ?? typeOf("");
+  const flipped = typeOf(from.flip);
+  const plain = typeOf(minor ? "m" : "");
+  const color = from.minor === minor ? from : flipped.minor === minor ? flipped : plain;
+  const options = { after: after?.notes, pinned: current };
+  return voice(root, color.id, before.notes, options) ?? voice(root, plain.id, before.notes, options);
+}
+
 /** Says how the four voices move between two chords, such as "2 hold, 2 move a semitone". */
 export function describeMove(from: number[], to: number[]) {
   const steps = from.slice(1).map((note, i) => Math.min(2, Math.abs(note - to[i + 1])));

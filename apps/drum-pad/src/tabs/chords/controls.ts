@@ -85,7 +85,8 @@ const clicksOf = (id: PlayKnobId) =>
     shade: 8,
   })[id as string];
 
-const play = (id: PlayKnobId, extra: Partial<Pick<SurfaceKnob, "tap" | "second" | "hint">> = {}) =>
+/** One of the knobs that change how the loop plays. */
+export const play = (id: PlayKnobId, extra: Partial<Pick<SurfaceKnob, "tap" | "second" | "hint">> = {}) =>
   rangeKnob({
     short: SHORT[id],
     label: nameOfKnob(id),
