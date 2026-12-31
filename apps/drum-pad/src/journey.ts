@@ -1,7 +1,7 @@
-import { createValue, type Journey, mod, type Play, STEPS } from "@connorjohnlind/midi";
+import { createValue, isAway, type Journey, mod, type Play, STEPS } from "@connorjohnlind/midi";
 import { save, saved } from "./settings.ts";
 
-const START: Journey = { shape: "leave", bars: 8, distance: 0.6, seed: 1 };
+const START: Journey = { shape: "stay", bars: 8, distance: 0.6, seed: 1 };
 /** How many places across the map has. A place stands for more than one bar on a long road. */
 const MOST_PLACES = 8;
 
@@ -23,14 +23,14 @@ export const TAKE_BARS = 8;
 export const takePart = createValue(0);
 /** How many steps a take lasts: this part of the road, or the part's own length when it leads nowhere. */
 export function takeLength(own: number) {
-  const { bars, distance } = journey.get();
-  return distance ? Math.min(bars, TAKE_BARS) * STEPS : own;
+  const road = journey.get();
+  return isAway(road) ? Math.min(road.bars, TAKE_BARS) * STEPS : own;
 }
 /** Plays a take from the same place every time, so that parts recorded one after another fit together. */
 export const inTake =
   (play: Play, length: number): Play =>
   (step, at, notes) => {
-    const place = (journey.get().distance ? takePart.get() * TAKE_BARS * STEPS : 0) + mod(step, length);
+    const place = (isAway(journey.get()) ? takePart.get() * TAKE_BARS * STEPS : 0) + mod(step, length);
     play(place, { ...at, tickOf: (other) => at.tickOf(other - place + step) }, notes);
   };
 

@@ -1,4 +1,4 @@
-import { type Journey, type JourneyShape, ROAD_BARS, STEPS, strayAt } from "@connorjohnlind/midi";
+import { isAway, type Journey, type JourneyShape, ROAD_BARS, STEPS, strayAt } from "@connorjohnlind/midi";
 import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
 import type { CSSProperties } from "react";
 import { useSongStep } from "./hooks.ts";
@@ -13,10 +13,11 @@ import { drumMarks, drums, keepBar as keepDrumBar } from "./tabs/drums/drums.ts"
 import { keepBar as keepMelodicBar, melodicMarks, melodics } from "./tabs/melodics/melodics.ts";
 
 const SHAPES: { value: JourneyShape; label: string }[] = [
+  { value: "stay", label: "Stay" },
   { value: "leave", label: "Go there" },
   { value: "return", label: "And back" },
   { value: "wander", label: "Wander" },
-  { value: "turn", label: "At the end" },
+  { value: "turn", label: "Ending" },
 ];
 /** The first bar of every place on the map. */
 const placesOf = (road: Journey) =>
@@ -34,12 +35,13 @@ export const JourneyMap = () => {
   const step = useSongStep(true);
   const now = step === null ? null : barOf(step);
   const { shape, bars, distance } = road;
+  const isLeading = shape !== "stay";
   return (
     <section className="card map" aria-label="Every part">
       {TAB_OPTIONS.map(({ value, label }) => (
         <Row key={value} name={value} label={label} now={now === null ? null : now - (now % barsApart(road))} />
       ))}
-      <div className="road">
+      <div className={isLeading ? "road" : "road stays"}>
         <Toggle
           options={SHAPES}
           value={shape}
@@ -48,36 +50,42 @@ export const JourneyMap = () => {
           uniformWidth
           fullWidth
         />
-        <label>
-          How far
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={distance}
-            onChange={(event) => changeJourney({ distance: Number(event.target.value) })}
-          />
-        </label>
-        <Select
-          hideLabel
-          label="Length of the road"
-          options={LENGTHS}
-          value={bars}
-          onValueChange={(next) => changeJourney({ bars: next })}
-        />
-        <Button type="button" variant="ghost" disabled={!distance} onClick={newRoads}>
-          Elsewhere
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={held === null && !distance}
-          title={held === null ? "Make the end the new home, and go on from it" : "Make what repeats the new home"}
-          onClick={() => goOnFrom(held ?? bars - 1)}
-        >
-          {held === null ? "Go on" : "Keep this"}
-        </Button>
+        {isLeading && (
+          <>
+            <label>
+              How far
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={distance}
+                onChange={(event) => changeJourney({ distance: Number(event.target.value) })}
+              />
+            </label>
+            <Select
+              hideLabel
+              label="Length of the road"
+              options={LENGTHS}
+              value={bars}
+              onValueChange={(next) => changeJourney({ bars: next })}
+            />
+            <Button type="button" variant="ghost" disabled={!distance} onClick={newRoads}>
+              Elsewhere
+            </Button>
+          </>
+        )}
+        {(isLeading || held !== null) && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={held === null && !isAway(road)}
+            title={held === null ? "Make the end the new home, and go on from it" : "Make what repeats the new home"}
+            onClick={() => goOnFrom(held ?? bars - 1)}
+          >
+            {held === null ? "Go on" : "Keep this"}
+          </Button>
+        )}
       </div>
     </section>
   );
