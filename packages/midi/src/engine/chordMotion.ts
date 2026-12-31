@@ -25,13 +25,16 @@ export type PlayKnobId =
   | "mutate"
   | "shade"
   | "drift"
-  | "voices";
+  | "voices"
+  | "leash";
 /** Every knob runs from 0 to 1. */
 export type PlayKnobs = Record<PlayKnobId, number> & {
   /** The hits put in or taken out by hand, as steps counted from Start. */
   taps?: number[];
   /** Whether a chord is also struck as it starts, between the hits. */
   onChange?: boolean;
+  /** How hard to strike on a step of the song because of the line the chords follow, or 0. */
+  followed?: (step: number) => number;
 };
 
 /** With every knob here the loop plays as written. */
@@ -54,6 +57,7 @@ export const PLAY_START: PlayKnobs = {
   shade: 0.5,
   drift: 0,
   voices: 1,
+  leash: 1,
 };
 
 const PACES = [0.5, 1, 2];
@@ -177,7 +181,8 @@ export const keptKnobs = (knobs: PlayKnobs): Partial<PlayKnobs> =>
 export function strikeAt(step: number, start: number, round: number, knobs: PlayKnobs): number {
   const isFirst = step === start;
   const isStruck = (isFirst && !waitsForHit(knobs)) || (hasHits(knobs) && isHit(step, knobs));
-  if (!isStruck) return 0;
+  const followed = isFirst ? 0 : (knobs.followed?.(step) ?? 0);
+  if (!isStruck) return followed;
   // A chord's own strike drops out less often than the ones between.
   if (random(step - round, 24) < knobs.drop * (isFirst ? 0.5 : 0.9)) return 0;
   if (isFirst) return WRITTEN_VELOCITY;

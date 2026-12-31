@@ -9,10 +9,30 @@ const MOST_PLACES = 8;
 export const journey = createValue<Journey>({ ...START, ...saved.journey });
 
 export function changeJourney(part: Partial<Journey>) {
-  if (part.bars) heldBar.set(null);
+  if (part.bars) {
+    heldBar.set(null);
+    takePart.set(0);
+  }
   journey.set({ ...journey.get(), ...part });
   save("journey", journey.get());
 }
+
+/** The most bars a box's pattern holds. A longer road is recorded in more than one part. */
+export const TAKE_BARS = 8;
+/** Which part of the road Record plays, counted from 0. */
+export const takePart = createValue(0);
+/** How many steps a take lasts: this part of the road, or the part's own length when it leads nowhere. */
+export function takeLength(own: number) {
+  const { bars, distance } = journey.get();
+  return distance ? Math.min(bars, TAKE_BARS) * STEPS : own;
+}
+/** Plays a take from the same place every time, so that parts recorded one after another fit together. */
+export const inTake =
+  (play: Play, length: number): Play =>
+  (step, at, notes) => {
+    const place = (journey.get().distance ? takePart.get() * TAKE_BARS * STEPS : 0) + mod(step, length);
+    play(place, { ...at, tickOf: (other) => at.tickOf(other - place + step) }, notes);
+  };
 
 /** Leads to another place, as far away. */
 export const newRoads = () => changeJourney({ seed: journey.get().seed + 1 });

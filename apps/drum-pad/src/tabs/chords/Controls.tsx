@@ -7,8 +7,7 @@ import { swing } from "../../services.ts";
 import { knobsChanged } from "../../surface.ts";
 import { chords, isKeepable, keepPlay, undoable } from "./chords.ts";
 import { play, showPage } from "./controls.ts";
-import { Hits } from "./Hits.tsx";
-import { Rhythms } from "./Rhythms.tsx";
+import { Strikes } from "./Strikes.tsx";
 import { CHORDS_PAGES, type ChordsPage, tools } from "./tools.ts";
 import { Write } from "./Write.tsx";
 
@@ -48,13 +47,9 @@ const Rhythm = () => {
   useKnobs();
   return (
     <div className="groups">
-      <Hits />
-      <Rhythms />
-      <Group title="Where the hits fall">
-        <Places name="where" knobs={[play("hits"), play("start"), play("span"), play("push")]} />
-      </Group>
-      <Group title="How they are played">
-        <Places name="how" knobs={[play("swing"), play("accent"), play("strum"), play("gate")]} />
+      <Strikes />
+      <Group title="How the notes arrive">
+        <Places name="how" knobs={[play("push"), play("strum"), play("linger"), play("voices")]} />
       </Group>
     </div>
   );
@@ -63,23 +58,17 @@ const Rhythm = () => {
 /** Changes heard at once and written down only with Keep. */
 const Vary = () => {
   useKnobs();
-  const canKeep = isKeepable(chords.get());
   return (
     <div className="groups">
       <Group title="Every chord">
         <Places isLarge name="all" knobs={[play("color"), play("shade"), play("register"), play("spread")]} />
       </Group>
-      <Group title="Notes in each chord">
-        <Places isLarge name="thin" knobs={[play("voices"), play("drop"), play("linger"), play("drift")]} />
+      <Group title="Along the road">
+        <Places isLarge name="road" knobs={[play("leash"), play("drift")]} />
       </Group>
-      <Group title="Each time round">
-        <div className="keep">
-          <Places isLarge name="time" knobs={[play("pace"), play("mutate")]} />
-          <Button type="button" disabled={!canKeep} onClick={keepPlay}>
-            Keep in the loop
-          </Button>
-        </div>
-      </Group>
+      <Button type="button" disabled={!isKeepable(chords.get())} onClick={keepPlay}>
+        Keep in the loop
+      </Button>
     </div>
   );
 };
