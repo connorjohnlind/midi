@@ -191,10 +191,13 @@ function differencesOf(both: Cell[][][], near: Side) {
     .sort((x, y) => strengthOf(x.step) - strengthOf(y.step) || x.step - y.step || x.line - y.line);
 }
 
-/** The velocity a line plays at a step counted from the start of the song, or 0 for silence. */
-export function drumVelocityAt(beats: Beats, lines: LineCells[], line: number, step: number): number {
+/**
+ * The velocity a line plays at a step counted from the start of the song, or 0 for
+ * silence. `from` is the step its loop last started over on.
+ */
+export function drumVelocityAt(beats: Beats, lines: LineCells[], line: number, step: number, from = 0): number {
   const { cells, drop, accent } = lines[line];
-  const { hit, written, side } = cells[step % cells.length];
+  const { hit, written, side } = cells[(step - from) % cells.length];
   if (!hit) return 0;
   if (written !== null) return writtenVelocity(written, { drop, accent }, line, step, 2);
   const { seed } = beats[side][line];

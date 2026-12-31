@@ -6,6 +6,9 @@ import "../src/tabs/drums/controls.ts";
 import { device, transport } from "../src/services.ts";
 import {
   addLine,
+  barCount,
+  firstWritten,
+  writeBar,
   canUndo,
   choose,
   clearHits,
@@ -29,6 +32,8 @@ import {
   drumsPlayer,
   drumsTake,
   linesNow,
+  lineUp,
+  originAt,
   noteOf,
   OWN_CHANNELS,
   putBackDrums,
@@ -209,4 +214,39 @@ test("a controller writes the steps of the open line, and shapes all lines", () 
   assert.equal(levelAt(5), "off");
   turnKnob(1, 0, 20);
   assert(Math.abs(drums.get().all.density - 0.7) < 1e-9);
+});
+
+test("a controller writes a long line one bar at a time", () => {
+  fresh();
+  clearHits();
+  turn("loops", 1);
+  assert.equal(barCount(), 2);
+  writeBar.set(1);
+  controller.receive([0x9a, 2, 100]);
+  assert.deepEqual([levelAt(17), levelAt(1)], ["hit", "off"]);
+  turn("loops", 0.4);
+  assert.equal(firstWritten(), 0);
+  writeBar.set(0);
+});
+
+test("lining up starts every loop over at the next bar, until the song starts again", () => {
+  fresh();
+  const start = performance.now();
+  let tick = 0;
+  const run = (steps: number) => {
+    for (let i = 0; i < steps * 6; i++, tick++) transport.receive("box", [0xf8], start + (tick * STEP_MS) / 6);
+  };
+  transport.receive("box", [0xfa], start);
+  drumsPlayer.start();
+  run(20);
+  lineUp();
+  assert.deepEqual([originAt(31), originAt(32), originAt(50)], [0, 32, 32]);
+  run(20);
+  lineUp();
+  assert.deepEqual([originAt(47), originAt(48)], [32, 48]);
+  tick = 0;
+  transport.receive("box", [0xfa], start);
+  run(2);
+  assert.equal(originAt(50), 0);
+  drumsPlayer.stop();
 });

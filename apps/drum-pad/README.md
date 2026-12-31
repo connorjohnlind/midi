@@ -65,6 +65,9 @@ lines work on top of each line's own, so putting them back returns every line to
 next one and turning down takes the last one away: the line's own hits from the strongest
 beat to the weakest, then the step before each of them, then the rest.
 
+**Line up loops** starts every line over together at the next bar, after different lengths
+have drifted apart.
+
 **New hits** spreads a new number of hits as evenly as possible. **Clear** empties the line, or all of
 them, to write from nothing. **Undo** takes back the last 50 changes.
 
@@ -192,7 +195,7 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | 4 | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
 | 5 | Chords, Write: 1 to 16 |
 | 6 | Mix: mutes, on every tab |
-| 11 | Drums, Write: the first 16 steps of the open line. Turn for silent, ghost, hit or accent; press to write or silence |
+| 11 | Drums, Write: 16 steps of the open line. Turn for silent, ghost, hit or accent; press to write or silence |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
   in order.
@@ -237,14 +240,14 @@ first USB port.
 | Play this tab, or stop it | Record this tab | Play every tab, or stop them | |
 
 On Drums, the knobs shape the open line. Tap 5, 6, 7 or 8 for lines 1 to 4, and the open line
-again for all lines. Turning 8 reaches the others. Writing shows the line's first 16 steps:
-turn for silent, ghost, hit or accent, or tap to write and silence.
+again for all lines. Turning 8 reaches the others. Writing shows 16 steps of the line, and
+12 picks which when it is longer. Turn for silent, ghost, hit or accent, or tap to write and silence.
 
 | Drums | | | |
 | --- | --- | --- | --- |
-| 1 Density, tap to mute | 2 Shift, tap for 0 | 3 Loops | 4 Drop |
+| 1 Density, tap to mute | 2 Shift, tap for 0 | 3 Loops, tap to line them up | 4 Drop |
 | 5 Swing, tap for line 1 | 6 Accent, tap for line 2 | 7 Tap for line 3 | 8 Line, tap for line 4 |
-| 9 New hits | 10 Undo | 11 Clear | |
+| 9 New hits | 10 Undo | 11 Clear | 12 Bar to write, on lines over 16 steps |
 | | 14 Copy this beat to the other | 15 Morph, tap for beat A or B | |
 
 - **Not tried on a real E16 yet.** It was built from OXI's protocol and tested against a

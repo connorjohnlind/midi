@@ -74,11 +74,25 @@ export function linesNow(set: DrumSet = drums.get()) {
   return shown.lines;
 }
 
+// Where the loops last started over together, and where they will next. A song that starts again lines them up itself.
+let origin = { from: 0, next: 0 };
+let latestStep = -1;
+/** The song step the loops count from at a step. */
+export const originAt = (step: number) => (step >= origin.next ? origin.next : origin.from);
+/** Starts every loop over together at the next bar. */
+export function lineUp() {
+  if (latestStep < 0) return;
+  origin = { from: originAt(latestStep), next: (Math.floor(latestStep / STEPS) + 1) * STEPS };
+}
+
 const play: Play = (step, { time, stepMs }, notes) => {
+  if (step < latestStep) origin = { from: 0, next: 0 };
+  latestStep = step;
   const { parts, beats } = drums.get();
   const lines = linesNow();
+  const from = originAt(step);
   parts.forEach((part, i) => {
-    const velocity = part.muted ? 0 : drumVelocityAt(beats, lines, i, step);
+    const velocity = part.muted ? 0 : drumVelocityAt(beats, lines, i, step, from);
     if (velocity) notes.hit({ ...noteOf(padOf(part)), velocity, time }, stepMs / 2);
   });
 };

@@ -3,9 +3,11 @@ import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
 import { registerSurface } from "../../surface.ts";
 import {
+  barCount,
   choose,
   clearHits,
   copyBeat,
+  firstWritten,
   flip,
   type KnobId,
   LEVELS,
@@ -21,8 +23,9 @@ import {
   turnAll,
   undo,
   valueOf,
+  writeBar,
 } from "./actions.ts";
-import { drums, drumsPlayer, drumsTake, labelOf, linesNow } from "./drums.ts";
+import { drums, drumsPlayer, drumsTake, labelOf, linesNow, lineUp } from "./drums.ts";
 import { KNOBS, knobText } from "./knobs.ts";
 
 const ALL_CHANNEL = 1;
@@ -45,26 +48,29 @@ setControllerPage(
   [drums, swing],
 );
 
-/** One step of the open line: turn for its level, press to write or silence it. */
-function levelKnob(step: number) {
+/** One step of the bar being written: turn for its level, press to write or silence it. */
+function levelKnob(knob: number) {
   // Between two levels the knob remembers where it is, so small steps add up.
   let raw = 0;
+  const stepNow = () => firstWritten() + knob;
   return {
     get() {
+      const step = stepNow();
       const level = LEVELS.indexOf(levelAt(step));
       return Math.round(raw * TOP) === level ? raw : level / TOP;
     },
     set(value: number) {
+      const step = stepNow();
       const before = LEVELS.indexOf(levelAt(step));
       raw = value;
       const next = Math.round(value * TOP);
       if (next !== before) setLevel(step, LEVELS[next], `step ${step} of ${drums.get().chosen}`);
     },
-    press: () => tapStep(step),
+    press: () => tapStep(stepNow()),
   };
 }
 const levelKnobs = Array.from({ length: STEP_KNOBS }, (_, step) => levelKnob(step));
-setControllerPage(WRITE_CHANNEL, levelKnobs, [drums]);
+setControllerPage(WRITE_CHANNEL, levelKnobs, [drums, writeBar]);
 
 const nameOf = (index: number) => labelOf(drums.get().parts[index], index);
 const shapedNow = () => (drums.get().forAll ? "All lines" : nameOf(drums.get().chosen));
@@ -118,7 +124,10 @@ registerSurface("drums", {
     return [
       dial("density", muteChosen),
       dial("shift", () => turn("shift", 0)),
-      dial("loops"),
+      dial("loops", () => {
+        lineUp();
+        return "Loops lined up";
+      }),
       dial("drop"),
       dial("swing", chooseKnob(0)),
       dial("accent", chooseKnob(1)),
@@ -143,7 +152,19 @@ registerSurface("drums", {
         clearHits();
         return `Clear ${shapedNow()}`;
       }),
-      null,
+      // Lines longer than the 16 knobs are written one bar at a time.
+      barCount() > 1
+        ? stepKnob({
+            short: "Bar",
+            label: "Write bar",
+            min: 1,
+            max: barCount(),
+            get: () => firstWritten() / STEP_KNOBS + 1,
+            set: (bar) => writeBar.set(bar - 1),
+            start: 1,
+            tap: () => writeBar.set((firstWritten() / STEP_KNOBS + 1) % barCount()),
+          })
+        : null,
       null,
       button("Copy", "Copy beat", () => {
         copyBeat();
@@ -156,8 +177,9 @@ registerSurface("drums", {
     ];
   },
   write: () =>
-    levelKnobs.map(({ get, set, press }, step) =>
-      step < linesNow()[drums.get().chosen].cells.length
+    levelKnobs.map(({ get, set, press }, knob) => {
+      const step = firstWritten() + knob;
+      return step < linesNow()[drums.get().chosen].cells.length
         ? rangeKnob({
             short: String(step + 1),
             label: `Step ${step + 1}`,
@@ -167,8 +189,8 @@ registerSurface("drums", {
             text: () => levelAt(step),
             tap: press,
           })
-        : null,
-    ),
+        : null;
+    }),
   parts: () =>
     drums.get().parts.map(({ name, muted }, i) => ({
       short: name ?? `Ln ${i + 1}`,
@@ -178,5 +200,5 @@ registerSurface("drums", {
     })),
   player: drumsPlayer,
   take: drumsTake,
-  sources: [drums, swing],
+  sources: [drums, swing, writeBar],
 });

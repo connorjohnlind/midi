@@ -23,7 +23,17 @@ import {
 } from "./actions.ts";
 import "./controls.ts";
 import { DrumLine } from "./DrumLine.tsx";
-import { changeDrums, drums, drumsPlayer, drumsTake, labelOf, linesNow, OWN_CHANNELS, takeBars } from "./drums.ts";
+import {
+  changeDrums,
+  drums,
+  drumsPlayer,
+  drumsTake,
+  labelOf,
+  lineUp,
+  linesNow,
+  OWN_CHANNELS,
+  takeBars,
+} from "./drums.ts";
 import { knobText, KNOBS } from "./knobs.ts";
 import "./drums.css";
 
@@ -71,6 +81,7 @@ const Lines = () => {
   const { parts, chosen } = useValue(drums);
   const [pen, setPen] = useState<Level>("hit");
   const lines = linesNow();
+  const areEven = lines.every(({ cells }) => cells.length === lines[0].cells.length);
   return (
     <div className="card lanes">
       {parts.map((part, i) => (
@@ -86,11 +97,14 @@ const Lines = () => {
           />
         </DrumLine>
       ))}
-      {parts.length < MOST_LINES && (
-        <Button type="button" variant="ghost" onClick={addLine}>
+      <div className="actions">
+        <Button type="button" variant="ghost" disabled={parts.length >= MOST_LINES} onClick={addLine}>
           Add a line
         </Button>
-      )}
+        <Button type="button" variant="ghost" disabled={areEven} onClick={lineUp}>
+          Line up loops
+        </Button>
+      </div>
     </div>
   );
 };
