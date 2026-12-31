@@ -1,3 +1,6 @@
+:root {
+  --white-key: #252530;
+}
 .keyboard {
   position: relative;
   height: var(--keyboard-height, 120px);
@@ -5,7 +8,7 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   /* The color of a white key, for the hairlines that rounding leaves between them. */
-  background: #252530;
+  background: var(--white-key);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -31,7 +34,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .keyboard .white {
-  background: #252530;
+  background: var(--white-key);
   padding-bottom: 6px;
 }
 /* The keyboard's own corners. */
@@ -50,7 +53,7 @@
   background: color-mix(in srgb, var(--accent) 55%, #111113);
 }
 .keyboard .black.on {
-  background: color-mix(in srgb, var(--accent) 42%, #252530);
+  background: color-mix(in srgb, var(--accent) 42%, var(--white-key));
 }
 .keyboard .on.full {
   background: var(--accent);

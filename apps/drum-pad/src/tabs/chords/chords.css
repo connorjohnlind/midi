@@ -193,7 +193,7 @@
   position: absolute;
   top: 40px;
   height: 2px;
-  background: var(--text-secondary);
+  background: var(--white-key);
 }
 .playhead b {
   position: absolute;
