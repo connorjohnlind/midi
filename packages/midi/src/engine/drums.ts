@@ -145,11 +145,24 @@ function countOf({ knobs }: DrumLine, index: number, all: DrumKnobs, steps: numb
   return Math.round(count);
 }
 
+/** Every step of a loop in the order Density fills them. */
+function orderOf(line: DrumLine, steps: number): number[] {
+  const bars = Array.from({ length: Math.ceil(steps / STEPS) }, (_, bar) => bar * STEPS);
+  return line.order.flatMap((step) => bars.map((bar) => bar + step)).filter((step) => step < steps);
+}
+
+/** For each step of a line as it is shown, its place in the order Density fills them, counted from 0. */
+export function placesOf(line: DrumLine, index: number, all: DrumKnobs): number[] {
+  const steps = stepsOf(line, index, all);
+  const shift = shiftOf(line, index, all);
+  const order = orderOf(line, steps);
+  return Array.from({ length: steps }, (_, step) => order.indexOf(mod(step - shift, steps)));
+}
+
 function cellsOf(line: DrumLine, index: number, all: DrumKnobs, side: Side): Cell[] {
   const steps = stepsOf(line, index, all);
   const shift = shiftOf(line, index, all);
-  const bars = Array.from({ length: Math.ceil(steps / STEPS) }, (_, bar) => bar * STEPS);
-  const order = line.order.flatMap((step) => bars.map((bar) => bar + step)).filter((step) => step < steps);
+  const order = orderOf(line, steps);
   const filled = new Set(order.slice(0, countOf(line, index, all, steps)));
   return Array.from({ length: steps }, (_, step) => {
     const at = mod(step - shift, steps);

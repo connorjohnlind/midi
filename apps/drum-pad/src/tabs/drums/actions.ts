@@ -8,6 +8,11 @@ import {
   type DrumLine,
   type LineCells,
   evenLine,
+  euclid,
+  lineFrom,
+  loopOf,
+  loopsFor,
+  MOST_LOOP_STEPS,
   GHOST,
   HIT,
   LINE_START,
@@ -86,6 +91,18 @@ const editLines = (change: (line: DrumLine, index: number) => DrumLine, what?: s
     };
   }, what);
 
+/** Changes the chosen line, even while the knobs shape all of them. */
+const editLine = (change: (line: DrumLine) => DrumLine, what?: string) =>
+  edit(({ beats }) => {
+    const { chosen, morph } = drums.get();
+    const side = sideAt(morph);
+    return {
+      beats: beats.map((lines, i) =>
+        i === side ? lines.map((line, at) => (at === chosen ? change(line) : line)) : lines,
+      ) as Beats,
+    };
+  }, what);
+
 // Knobs
 
 const chosenLine = () => drums.get().beats[sideNow()][drums.get().chosen];
@@ -115,6 +132,52 @@ export function turn(id: KnobId, value: number) {
   if (id === "morph") edit(() => ({ morph: value }), id);
   else if (id === "swing" || forAll) turnAll(id, value);
   else editLines((line) => ({ ...line, knobs: { ...line.knobs, [id]: value } }), `${chosen} ${id}`);
+}
+
+/** How many hits Density gives the chosen line. */
+export function setCount(count: number, what = "count") {
+  const { chosen } = drums.get();
+  editLine((line) => {
+    const steps = loopOf(line);
+    return { ...line, knobs: { ...line.knobs, density: Math.max(0, Math.min(steps, count)) / steps } };
+  }, `${chosen} ${what}`);
+}
+
+/** Changes the loop's length. A longer loop goes on with what the line already plays. */
+export function setLength(length: number) {
+  editLine((line) => {
+    const before = loopOf(line);
+    const steps = Math.max(1, Math.min(MOST_LOOP_STEPS, length));
+    const isNew = line.written.slice(before).every((velocity) => (velocity ?? null) === null);
+    const written =
+      steps > before && isNew
+        ? Array.from({ length: steps }, (_, step) => line.written[step % before] ?? null)
+        : line.written;
+    return { ...line, written, knobs: { ...line.knobs, loops: loopsFor(steps, line.most) } };
+  });
+}
+
+/** The same number of hits, as far apart as they can be. */
+export const spreadEvenly = () =>
+  editLine((line) => {
+    const steps = loopOf(line);
+    const own = drums.get().chosen;
+    const hits = linesNow()[own].cells.filter(({ hit }) => hit).length;
+    const bar = Math.min(steps, STEPS);
+    const count = Math.max(1, Math.min(bar, Math.round((hits * bar) / steps)));
+    const { order } = lineFrom(euclid(count, bar), line.seed);
+    return { ...line, order, written: [], knobs: { ...line.knobs, shift: 0, density: count / bar } };
+  });
+
+const chosenShift = () => Math.round(chosenLine().knobs.shift * (STEPS - 1));
+/** Whether the hits can move that way. A loop over a bar can't go before where it was written. */
+export const canMove = (by: number) =>
+  loopOf(chosenLine()) <= STEPS || (by < 0 ? chosenShift() > 0 : chosenShift() < 15);
+/** Moves every hit of the chosen line, around the loop. */
+export function moveHits(by: number) {
+  const around = Math.min(STEPS, loopOf(chosenLine()));
+  const shift = (chosenShift() + by + around) % around;
+  editLine((line) => ({ ...line, knobs: { ...line.knobs, shift: shift / (STEPS - 1) } }));
 }
 
 // Lines and steps
@@ -147,6 +210,13 @@ export const tapStep = (step: number, level: Level = "hit") => setLevel(step, le
 export function tapStepOf(index: number, step: number, level: Level) {
   if (index !== drums.get().chosen) changeDrums({ chosen: index });
   tapStep(step, level);
+}
+
+/** Leaves only one line on, or turns them all on when it is alone already. */
+export function solo(index: number) {
+  const { parts } = drums.get();
+  const isAlone = parts.every(({ muted }, i) => muted === (i !== index));
+  changeDrums({ parts: parts.map((part, i) => ({ ...part, muted: isAlone ? false : i !== index })) });
 }
 
 const changePart = (index: number, change: Partial<DrumPart>) =>
