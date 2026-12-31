@@ -12,6 +12,11 @@ export type WovenLine = {
   /** How much it plays, from 0 to 1. */
   amount: number;
   setAmount: (amount: number) => void;
+  /** How evenly its hits are spread, from 0, where they are as written, to 1. */
+  even: number;
+  setEven: (even: number) => void;
+  /** The length to give its track on a box: how many steps it plays before it repeats, or null while it keeps changing. */
+  repeats: () => number | null;
   /** How many steps later it starts. */
   shift: number;
   setShift: (steps: number) => void;

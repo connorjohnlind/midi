@@ -83,14 +83,14 @@
   font-weight: 600;
   text-align: center;
 }
-.lines-amount {
+.lines-fader {
   display: grid;
   gap: 4px;
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
 }
-.lines-amount input {
+.lines-fader input {
   width: 100%;
   margin: 0;
   accent-color: var(--accent);

@@ -133,7 +133,19 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
           "Double meaning",
           "Your hand stays still. A new bass turns the same notes into another chord.",
           2,
-          [8, 5, 9, 2, 3, 10].map((step) => over(bassNear(mod12(root + step), bass, hand[0]), hand)),
+          [8, 5, 9, 2].map((step) => over(bassNear(mod12(root + step), bass, hand[0]), hand)),
+        ],
+        [
+          "Walking bass",
+          "The chord stays, and the bass walks to another of its notes.",
+          2,
+          (isMinor ? [3, 10, 7] : [4, 7, 11]).map((step) => over(bassNear(mod12(root + step), bass, hand[0]), hand)),
+        ],
+        [
+          "Breathe",
+          "The root stays, and the notes above it open or close.",
+          2,
+          [...OPEN, ...same, isMinor ? "m" : ""].map((color) => reach(root, [color])),
         ],
         [
           "Hanging",
@@ -156,6 +168,37 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
       ],
     },
     {
+      name: "Stay close",
+      moves: [
+        ["Drift", "Two main notes stay, so the change is hardly felt.", 2, from(isMinor ? [8, 3] : [9, 4], other)],
+        ["Step", "The same kind of chord, a whole step away.", 1, from(isMinor ? [10, 2] : [2, 10], same)],
+        [
+          isMinor ? "Open sky" : "Cloud over",
+          isMinor ? "A bright chord a whole step below a dark one." : "A dark chord a whole step above a bright one.",
+          1,
+          from(isMinor ? [10] : [2], isMinor ? ["", "add9"] : other),
+        ],
+        [
+          "Leaning",
+          "It stands on its third, so the bass moves less than the chord.",
+          2,
+          (isMinor ? [10, 5, 7] : [7, 5, 11]).map((step) => {
+            const upper = reach(root + step, step === 11 ? ["m7"] : step === 10 || !isMinor ? ["", "add9"] : ["m7"]);
+            const third = step === 11 || (isMinor && step !== 10) ? 3 : 4;
+            return upper && over(bassNear(mod12(root + step + third), bass, upper[1]), upper.slice(1));
+          }),
+        ],
+        ["Pull", "The root moves by a fifth, the clearest pull there is.", 2, from([5, 7], same)],
+        ["Glow", "The root moves by a fourth, and dark and bright swap.", 1, from([5], other)],
+        [
+          "Late night",
+          "A thick, smoky chord a fourth up. The mellow way out.",
+          1,
+          from([5], isMinor ? ["m11"] : ["maj9"]),
+        ],
+      ],
+    },
+    {
       name: "Go darker",
       moves: [
         ["Dread", "It leans on the note a half step above home.", 1, [inKey(1, "maj7", "maj7♯11")]],
@@ -163,35 +206,6 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
         ["Cold", "The fifth chord loses the note that points home.", 1, [inKey(7, ...DARK)]],
         ["Heavy", "The sixth step of the minor side, wide and low.", 1, [inKey(8, ...WIDE)]],
         ["Fragile", "Its fifth is lowered, so it can't stand on its own.", 1, [inKey(2, "m7♭5")]],
-      ],
-    },
-    {
-      name: "Step outside",
-      moves: [
-        ["Change of light", "Same root, but dark turns bright or bright turns dark.", 1, from([0], other)],
-        [
-          "Cinematic",
-          "The same kind of chord a third away, where the key doesn't expect it.",
-          2,
-          from([8, 4, 3, 9], same),
-        ],
-        [
-          "Eerie",
-          "Dark and bright swap, and no main note is left in place.",
-          2,
-          from(isMinor ? [4, 9] : [8, 3], other),
-        ],
-        ["Uneasy", "The third holds while everything else slips a half step.", 1, from(isMinor ? [11] : [1], other)],
-        ["Far away", "The root goes as far as it can.", 1, from([6], same)],
-      ],
-    },
-    {
-      name: "Slide the shape",
-      moves: [
-        ["Drop", "The whole hand moves down a whole step and ignores the key.", 1, [shift(chord, -2)]],
-        ["Climb", "The whole hand moves up a whole step and ignores the key.", 1, [shift(chord, 2)]],
-        ["Jump", "The whole hand moves up three half steps, a favorite of modal jazz.", 1, [shift(chord, 3)]],
-        ["Sideslip", "The whole hand slips a half step. It begs to slip back.", 2, [shift(chord, -1), shift(chord, 1)]],
       ],
     },
     {
@@ -204,17 +218,25 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
       ],
     },
     {
-      name: "Stay close",
+      name: "Slide the shape",
       moves: [
-        ["Drift", "Two main notes stay, so the change is hardly felt.", 2, from(isMinor ? [8, 3] : [9, 4], other)],
-        ["Step", "The same kind of chord, a whole step away.", 1, from(isMinor ? [10, 2] : [2, 10], same)],
-        ["Pull", "The root moves by a fifth, the clearest pull there is.", 2, from([5, 7], same)],
+        ["Drop", "The whole hand moves down a whole step and ignores the key.", 1, [shift(chord, -2)]],
+        ["Climb", "The whole hand moves up a whole step and ignores the key.", 1, [shift(chord, 2)]],
+        ["Jump", "The whole hand moves up three half steps, a favorite of modal jazz.", 1, [shift(chord, 3)]],
+        ["Sideslip", "The whole hand slips a half step. It begs to slip back.", 2, [shift(chord, -1), shift(chord, 1)]],
+      ],
+    },
+    {
+      name: "Step outside",
+      moves: [
+        ["Change of light", "Same root, but dark turns bright or bright turns dark.", 1, from([0], other)],
         [
-          "Late night",
-          "A thick, smoky chord a fourth up. The mellow way out.",
-          1,
-          from([5], isMinor ? ["m11"] : ["maj9"]),
+          "Cinematic",
+          "The same kind of chord a third away, where the key doesn't expect it.",
+          2,
+          from([8, 4, 3, 9], same),
         ],
+        ["Far away", "The root goes as far as it can.", 1, from([6], same)],
       ],
     },
     {
