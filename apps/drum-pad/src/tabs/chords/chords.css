@@ -430,18 +430,6 @@
 .ideas header.one-line .keep {
   margin-right: 0;
 }
-/* A quiet button among the ideas. */
-.idea-list .plain {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: none;
-  color: var(--text-primary);
-  font: 600 12px/1 var(--font-sans);
-  cursor: pointer;
-}
-
 /* Chords over one note, a row for each thing the note can be in them. */
 .roles {
   display: grid;
@@ -609,4 +597,62 @@
   .half > .groups {
     gap: 4px;
   }
+}
+
+/* The sections get what the two views leave. */
+.half-head:has(.sections) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 36px;
+}
+/* What changes the chords, then what changes the sections: one line on a laptop, two on a phone. */
+.foot-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.foot-groups > div {
+  display: grid;
+  flex: 1 1 auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.foot-groups button {
+  display: grid !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 4px !important;
+  font-size: 12px !important;
+  place-content: center;
+  white-space: nowrap;
+}
+@media (min-width: 800px) {
+  .foot-groups {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 799.98px) {
+  .half-head:has(.sections) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 36px;
+  }
+  .half-head .sections.many {
+    grid-column: 1 / -1;
+  }
+  .half-head:has(.sections.many) {
+    grid-template-columns: minmax(0, 1fr) 36px;
+  }
+  .foot-groups > div {
+    flex-basis: 100%;
+  }
+}
+/* A chord that isn't as in the section this one varies. */
+.changed {
+  position: absolute;
+  top: 5px;
+  width: 6px;
+  height: 6px;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  pointer-events: none;
 }

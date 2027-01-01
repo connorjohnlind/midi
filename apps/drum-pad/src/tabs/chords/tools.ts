@@ -22,6 +22,7 @@ import {
   setChord,
   tryDoor,
   tryLoop,
+  varySection,
 } from "./chords.ts";
 import type { Idea } from "./ideas.ts";
 import type { Lane } from "./lanes.ts";
@@ -109,12 +110,14 @@ export function tryIdea({ id, at, loop, play, hasColor = false }: Idea) {
   setTools({ idea: id, at, walk: null, hasColor });
   tryLoop(loop, play);
 }
-/** Writes the idea being tried into the loop, and goes on from its chord. */
-export function keepIdea() {
+/** Writes the idea being tried into the loop, or into a variation of it, and goes on from its chord. */
+export function keepIdea({ asVariation = false } = {}) {
   const { at, part } = tools.get();
   const { trying, bars } = chords.get();
   // A chord past the end of the loop would never be heard.
-  keepTrying(trying && bars ? Math.max(bars, barsFor(trying)) : bars);
+  const next = trying && bars ? Math.max(bars, barsFor(trying)) : bars;
+  if (asVariation && trying) varySection({ loop: trying, bars: next });
+  else keepTrying(next);
   // The next chord starts from where this one leads.
   if (part === "next") setTools({ lane: "root" });
   selectChord(at);

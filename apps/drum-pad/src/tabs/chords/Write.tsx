@@ -2,14 +2,15 @@ import { type LoopChord, nameOf } from "@connorjohnlind/midi";
 import { Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard } from "../../Keyboard.tsx";
+import { KeepButtons } from "./KeepButtons.tsx";
 import { harmony } from "../../services.ts";
-import { chords, startOver, tryLoop } from "./chords.ts";
+import { chords, tryLoop } from "./chords.ts";
 import { setScope, showPage } from "./controls.ts";
 import { type Group, type Idea, loopIdeas } from "./ideas.ts";
 import { type Lane, laneIdeas, LANES, type Place, placeFor, readLanes } from "./lanes.ts";
 import { LoopSpeed } from "./LoopLength.tsx";
 import { isShown, windowFor } from "./keys.ts";
-import { keepIdea, setTools, tools, tryIdea } from "./tools.ts";
+import { setTools, tools, tryIdea } from "./tools.ts";
 
 const randomSeed = () => 1 + Math.floor(Math.random() * 2 ** 30);
 const HARMONY_LOW = 48;
@@ -69,14 +70,7 @@ export const Write = () => {
           </button>
         )}
         {isTrying ? (
-          <>
-            <button type="button" className="keep" onClick={keepIdea}>
-              Keep
-            </button>
-            <button type="button" className="cancel" onClick={() => tryLoop(null)}>
-              Cancel
-            </button>
-          </>
+          <KeepButtons />
         ) : (
           part !== "loop" && (
             <button type="button" className="cancel" onClick={shapeThis}>
@@ -102,11 +96,6 @@ export const Write = () => {
             ))}
           </section>
         ))}
-        {part === "change" && loop.length > 1 && (
-          <button type="button" className="plain" onClick={startOver}>
-            Start a new loop from one chord
-          </button>
-        )}
         {!groups.length && (
           <p>
             {part === "loop"

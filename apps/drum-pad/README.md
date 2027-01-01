@@ -415,8 +415,11 @@ In both, tap a chord's name to select and hear it. Drag a note to move that voic
 where it should go. Press and hold a note to pin it, so every tool leaves it alone.
 
 - **Below the chords:** move the selected chord left or right, add a copy after it, delete
-  it, or undo any change. **A** and **B**, above, hold two versions of the loop, each with its own
-  Undo. B starts as a copy of A.
+  it, or undo any change.
+- **Sections:** the letters above the chords, up to eight loops with their variations. **New B** starts the next
+  section from the selected chord and leaves the others as they are. **Vary A** copies the open one as A2, to
+  change and compare, and a dot marks each chord that isn't as in A. **Delete** takes the open one out.
+  Each has its own Undo, which also brings back a deleted one.
 - **Chord length:** drag the selected chord's right edge, or turn Length. It can be any
   number of 16ths up to 64.
 - **Loop length:** Bars, beside Record, in bars of 16 steps, from 1 to 8 or 16. Set it to match the box's
@@ -428,7 +431,7 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
   add, move or delete a chord, and the loop stays on the chord it is on and carries on from
   there. A deleted chord makes way for the next one. When the song starts over, so does the
   loop, and Stop then Start puts it back in step with the song.
-- **A and B trade places in time:** the other version carries on from the same step after
+- **Sections trade places in time:** the one you open carries on from the same step after
   its top, so you compare the same moment. One that is shorter wraps around.
 - **Notes that stay,** under Channels: a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
@@ -499,7 +502,7 @@ that into the loop. Going back to one chord, or to Write, keeps it too.
 third stays on the third when you change the root. Open the lanes in any order, and go back to any of them.
 A dim value is one you left open: the page fills it in with the shortest way from the chord before.
 A tap plays the chord before and then the new one. **Keep** writes the chord, and on Next chord goes on to
-the next. **Cancel** drops every decision since the last Keep. Point at a card to read what it does, or see
+the next. **As A2** keeps it in a variation instead and leaves this loop as it is. **Cancel** drops every decision since the last Keep. Point at a card to read what it does, or see
 [what each lane reads and each word means](../../design/chords.md#the-lanes-of-write).
 Nothing is looked up. The page works the options out from the notes you have, by the rules in
 `src/tabs/chords/lanes.ts` and `ideas.ts`, again after every change.

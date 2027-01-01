@@ -37,6 +37,17 @@ import {
   createChordTakePlay,
   type Performance,
 } from "./player.ts";
+import {
+  changedChords,
+  inOrder,
+  MAX_SECTIONS,
+  nameOfSection,
+  nextLetter,
+  nextNumber,
+  type Section,
+  sourceOf,
+  type Written,
+} from "./sections.ts";
 
 const FIRST_CHANNEL = 4;
 const HEARD_MS = 900;
@@ -46,15 +57,12 @@ export const LOOP_BARS = Array.from({ length: 17 }, (_, i) => i);
 /** The usual length of a pattern. */
 const FIRST_BARS = 4;
 
-/** The chords as written, and how long they loop. */
-type Written = { loop: LoopChord[]; bars: number };
-
 type Saved = ChordOutput &
   Written & {
-    /** Which version of the loop this is, A or B. */
-    slot: 0 | 1;
-    /** The other version, once there is one. */
-    other: Written | null;
+    /** Every section and variation, in order. The open one is behind `loop` and `bars` until you leave it. */
+    sections: Section[];
+    /** The id of the open one. */
+    slot: number;
     /** The Play knobs. */
     play: PlayKnobs;
     pulse: Pulse;
@@ -79,7 +87,7 @@ const START: Saved = {
   split: false,
   strikeAgain: false,
   slot: 0,
-  other: null,
+  sections: [{ ...firstLoop(), id: 0, letter: "A", number: 1, from: null }],
   play: PLAY_START,
   pulse: { seed: 1, hand: {} },
   muted: false,
@@ -88,8 +96,17 @@ const START: Saved = {
 const EDITING = { selected: 0, voice: VOICES - 1, trying: null };
 
 export const chords = createValue<ChordsState>({ ...START, ...restore(saved.chords), ...EDITING });
-/** Earlier loops, the latest last. `by` names the knob that made the change, and `play` has the knobs that Keep put back. */
-type Remembered = Written & { selected: number; slot: 0 | 1; by?: string; play?: Partial<PlayKnobs> };
+/**
+ * Earlier loops, the latest last. `by` names the knob that made the change, `play` has the knobs that Keep put back,
+ * and `deleted` is a section that Undo brings back.
+ */
+type Remembered = Written & {
+  selected: number;
+  slot: number;
+  by?: string;
+  play?: Partial<PlayKnobs>;
+  deleted?: Section;
+};
 export const undoable = createValue<Remembered[]>([]);
 
 function change(part: Partial<ChordsState>) {
@@ -180,7 +197,7 @@ function placeAfter(before: ChordsState, after: ChordsState, place: number): num
   const chord = wasShown[index];
   const isSplit = wasShown.length !== nowShown.length && loopSteps(wasShown) === loopSteps(nowShown);
   const found = nowShown[index] === chord ? index : nowShown.indexOf(chord);
-  // The other version carries on from the same time after its top, and so does a bridge, which shares out a chord's time.
+  // Another section carries on from the same time after its top, and so does a bridge, which shares out a chord's time.
   if (before.slot !== after.slot || (isSplit && found < 0)) return round + (mod(place, loopSteps(was)) % steps);
 
   const next = found < 0 ? index : found;
@@ -377,8 +394,8 @@ export function setBars(bars: number) {
   change({ bars });
 }
 
-/** The last change to the version shown. */
-export const lastChange = () => undoable.get().findLast(({ slot }) => slot === chords.get().slot);
+/** The last change to the section shown, or the last one deleted. */
+export const lastChange = () => undoable.get().findLast(({ slot, deleted }) => deleted || slot === chords.get().slot);
 
 export function undo() {
   const before = lastChange();
@@ -391,7 +408,8 @@ export function undo() {
       .map((each) => ({ ...each, by: undefined })),
   );
   silence();
-  const { loop, bars, selected, play } = before;
+  const { loop, bars, selected, play, deleted } = before;
+  if (deleted) return bringBack(deleted, selected);
   change({
     loop,
     bars,
@@ -404,18 +422,83 @@ export function undo() {
 /** Undoes the last change if this knob made it. */
 export const undoKnob = (by: string) => lastChange()?.by === by && undo();
 
-/** Swaps to the other version of the loop. The first time, it starts as a copy. */
-export function swapVersion() {
-  const { loop, bars, other, slot, selected } = chords.get();
-  const next = other ?? { loop, bars };
+/** Every section, with the open one as it is now. */
+export const sectionsNow = ({ sections, slot, loop, bars }: ChordsState): Section[] =>
+  sections.map((each) => (each.id === slot ? { ...each, loop, bars } : each));
+export const openedSection = (state: ChordsState) => sectionsNow(state).find(({ id }) => id === state.slot)!;
+
+/** Opens one of these sections in place of the one shown. */
+function show(sections: Section[], id: number, selected = chords.get().selected) {
+  const { loop, bars } = sections.find((each) => each.id === id)!;
   silence();
-  change({
-    ...next,
-    other: { loop, bars },
-    slot: slot ? 0 : 1,
-    selected: Math.min(selected, next.loop.length - 1),
-    trying: null,
-  });
+  change({ sections, slot: id, loop, bars, selected: Math.min(selected, loop.length - 1), trying: null });
+}
+export function openSection(id: number) {
+  if (id !== chords.get().slot) show(sectionsNow(chords.get()), id);
+}
+
+/** An id that neither a section nor a change to take back has. */
+const newId = (sections: Section[]) => 1 + Math.max(...[...sections, ...undoable.get()].map(idOf));
+const idOf = (each: Section | Remembered) => ("slot" in each ? Math.max(each.slot, each.deleted?.id ?? 0) : each.id);
+
+/** What the next section and the next variation of the open one would be called, or null without room. */
+export function nextNames(state: ChordsState) {
+  const { sections } = state;
+  if (sections.length >= MAX_SECTIONS) return { section: null, variation: null };
+  const { letter } = openedSection(state);
+  return { section: nextLetter(sections), variation: nameOfSection({ letter, number: nextNumber(sections, letter) }) };
+}
+
+/** Starts the next letter from the selected chord alone. What was written stays in its own section. */
+export function newSection() {
+  const state = chords.get();
+  const sections = sectionsNow(state);
+  const letter = nextNames(state).section;
+  if (!letter) return;
+  const id = newId(sections);
+  const loop = [state.loop[state.selected]];
+  show(inOrder([...sections, { id, letter, number: 1, from: null, loop, bars: state.bars }]), id, 0);
+}
+
+/** Copies the open section beside it as its next variation, with another loop in the copy if one is given. */
+export function varySection(written: Written = chords.get()) {
+  const state = chords.get();
+  if (!nextNames(state).variation) return;
+  const sections = sectionsNow(state);
+  const { letter } = openedSection(state);
+  const { loop, bars } = written;
+  const id = newId(sections);
+  const number = nextNumber(sections, letter);
+  show(inOrder([...sections, { id, letter, number, from: state.slot, loop, bars }]), id);
+}
+
+/** Deletes the open section, and opens what it was copied from or the one beside it. */
+export function deleteSection() {
+  const state = chords.get();
+  const sections = sectionsNow(state);
+  if (sections.length === 1) return;
+  const at = sections.findIndex(({ id }) => id === state.slot);
+  const deleted = sections[at];
+  const left = sections.toSpliced(at, 1);
+  const next = sourceOf(sections, deleted) ?? left[Math.max(0, at - 1)];
+  remember();
+  undoable.set(undoable.get().with(-1, { ...undoable.get().at(-1)!, deleted }));
+  show(left, next.id);
+}
+
+/** Puts a deleted section back where it was. If its name was given to another one since, it gets the next number. */
+function bringBack(deleted: Section, selected: number) {
+  const sections = sectionsNow(chords.get());
+  const { letter, number } = deleted;
+  const isTaken = sections.some((each) => each.letter === letter && each.number === number);
+  const back = isTaken ? { ...deleted, number: nextNumber(sections, letter) } : deleted;
+  show(inOrder([...sections, back]), deleted.id, selected);
+}
+
+/** The chords that differ from what the open section is a variation of, by their places, and its name. */
+export function changesNow(state: ChordsState) {
+  const source = sourceOf(state.sections, openedSection(state));
+  return source && { from: nameOfSection(source), places: changedChords(shownLoop(state), source.loop) };
 }
 
 const edit = (part: Partial<LoopChord>) => {
@@ -517,14 +600,6 @@ export function removeChord() {
   change({ loop: loop.toSpliced(selected, 1), selected: Math.max(0, selected - 1), trying: null });
 }
 
-/** Leaves only the selected chord, to begin another loop from it. Undo brings the others back. */
-export function startOver() {
-  const { loop, selected } = chords.get();
-  silence();
-  remember();
-  change({ loop: [loop[selected]], selected: 0, trying: null });
-}
-
 /** Swaps the selected chord with the one beside it. It stays selected. */
 export function moveChord(by: 1 | -1) {
   const { loop, selected } = chords.get();
@@ -602,7 +677,7 @@ function firstLoop(): Written {
 
 /** What was saved on an earlier visit, if it still makes sense. */
 function restore(value: unknown): Partial<Saved> {
-  const { loop, bars, other, play, ...rest } = (value ?? {}) as Partial<Saved>;
+  const { loop, bars, sections, slot, other, play, ...rest } = (value ?? {}) as Partial<Saved> & OldVersions;
   const isLength = (length?: number) => Number.isInteger(length) && length! >= 1 && length! <= LONGEST_CHORD;
   const isChord = (chord: LoopChord) =>
     isLength(chord?.length) && chord.notes?.length === VOICES && chord.pins?.length === VOICES;
@@ -611,15 +686,33 @@ function restore(value: unknown): Partial<Saved> {
     Array.isArray(loop) && loop.length > 0 && loop.length <= MAX_CHORDS && loop.every(isChord)
       ? scaled(loop, LOOP_BARS.includes(bars!) ? bars! : barsFor(loop), oldScale((play ?? {}) as OldPlay))
       : null;
+  const open = written(loop, bars);
+  const restoreSections = (open: Written): Pick<Saved, "sections" | "slot"> => {
+    const isNamed = ({ id, letter, number }: Section) =>
+      Number.isInteger(id) && /^[A-H]$/.test(letter) && Number.isInteger(number) && number > 0;
+    const found = (Array.isArray(sections) ? sections : []).flatMap((each) => {
+      const own = each && isNamed(each) && written(each.loop, each.bars);
+      return own ? [{ ...each, ...own }] : [];
+    });
+    if (new Set(found.map(({ id }) => id)).size === found.length && found.some(({ id }) => id === slot)) {
+      return { sections: inOrder(found), slot: slot! };
+    }
+    const versions = slot === 1 ? [written(other?.loop, other?.bars), open] : [open, written(other?.loop, other?.bars)];
+    const old = versions.flatMap((each, id) =>
+      each ? [{ ...each, id, letter: "AB"[id], number: 1, from: null }] : [],
+    );
+    return { sections: old, slot: slot === 1 ? 1 : 0 };
+  };
   return {
     ...rest,
-    ...written(loop, bars),
-    other: written(other?.loop, other?.bars),
+    ...(open && { ...open, ...restoreSections(open) }),
     play: restorePlay(play),
     pulse: { ...START.pulse, ...rest.pulse },
   };
 }
 
+/** Earlier versions had two loops, and `slot` said which one was open. */
+type OldVersions = { other?: Partial<Written> | null };
 /** Knobs of earlier versions. Hits were even, in a row of `span` steps that began at `start`, and came with `gate`. */
 type OldPlay = { density?: number; start?: number; span?: number; gate?: number; pace?: number };
 /** How many times as long every chord lasted with Pace, which is now written into the loop. */
