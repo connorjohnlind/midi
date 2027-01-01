@@ -442,7 +442,7 @@ chord's name goes back.
 | Page      | What it is for |
 | --------- | -------------- |
 | **Shape** | 16 knobs for the open chord, or for **Every chord** at once |
-| **Write** | Ideas, one chord at a time. A tap plays one, another keeps it |
+| **Write** | Ideas, one chord at a time. A tap plays one, and **Keep** on it takes it |
 | **Pulse** | When the chords are struck |
 
 | Knob of Shape    | What it does to the open chord |
