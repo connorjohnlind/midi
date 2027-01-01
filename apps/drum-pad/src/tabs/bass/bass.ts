@@ -79,7 +79,9 @@ const first = (): SavedBass => ({
 });
 
 export const bass = createValue<BassState>({ ...first(), ...saved.bass, selected: 0 });
-bass.onChange(({ selected: _selected, ...rest }) => save("bass", rest));
+/** An idea that is heard in place of what is written, by its id, and what Cancel goes back to. */
+export const trying = createValue<{ id: string; before: Written & { isWritten: boolean } } | null>(null);
+bass.onChange(({ selected: _selected, ...rest }) => save("bass", { ...rest, ...trying.get()?.before }));
 export const setBass = (part: Partial<BassState>) => bass.set({ ...bass.get(), ...part });
 
 // Undo
@@ -88,6 +90,7 @@ export const past = createValue<Written[]>([]);
 let last = { kind: "", time: -Infinity };
 /** Changes what is written. Changes of one `kind` close together are undone as one, and "" is never joined. */
 export function edit(kind: string, part: Partial<BassState>) {
+  keepIdea();
   const { figure, ground, draw, follows } = bass.get();
   const now = performance.now();
   if (!kind || kind !== last.kind || now - last.time > SAME_CHANGE_MS)
@@ -97,13 +100,38 @@ export function edit(kind: string, part: Partial<BassState>) {
   setBass({ isWritten: true, ...part, selected: Math.min(part.selected ?? bass.get().selected, length - 1) });
 }
 export function undo() {
+  if (trying.get()) return dropIdea();
   const before = past.get().at(-1);
   if (!before) return;
   past.set(past.get().slice(0, -1));
   last = { kind: "", time: -Infinity };
   setBass({ ...before, selected: Math.min(bass.get().selected, before.ground.length - 1) });
 }
-export const canUndo = () => past.get().length > 0;
+export const canUndo = () => trying.get() !== null || past.get().length > 0;
+
+/** Plays something else in place of the bass. The next idea starts from the same bass, not from this one. */
+export function tryIdea(id: string, part: Partial<Written>) {
+  const { figure, ground, draw, follows, isWritten } = bass.get();
+  const before = trying.get()?.before ?? { figure, ground, draw, follows, isWritten };
+  trying.set({ id, before });
+  const next = { ...before, ...part };
+  setBass({ ...next, isWritten: true, selected: Math.min(bass.get().selected, next.ground.length - 1) });
+}
+export function keepIdea() {
+  const { before } = trying.get() ?? {};
+  if (!before) return;
+  const { isWritten: _isWritten, ...written } = before;
+  past.set([...past.get(), written].slice(-MOST_PAST));
+  last = { kind: "", time: -Infinity };
+  trying.set(null);
+  setBass({});
+}
+export function dropIdea() {
+  const { before } = trying.get() ?? {};
+  if (!before) return;
+  trying.set(null);
+  setBass({ ...before, selected: Math.min(bass.get().selected, before.ground.length - 1) });
+}
 
 export const editFigure = (kind: string, part: Partial<BassFigure>) =>
   edit(kind, { figure: { ...bass.get().figure, ...part } });
@@ -116,17 +144,19 @@ export function redraw(part: Partial<GroundSettings>, figure = bass.get().figure
 
 // What the bass rests on, and the chords over it
 
+/** What decides the notes of a bass: the one that is written, or an idea for it. */
+export type Line = Pick<Written, "figure" | "ground" | "follows">;
 /** Whether there are chords to go with: written ones, or any that play. */
 export const hasChords = () => chordsPlayer.on || isLoopWritten();
 /** The basses of the chords, as a ground. */
 const chordBasses = (): GroundNote[] =>
   performanceAt(0).loop.map(({ notes, length }) => ({ note: onKeys(notes[0], bass.get().figure.low), length }));
 /** The ground there is now: the bass's own, or the basses of the chords. */
-export const groundNow = () => (bass.get().follows ? chordBasses() : bass.get().ground);
+export const groundNow = (now: Line = bass.get()) => (now.follows ? chordBasses() : now.ground);
 /** Where a step is in the ground. The chords can be ahead of the song, with Push. */
-export function placeAt(step: number) {
-  const ahead = bass.get().follows ? aheadOf(performanceAt(step)) : 0;
-  const { index, start, end } = groundIndexAt(groundNow(), step + ahead);
+export function placeAt(step: number, now: Line = bass.get()) {
+  const ahead = now.follows ? aheadOf(performanceAt(step)) : 0;
+  const { index, start, end } = groundIndexAt(groundNow(now), step + ahead);
   return { index, start: start - ahead, end: end - ahead };
 }
 
@@ -177,9 +207,9 @@ function fitted(ground: GroundNote[], index: number): GroundNote {
   return { ...ground[index], note: nearest[0] };
 }
 
-const groundAt = (step: number): Ground => {
-  const ground = groundNow();
-  const { index, start, end } = placeAt(step);
+const groundAt = (now: Line, step: number): Ground => {
+  const ground = groundNow(now);
+  const { index, start, end } = placeAt(step, now);
   const chord = chordOver(step)?.chord ?? null;
   const scale = scaleOf(harmony.key.get());
   return {
@@ -209,8 +239,13 @@ export function kickAt(step: number): boolean {
 }
 
 /** Everything the bass starts in a bar of the song. */
-export const soundsIn = (bar: number): BassSound[] =>
-  bar < 0 ? [] : bassBar(bass.get().figure, bar, { groundAt, ...(kickLine() >= 0 && { kickAt }) });
+export const soundsIn = (bar: number, now: Line = bass.get()): BassSound[] =>
+  bar < 0 ? [] : bassBar(now.figure, bar, aroundOf(now));
+/** What a bass listens to. */
+export const aroundOf = (now: Line) => ({
+  groundAt: (step: number) => groundAt(now, step),
+  ...(kickLine() >= 0 && { kickAt }),
+});
 /** What still rings at the start of a bar from the one before. */
 export const heldInto = (bar: number) => soundsIn(bar - 1).filter(({ step, length }) => step + length > bar * STEPS);
 
@@ -314,6 +349,7 @@ export function moveToChord(index: number) {
 // Another key moves the ground along. What was never changed stays unwritten.
 let keyBefore = harmony.key.get();
 harmony.key.onChange((key) => {
+  dropIdea();
   const up = (key.root - keyBefore.root + OCTAVE) % OCTAVE;
   const by = up > OCTAVE / 2 ? up - OCTAVE : up;
   const isSameMode = key.mode === keyBefore.mode;

@@ -36,6 +36,8 @@ export type BassFigure = {
   /** How long it is before it starts over, in 16ths. */
   steps: number;
   hits: number;
+  /** The steps it hits on, when they were chosen by an idea and not drawn. */
+  places?: number[];
   /** 0 is as drawn, and 1 as evenly as whole steps allow. */
   even: number;
   /** How often it leaves the note of the ground, and how far it goes for another. */
@@ -188,12 +190,14 @@ export function groundIndexAt(ground: { length: number }[], step: number) {
 }
 
 /** Where the figure hits, before it listens to anything. */
-function placesOf({ seed, steps, hits, even }: BassFigure): number[] {
+export function bassPlaces({ seed, steps, hits, even, places: chosen }: BassFigure): number[] {
   const rank = (at: number) => STRENGTH * weightOf(at) + random(seed, SALT.place, at);
-  const places = Array.from({ length: steps }, (_, at) => at)
-    .sort((a, b) => rank(a) - rank(b))
-    .slice(0, hits)
-    .sort((a, b) => a - b);
+  const drawn = () =>
+    Array.from({ length: steps }, (_, at) => at)
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, hits)
+      .sort((a, b) => a - b);
+  const places = chosen?.filter((at) => at < steps) ?? drawn();
   const first = places[0] ?? 0;
   const spread = places.map((at, i) =>
     Math.round(mix(at, Math.min(steps - 1, first + (i * steps) / places.length), even)),
@@ -211,7 +215,7 @@ function hitsIn(figure: BassFigure, bar: number, { groundAt, kickAt }: BassAroun
   const placeOf = (step: number) => mod(step, steps);
   const found = new Map<number, Hit>();
   const isOwn = (step: number) => placeOf(step) in hand;
-  const places = placesOf(figure);
+  const places = bassPlaces(figure);
 
   for (const step of all) {
     const place = placeOf(step);

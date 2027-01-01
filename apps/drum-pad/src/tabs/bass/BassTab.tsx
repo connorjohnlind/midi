@@ -36,6 +36,7 @@ import { BassRoll } from "./BassRoll.tsx";
 import { type BassPage, page, shapeKnobs, throwDice } from "./controls.ts";
 import { GroundPage } from "./GroundPage.tsx";
 import { GroundStrip, namesOf } from "./GroundStrip.tsx";
+import { Ideas } from "./Ideas.tsx";
 import { clearHand, hasHand, tapStep } from "./hand.ts";
 import "../melodics/melodics.css";
 import "./bass.css";
@@ -47,6 +48,7 @@ const SOURCES = [
 const PAGES: { value: BassPage; label: string }[] = [
   { value: "shape", label: "Shape" },
   { value: "ground", label: "Ground" },
+  { value: "ideas", label: "Ideas" },
 ];
 
 /** The bass: a slow line of notes it rests on, and what it plays around them. It goes its own way, or with the chords. */
@@ -143,7 +145,9 @@ export const BassTab = () => {
             uniformWidth
             fullWidth
           />
-          {shownPage === "ground" ? <GroundPage met={met} from={round} now={now} /> : <Shape />}
+          {shownPage === "ground" && <GroundPage met={met} from={round} now={now} />}
+          {shownPage === "ideas" && <Ideas />}
+          {shownPage === "shape" && <Shape />}
           <ChannelTracks name="bass" channel={channel} onChoose={(next) => setBass({ channel: next })} />
         </section>
       }

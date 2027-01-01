@@ -1,5 +1,6 @@
 export * from "./bass.ts";
 export * from "./bassChords.ts";
+export * from "./bassIdeas.ts";
 export * from "./beatWriter.ts";
 export * from "./clock.ts";
 export * from "./drumPatterns.ts";

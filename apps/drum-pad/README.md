@@ -229,6 +229,7 @@ over it. Tap one to open and hear it. Under it is one bar of the bass as it is h
 | ---------- | -------------- |
 | **Shape**  | Where the bass goes, what it plays around that, its rhythm and its touch |
 | **Ground** | The notes it rests on by hand: a keyboard for each, and its length. **Copy the chords’** writes their lowest notes over yours |
+| **Ideas**  | What a bass can do next: with the kick, its room, where it goes, the notes around that, and its touch. Each changes the bass that is there. Tap one to hear it, **Keep** it, or ask for **Others** |
 
 ## Record into the box
 
