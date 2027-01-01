@@ -5,17 +5,16 @@ import { readLink } from "../src/link.ts";
 import { keep, opened, openLink, putBack } from "../src/opened.ts";
 import { bpm, swing } from "../src/services.ts";
 import { chords, chordsPlayer, undo } from "../src/tabs/chords/chords.ts";
-import { living, setKnob as setDrumKnob } from "../src/tabs/drums/living/state.ts";
+import { kit, setKnob as setDrumKnob } from "../src/tabs/drums/state.ts";
 import { edit, melodics, soundsIn, takeBars } from "../src/tabs/melodics/melodics.ts";
-import { drumsPlayer } from "../src/tabs/drums/drums.ts";
-import { barsOf, lineFor } from "../src/tabs/drums/pattern.ts";
+import { drumsPlayer, setPad } from "../src/tabs/drums/drums.ts";
 
 const DRUM_LINK = "#drums?bpm=122&swing=58&BD=1,5,9,13&CP=5:110,13:1";
 const CHORD_LINK = "#chords?bpm=84&chord=C2,G3,C4,Eb4,G4&chord=Ab1,Ab3,C4,F%234,G4:8";
 
 /** The velocities a line of the drums plays in the first bars. */
 const heard = (line: number, bars = 2) =>
-  Array.from({ length: bars }, (_, bar) => livingBar(living.get().beat, bar)[line]).flatMap((steps) =>
+  Array.from({ length: bars }, (_, bar) => livingBar(kit.get().beat, bar)[line]).flatMap((steps) =>
     steps.map((hit) => hit?.velocity ?? 0),
   );
 
@@ -106,10 +105,14 @@ test("refuses anything it can't play as written", () => {
   assert.equal(readLink("#else"), null);
 });
 
-test("every drum finds a line, and drums that share one keep the louder hit", () => {
-  assert.deepEqual(["BD2", "CP", "CH", "RD", "HC", "Zap", "constructor"].map(lineFor), [0, 1, 2, 3, 4, 5, 5]);
-  const { pattern } = drumsIn("#drums?SD=5:90&CP=5:110,13:20");
-  assert.deepEqual([barsOf(pattern)[0][1][4], barsOf(pattern)[0][1][12]], [110, 20]);
+test("every drum gets a line of its own, on the track chosen for it before", () => {
+  const parts = () => kit.get().parts.map(({ name, pad }) => `${name} ${pad + 1}`);
+  openLink("#drums?BD=1&SD=5&CP=5:110&Zap=3");
+  assert.deepEqual(parts(), ["Kick 9", "Snare 11", "Clap 12", "Zap 1"]);
+  setPad(0, 2);
+  openLink("#drums?CP=1&BD=1");
+  assert.deepEqual(parts(), ["Clap 12", "Kick 3"]);
+  putBack();
 });
 
 test("a link plays as it is written, also over more bars or fewer steps", () => {
@@ -143,14 +146,14 @@ test("a drum link leaves your beat alone until you keep it", () => {
   putBack();
   assert.equal(opened.get(), null);
   assert.deepEqual([heard(0, 8), bpm.get(), swing.get()], [mine, 100, 0]);
-  assert.equal(living.get().knobs.echo, 0.9);
+  assert.equal(kit.get().knobs.echo, 0.9);
 
   openLink(DRUM_LINK);
   setDrumKnob("echo", 0.3);
   keep();
   openLink("#drums?BD=2");
   putBack();
-  assert.ok(Math.abs(living.get().knobs.echo - 0.3) < 1e-9);
+  assert.ok(Math.abs(kit.get().knobs.echo - 0.3) < 1e-9);
   assert.equal(bpm.get(), 122);
 });
 
@@ -197,7 +200,7 @@ test("a song leaves every part alone until you keep it, and Keep saves them all"
   const now = () =>
     structuredClone([
       takeBars.get(),
-      living.get().beat.figure,
+      kit.get().beat.figure,
       melodics.state.get(),
       chords.get().loop,
       bpm.get(),

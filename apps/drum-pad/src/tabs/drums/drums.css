@@ -1,0 +1,279 @@
+.drum-line {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  margin: calc(var(--step-gap) / -2);
+}
+.drum-line.muted {
+  opacity: 0.4;
+}
+.drum-line button {
+  aspect-ratio: 1;
+  padding: calc(var(--step-gap) / 2);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.drum-line span {
+  position: relative;
+  display: flex;
+  align-items: end;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.drum-line button:nth-child(4n + 1) span {
+  background: rgba(255, 255, 255, 0.09);
+}
+.drum-line .now span {
+  outline: 1.5px solid var(--text-primary);
+}
+.drum-line i {
+  width: 100%;
+}
+.drum-line small {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 700 10px var(--font-sans);
+}
+.drum-line b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.drum-line .home,
+.legend .home {
+  background: #6d5fd6;
+}
+.drum-line .changed,
+.legend .changed {
+  background: #cdc6ff;
+}
+.drum-line .line,
+.legend .line {
+  background: #3fb8a5;
+}
+.drum-line .echo,
+.legend .echo {
+  background: #3f6fb0;
+}
+.drum-line .cut,
+.legend .cut {
+  background: #d9954a;
+}
+.drum-line .tap,
+.legend .tap {
+  background: #e8e8ee;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+/* Where a line shorter than the bar starts over. */
+.drum-line .again span {
+  box-shadow: inset 2px 0 0 #6fd3ff;
+}
+.drum-pens {
+  grid-column: 1 / -1;
+}
+
+/* The pages of the right card. */
+.drum-controls > [role="radiogroup"] button,
+.drum-controls > [role="group"] button {
+  min-width: 0 !important;
+  padding-inline: 2px !important;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.page-note {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.page-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.page-row > button {
+  padding-inline: 4px !important;
+  white-space: nowrap;
+}
+.page > .knob-panel {
+  grid-template-rows: repeat(2, minmax(var(--knob-row), auto));
+  gap: 12px 4px;
+}
+/* The ten knobs of a line, five to a row. */
+.line-title ~ .knob-panel {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.line-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 8px;
+}
+.line-title input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-primary);
+  /* A phone zooms in on smaller text. */
+  font: 600 16px var(--font-sans);
+}
+.line-title input::placeholder {
+  color: var(--text-primary);
+}
+.chips {
+  display: grid;
+  gap: 4px;
+}
+.chips.free {
+  display: flex;
+  flex-wrap: wrap;
+}
+.chips button {
+  overflow: hidden;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 4px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 12px/1 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.chips.free button {
+  flex: 0 1 auto;
+  padding-inline: 8px;
+}
+.chips button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.chip-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sends,
+.chain-form,
+.chain-list {
+  display: grid;
+  gap: 8px;
+}
+.chain-form {
+  gap: 12px;
+}
+.chain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  gap: 4px;
+}
+.chain.off {
+  opacity: 0.5;
+}
+.chain button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 13px/18px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.chain button + button {
+  padding: 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.chain button[aria-pressed="true"],
+.pattern-list button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.pattern-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pattern-list button {
+  padding: 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.pattern-list svg {
+  display: block;
+  width: 100%;
+}
+.pattern-list rect {
+  fill: #8b7cf5;
+}
+.pattern-list .rest {
+  fill: rgba(255, 255, 255, 0.04);
+}
+.pattern-list .beat {
+  fill: rgba(255, 255, 255, 0.1);
+}
+@media (min-width: 800px) {
+  /* The knobs use the whole height of the card. */
+  .page > .knob-panel {
+    flex: 1;
+    align-content: space-evenly;
+  }
+  /* As tall as what is left beside the lines. */
+  .pattern-list {
+    flex: 1 1 200px;
+    max-height: none;
+    min-height: 200px;
+  }
+}

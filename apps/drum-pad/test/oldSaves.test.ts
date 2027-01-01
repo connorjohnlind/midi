@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { putBackLoop, chords } from "../src/tabs/chords/chords.ts";
 import { saved } from "../src/settings.ts";
-import { drums, putBackDrums } from "../src/tabs/drums/drums.ts";
-import { living } from "../src/tabs/drums/living/state.ts";
-import { readOldBeat } from "../src/tabs/drums/oldSet.ts";
+import { putBackDrums } from "../src/tabs/drums/drums.ts";
+import { kit } from "../src/tabs/drums/state.ts";
 import { livingBar } from "@connorjohnlind/midi";
 
 /** What an earlier version saved, and the first bar its third line played. */
@@ -23,36 +22,55 @@ const SEEDS = [
   },
 ];
 const forget = () => {
-  for (const key of ["beat", "drums", "drumMutes", "macros", "seed", "voices", "pattern"] as const) delete saved[key];
+  for (const key of ["beat", "drums", "macros", "seed", "voices", "pattern", "drumPads"] as const) delete saved[key];
 };
-const heard = (bar: number) => livingBar(living.get().beat, bar).map((line) => line.map((hit) => hit?.velocity ?? 0));
+const heard = (bar: number) => livingBar(kit.get().beat, bar).map((line) => line.map((hit) => hit?.velocity ?? 0));
 
-test("drums saved by earlier versions play the same bars", () => {
+test("drums saved by earlier versions open with the same lines, tracks, lengths and hits", () => {
   for (const { saved: own, line3 } of SEEDS) {
     forget();
-    Object.assign(saved, own);
+    Object.assign(saved, own, { voices: [0, 1, 8, 3].map((pad) => ({ pad, muted: pad === 1 })) });
     putBackDrums();
-    // A line shorter than the bar repeats the loudness of its first time round.
-    assert.deepEqual(heard(0)[2].map(Boolean), line3.map(Boolean));
-    assert.deepEqual(heard(0)[2].slice(0, 11), line3.slice(0, 11));
-    const { bars } = readOldBeat(own)!;
-    if (bars.length > 1) bars.forEach((bar, i) => assert.deepEqual(heard(i), bar));
-    assert.equal(living.get().isPlain, true);
+    const { parts, beat, isPlain } = kit.get();
+    assert.deepEqual(
+      parts.map(({ pad, muted }) => [pad, muted]),
+      [
+        [0, false],
+        [1, true],
+        [8, false],
+        [3, false],
+      ],
+    );
+    // Drop is a knob of the line now, so the hits it left out are there when it is turned down.
+    const loop = beat.figure[2].slice(0, 16);
+    loop.forEach((velocity, step) => assert.ok(!line3[step] || velocity === line3[step]));
+    if (!own.macros.drop) assert.deepEqual(loop.map(Boolean), line3.slice(0, loop.length).map(Boolean));
+    assert.equal(beat.values[2].drop > 0, own.macros.drop > 0);
+    assert.equal(isPlain, true);
   }
 });
 
-test("a written set opens on the lines its drums are named for, with its mutes", () => {
+test("a written set keeps every drum on a line of its own, as long as it was", () => {
   forget();
   const row = (name: string, steps: number[], length: number, muted = false) => ({
     name,
     muted,
     velocities: Array.from({ length }, (_, step) => (steps.includes(step) ? 100 : 0)),
   });
-  saved.pattern = [row("SD", [4, 12], 16), row("BD", [0, 20], 32), row("CH", [2], 16, true)];
+  saved.pattern = [row("SD", [4, 12], 16), row("BD", [0, 20], 32), row("CP", [4], 16), row("CH", [2], 16, true)];
+  saved.drumPads = { BD: 5 };
   putBackDrums();
   const hits = (bar: number, line: number) => heard(bar)[line].flatMap((velocity, step) => (velocity ? [step] : []));
-  assert.deepEqual([hits(0, 0), hits(1, 0), hits(0, 1), hits(0, 2)], [[0], [4], [4, 12], [2]]);
-  assert.deepEqual(drums.get().muted, [false, false, true, false, false, false]);
+  assert.deepEqual([hits(0, 1), hits(1, 1), hits(0, 0), hits(0, 3)], [[0], [4], [4, 12], [2]]);
+  assert.deepEqual(
+    kit.get().parts.map(({ name, pad, muted }) => [name, pad, muted]),
+    [
+      ["Snare", 10, false],
+      ["Kick", 5, false],
+      ["Clap", 11, false],
+      ["Closed hat", 12, true],
+    ],
+  );
   forget();
   Object.assign(saved, { drums: "broken" });
   putBackDrums();

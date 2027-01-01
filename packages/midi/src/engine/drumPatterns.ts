@@ -1,13 +1,13 @@
 /**
  * Common drum figures by genre, to try one after another. They are the shared vocabulary of each genre, written here,
  * and not the beat of any one song. Every kick goes with every snare, and every hat with every other sound on top.
+ * They say nothing about the kit: each part can go to any line.
  */
-import { LIVING_LINES, type Start } from "./livingBeat.ts";
 
 /** One line of 16 steps: X is an accent, x a hit, m a softer one and o a ghost. */
-type Figure = string;
-type Tops = { hats: Figure[]; over: { open?: Figure; perc?: Figure; stab?: Figure }[] };
-export type Genre = { name: string; kicks: Figure[]; snares: Figure[] } & Tops;
+type Written = string;
+type Tops = { hats: Written[]; over: { open?: Written; perc?: Written; stab?: Written }[] };
+export type Genre = { name: string; kicks: Written[]; snares: Written[] } & Tops;
 
 const LOUDNESS: Record<string, number> = { X: 118, x: 100, m: 72, o: 45 };
 const NOTHING = "................";
@@ -204,21 +204,32 @@ export const GENRES: Genre[] = [
   },
 ];
 
-const [KICK, SNARE, HAT, OPEN, PERC, STAB] = LIVING_LINES.keys();
-/** A beat comes in two halves that go with any other: the kick and snare, and everything on top. */
-export type Half = "bottom" | "top";
-export const HALVES: Record<Half, number[]> = { bottom: [KICK, SNARE], top: [HAT, OPEN, PERC, STAB] };
+/** What the figures were written for. */
+export const PATTERN_PARTS = ["Kick", "Snare", "Hat", "Open hat", "Perc", "Stab"];
+const [KICK, SNARE, HAT, OPEN, PERC, STAB] = PATTERN_PARTS.keys();
+/** What can be tried one after the other: a half of a beat, or one part alone. */
+export const PATTERN_KINDS: { name: string; parts: number[] }[] = [
+  { name: "Low half", parts: [KICK, SNARE] },
+  { name: "Top half", parts: [HAT, OPEN, PERC, STAB] },
+  ...PATTERN_PARTS.map((name, part) => ({ name, parts: [part] })),
+];
+const [LOW, TOP] = PATTERN_KINDS.keys();
 
-const velocities = (figure?: Figure) => Array.from(figure ?? NOTHING, (sign) => LOUDNESS[sign] ?? 0);
+const velocities = (figure?: Written) => Array.from(figure ?? NOTHING, (sign) => LOUDNESS[sign] ?? 0);
 
 /** Pairs every one of a with every one of b, so that the first ones already show many of both. */
 const pairs = <A, B>(a: A[], b: B[]): [A, B][] =>
   b.flatMap((_, by) => a.map((each, i): [A, B] => [each, b[(i + by) % b.length]]));
 
-/** Every pattern of one half in a genre: 16 velocities for each line of `HALVES`. */
-export function patternsOf({ kicks, snares, hats, over }: Genre, half: Half): Start[] {
-  if (half === "bottom") return pairs(kicks, snares).map((figures) => figures.map((figure) => velocities(figure)));
-  return pairs(hats, over).map(([hat, { open, perc, stab }]) =>
-    [hat, open, perc, stab].map((figure) => velocities(figure)),
-  );
+/** Every pattern of a kind in a genre: 16 velocities for each of its parts. */
+export function patternsOf({ kicks, snares, hats, over }: Genre, kind: number): number[][][] {
+  if (kind === LOW) return pairs(kicks, snares).map((figures) => figures.map((figure) => velocities(figure)));
+  if (kind === TOP)
+    return pairs(hats, over).map(([hat, { open, perc, stab }]) =>
+      [hat, open, perc, stab].map((figure) => velocities(figure)),
+    );
+  const [part] = PATTERN_KINDS[kind].parts;
+  const extra = (name: "open" | "perc" | "stab") => over.flatMap((each) => each[name] ?? []);
+  const all = [kicks, snares, hats, extra("open"), extra("perc"), extra("stab")][part];
+  return [...new Set(all)].filter((figure) => figure !== NOTHING).map((figure) => [velocities(figure)]);
 }

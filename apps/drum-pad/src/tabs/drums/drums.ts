@@ -3,7 +3,6 @@ import {
   createValue,
   type LivingBar,
   livingBar,
-  LIVING_LINES,
   type Notes,
   type Play,
   rollHits,
@@ -11,73 +10,83 @@ import {
   type StepTime,
 } from "@connorjohnlind/midi";
 import { transport } from "../../services.ts";
-import { latest, save, saved, type Settings } from "../../settings.ts";
+import { latest, save, saved } from "../../settings.ts";
 import { createTakeBars, fromTheTop } from "../../takeBars.ts";
-import { arrive, keepBeat, living, openBeat, putBackBeat, startRound } from "./living/state.ts";
-import { readOldBeat } from "./oldSet.ts";
-import { barsOf, type DrumPattern } from "./pattern.ts";
+import { drumFor, type DrumPattern } from "./pattern.ts";
+import { arrive, type DrumPart, keepKit, kit, openSet, putBackKit, setOf, setPart, startRound } from "./state.ts";
 
-/** Line 1 plays middle C on channel 1, line 2 on channel 2, and so on. */
+/** Track 1 plays middle C on channel 1, track 2 on channel 2, and so on. */
 export const OWN_CHANNELS = -1;
 const MIDDLE_C = 60;
 
 export type DrumsState = {
-  muted: boolean[];
   /** 1-16. */
   channel: number;
-  /** The note line 1 plays, or `OWN_CHANNELS`. */
+  /** The note track 1 plays, or `OWN_CHANNELS`. */
   firstNote: number;
-};
-const mutesIn = (own: Settings) => {
-  const mutes = own.drumMutes ?? (own.beat ? [] : readOldBeat(own)?.muted);
-  return LIVING_LINES.map((_, line) => mutes?.[line] ?? false);
+  /** Tracks chosen for named drums, so that every link uses them. */
+  pads: Record<string, number>;
 };
 export const drums = createValue<DrumsState>({
-  muted: mutesIn(saved),
   channel: Number(saved.channel ?? 1),
   firstNote: Number(saved.notes ?? 0),
+  pads: saved.drumPads ?? {},
 });
 export const changeDrums = (part: Partial<DrumsState>) => drums.set({ ...drums.get(), ...part });
-export const setMuted = (line: number, isMuted: boolean) =>
-  changeDrums({ muted: drums.get().muted.map((each, i) => (i === line ? isMuted : each)) });
-drums.onChange(({ muted, channel, firstNote }) => {
-  save("drumMutes", muted);
+drums.onChange(({ channel, firstNote, pads }) => {
   save("channel", String(channel));
   save("notes", String(firstNote));
+  save("drumPads", pads);
 });
+
+export const labelOf = ({ name, pad }: DrumPart) => name || `Track ${pad + 1}`;
+export const setMuted = (line: number, muted: boolean) => setPart(line, { muted });
+export function setPad(line: number, pad: number) {
+  const { name } = kit.get().parts[line];
+  setPart(line, { pad });
+  if (name) changeDrums({ pads: { ...drums.get().pads, [name]: pad } });
+}
 
 /** Plays a written pattern as it is written, until something is changed. Record then takes the whole of it. */
 export function openPattern(pattern: DrumPattern) {
-  const bars = barsOf(pattern);
-  openBeat(bars, Math.min(STEPS, ...pattern.map(({ velocities }) => velocities.length)));
-  changeDrums({ muted: LIVING_LINES.map(() => false) });
-  takeBars.fit(bars.length * STEPS);
+  const { pads } = drums.get();
+  openSet(
+    setOf(
+      pattern.map(({ name, velocities, muted }) => {
+        const { label, pad } = drumFor(name);
+        // An earlier version saved tracks under the short name.
+        return { part: { name: label, pad: pads[label] ?? pads[name] ?? pad, muted }, figure: velocities };
+      }),
+    ),
+  );
+  takeBars.fit(Math.max(...pattern.map(({ velocities }) => velocities.length)));
 }
 export function keepDrums() {
-  keepBeat();
-  changeDrums({});
+  keepKit();
   takeBars.set(takeBars.get());
 }
 export function putBackDrums() {
-  putBackBeat();
-  changeDrums({ muted: mutesIn(latest()) });
+  putBackKit();
   takeBars.set(takeBars.read(latest()));
 }
 
-/** What a line plays. */
-export const noteOf = (line: number) => {
+/** What a track, counted from 0, plays. */
+export const noteOf = (pad: number) => {
   const { channel, firstNote } = drums.get();
-  return firstNote === OWN_CHANNELS ? { channel: line + 1, note: MIDDLE_C } : { channel, note: firstNote + line };
+  return firstNote === OWN_CHANNELS ? { channel: pad + 1, note: MIDDLE_C } : { channel, note: firstNote + pad };
 };
 
 /** Plays one step of every line, late and with rolls as the bar says. */
 function playStep(bar: LivingBar, step: number, { time, stepMs }: StepTime, notes: Notes) {
-  const { muted } = drums.get();
+  const { parts } = kit.get();
   bar.forEach((line, i) => {
     const hit = line[step];
-    if (!hit || muted[i]) return;
+    if (!hit || parts[i].muted) return;
     for (const { at, velocity } of rollHits(hit))
-      notes.hit({ ...noteOf(i), velocity, time: time + (hit.late + at) * stepMs }, stepMs / (hit.roll ? 5 : 2));
+      notes.hit(
+        { ...noteOf(parts[i].pad), velocity, time: time + (hit.late + at) * stepMs },
+        stepMs / (hit.roll ? 5 : 2),
+      );
   });
 }
 export const takeBars = createTakeBars("drumsTakeBars");
@@ -88,7 +97,7 @@ export const drumsTake = createTake(transport, {
   begin: () => {
     drumsPlayer.stop();
     startRound();
-    const { beat, first } = living.get();
+    const { beat, first } = kit.get();
     return fromTheTop(
       (step, at, notes) => playStep(livingBar(beat, first + Math.floor(step / STEPS)), step % STEPS, at, notes),
       lengthOfTake(),
@@ -97,7 +106,7 @@ export const drumsTake = createTake(transport, {
 });
 const play: Play = (step, at, notes) => {
   const bar = arrive(step);
-  playStep(livingBar(living.get().beat, bar), step % STEPS, at, notes);
+  playStep(livingBar(kit.get().beat, bar), step % STEPS, at, notes);
 };
 export const drumsPlayer = transport.add(play);
 drumsPlayer.onChange(() => drumsPlayer.on && drumsTake.cancel());

@@ -1,17 +1,15 @@
 /**
- * Drum sets saved before the beat had six lines and eight knobs, read as written bars. The rules below are the ones
- * those sets were made for and only serve to play them as they were, so they never change.
+ * Drum sets saved before the knobs for all lines took a pattern apart, read as the lines they had. The rules below are
+ * the ones those sets were made for and only serve to read them, so they never change.
  */
-import { euclid, LIVING_LINES, mix, random, STEPS, writtenVelocity } from "@connorjohnlind/midi";
+import { euclid, mix, random, STEPS, writtenVelocity } from "@connorjohnlind/midi";
 import type { Settings } from "../../settings.ts";
-import { type DrumPattern, lineFor } from "./pattern.ts";
+import { type DrumPattern, drumFor } from "./pattern.ts";
 
 const FIRST_SEED = 7;
 const START_LINES = 4;
 /** How far beat B's seed is from beat A's in a new set. */
 const NEXT_SEED = 4;
-/** How much of a set is written out: the longest pattern of a box. */
-const OLD_BARS = 8;
 
 type DrumPart = { name: string | null; pad: number; muted: boolean };
 export type OldDrumSet = { parts: DrumPart[]; beats: Beats; all: DrumKnobs; morph: number };
@@ -22,51 +20,35 @@ export type OldDrums = Partial<{
   voices: { pad: number; muted: boolean }[];
   seed: number;
   pattern: DrumPattern | null;
+  /** Pads chosen for named drums. */
+  drumPads: Record<string, number>;
 }>;
-/** Bars for the six lines, and after how many steps each line starts over. */
-export type OldBeat = { bars: number[][][]; lengths: number[]; muted: boolean[] };
+/** A line of an old set: what it plays on, one loop of it, and how often it drops hits. */
+type OldLine = { part: { name: string; pad: number; muted: boolean }; figure: number[]; values: { drop: number } };
 
-/** The beat an earlier version saved, or null if there is none. Of two beats, it is what was heard. */
-export function readOldBeat(saved: Settings): OldBeat | null {
+/** The lines an earlier version saved, or null if there are none. Of two beats, it is what was heard. */
+export function readOldSet(saved: Settings): OldLine[] | null {
   if (!saved.drums && !saved.macros && !saved.voices && !saved.pattern && saved.seed === undefined) return null;
   try {
-    return beatOf(readSet(saved));
+    return linesOf(readSet(saved), saved.drumPads ?? {});
   } catch {
     // Something else was saved there.
     return null;
   }
 }
 
-function beatOf({ parts, beats, all, morph }: OldDrumSet): OldBeat {
+function linesOf({ parts, beats, all, morph }: OldDrumSet, pads: Record<string, number>): OldLine[] {
   const lines = linesAt(beats, all, morph);
-  const places = placesOf(parts);
-  const playing = (line: number) => parts.flatMap((_, i) => (places[i] === line ? [i] : []));
-  const muted = LIVING_LINES.map((_, line) => playing(line).length > 0 && playing(line).every((i) => parts[i].muted));
-  // Drums that share a line keep the louder hit, and a muted one is only heard if the whole line is.
-  const heardOn = LIVING_LINES.map((_, line) => playing(line).filter((i) => muted[line] || !parts[i].muted));
-  const velocityAt = (line: number, step: number) =>
-    Math.max(0, ...heardOn[line].map((i) => drumVelocityAt(beats, lines, i, step)));
-  const steps = Array.from({ length: OLD_BARS * STEPS }, (_, step) => step);
-  const lengths = heardOn.map((each) => (each.length === 1 ? lines[each[0]].cells.length : STEPS));
-  const isLoop = heardOn.every(
-    (_, line) =>
-      lengths[line] <= STEPS &&
-      steps.every((step) => !velocityAt(line, step) === !velocityAt(line, step % lengths[line])),
-  );
-  return {
-    bars: Array.from({ length: isLoop ? 1 : OLD_BARS }, (_, bar) =>
-      LIVING_LINES.map((_, line) => Array.from({ length: STEPS }, (_, i) => velocityAt(line, bar * STEPS + i))),
-    ),
-    lengths: isLoop ? lengths : LIVING_LINES.map(() => STEPS),
-    muted,
-  };
-}
-
-/** The line each old one goes to: by its name, or else by its pad. A pad past the last line takes a free one. */
-function placesOf(parts: DrumPart[]): number[] {
-  const first = parts.map(({ name, pad }) => (name !== null ? lineFor(name) : pad < LIVING_LINES.length ? pad : null));
-  const free = LIVING_LINES.map((_, line) => line).filter((line) => !first.includes(line));
-  return first.map((line) => line ?? free.shift() ?? LIVING_LINES.length - 1);
+  const full = lines.map((line) => ({ ...line, drop: 0 }));
+  return parts.map(({ name, pad, muted }, i) => ({
+    part:
+      name === null
+        ? { name: "", pad, muted }
+        : { name: drumFor(name).label, pad: pads[name] ?? drumFor(name).pad, muted },
+    figure: full[i].cells.map((_, step) => drumVelocityAt(beats, full, i, step)),
+    // Written hits always dropped out as often as they do now. The others had a share of their own.
+    values: { drop: lines[i].drop * (lines[i].cells.some(({ written }) => written) ? 1 : roleOf(i).drop) },
+  }));
 }
 
 function readSet({ drums, seed = FIRST_SEED, macros, voices, pattern }: OldDrums): OldDrumSet {

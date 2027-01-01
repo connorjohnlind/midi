@@ -1,0 +1,434 @@
+/** The drums as they are now: the lines, what they play, and everything a person can do to them. */
+import {
+  ACCENT,
+  type Chain,
+  changeAt,
+  createValue,
+  drawLine,
+  type Figure,
+  GENRES,
+  GHOST,
+  HIT,
+  keepBar,
+  LINE_START,
+  type LineValues,
+  type LivingBeat,
+  livingBar,
+  type LivingKnob,
+  type LivingKnobs,
+  livingKnobsAt,
+  mod,
+  MOST_DRUM_LINES,
+  newLivingBeat,
+  PATTERN_KINDS,
+  PATTERN_PARTS,
+  patternsOf,
+  placeInLoop,
+  reshape,
+  rulesOf,
+  STEPS,
+  WAYS,
+  withLine,
+  withoutLine,
+} from "@connorjohnlind/midi";
+import { latest, save, saved, type Settings } from "../../settings.ts";
+import { readOldSet } from "./oldSet.ts";
+
+const MOST_UNDOS = 50;
+/** Turns of one knob this close together are undone as one. */
+const ONE_TURN_MS = 800;
+export const PADS = 16;
+
+/** What a line plays on. Without a name it goes by its track. */
+export type DrumPart = { name: string; pad: number; muted: boolean };
+/** The last pattern tried of each kind, as its genre and place in the list. */
+type Picks = Record<number, { genre: number; at: number }>;
+export type DrumsNow = {
+  parts: DrumPart[];
+  /** What the lines play, in the same order. */
+  beat: LivingBeat;
+  /** The line that is open. */
+  chosen: number;
+  knobs: LivingKnobs;
+  /** Whether the knobs and reactions are off, so that the pattern plays as it is. */
+  isPlain: boolean;
+  /** The line each part of a pattern goes to, or null to leave it out. */
+  goes: (number | null)[];
+  picks: Picks;
+  /** The bar this round starts on. */
+  first: number;
+  /** What the lines were as this round began, to play it again. */
+  began: LivingBeat["from"];
+  /** Whether the round repeats, or the next one goes on from it. */
+  isLoop: boolean;
+  /** The bar of the round on the page, from 0. */
+  shown: number;
+};
+
+/** How many bars a round has. Then it repeats or goes on. */
+export const ROUND_BARS = 8;
+const barOf = (step: number) => Math.floor(step / STEPS) % ROUND_BARS;
+
+const START_LINES = 6;
+const FIRST_SEED = 11;
+/** What is remembered. The rest follows from it. */
+export type SavedBeat = Pick<DrumsNow, "parts" | "knobs" | "isPlain" | "goes" | "picks" | "isLoop"> &
+  Pick<LivingBeat, "seed" | "figure" | "values" | "phases" | "chains" | "taps">;
+
+const OFF = livingKnobsAt(0);
+const rulesNow = ({ knobs, isPlain }: Pick<DrumsNow, "knobs" | "isPlain">) =>
+  isPlain ? rulesOf(OFF, 0) : rulesOf(knobs);
+
+type FirstLine = { part: DrumPart; figure: number[]; values?: Partial<LineValues> };
+/** Lines as they are written, with every knob off. */
+export const setOf = (lines: FirstLine[]): SavedBeat => ({
+  parts: lines.map(({ part }) => part),
+  seed: FIRST_SEED,
+  figure: lines.map(({ figure }) => figure),
+  values: lines.map(({ values }) => ({ ...LINE_START, ...values })),
+  phases: lines.map(() => 0),
+  chains: [],
+  taps: lines.map(() => ({})),
+  knobs: OFF,
+  isPlain: true,
+  goes: PATTERN_PARTS.map((_, part) => (part < lines.length ? part : null)),
+  picks: {},
+  isLoop: false,
+});
+const firstSet = () =>
+  setOf(
+    Array.from({ length: START_LINES }, (_, line) => ({
+      part: { name: "", pad: line, muted: false },
+      figure: drawLine(FIRST_SEED, line),
+    })),
+  );
+
+function openSaved({ seed, figure, values, phases, chains, taps, ...own }: SavedBeat): DrumsNow {
+  const all = values.map((each) => ({ ...LINE_START, ...each }));
+  const beat = { ...newLivingBeat(figure, { seed, rules: rulesNow(own), values: all, chains }), phases, taps };
+  return { ...own, beat, chosen: 0, first: 0, began: beat.from, shown: 0 };
+}
+/** What was saved, by this version or an earlier one. */
+function readSaved(own: Settings): DrumsNow {
+  const old = own.beat ? null : readOldSet(own);
+  return openSaved(own.beat ?? (old ? setOf(old) : firstSet()));
+}
+export const kit = createValue(readSaved(saved));
+const change = (part: Partial<DrumsNow>) => kit.set({ ...kit.get(), ...part });
+/** Remembers the drums as they were when this round began, with the round as the first. */
+export function keepKit() {
+  const { parts, beat, first, knobs, isPlain, goes, picks, isLoop } = kit.get();
+  const { seed, figure, values, chains, taps } = beat;
+  // The loops go on from where they are.
+  const phases = figure.map((_, line) => placeInLoop(beat, line, first, 0));
+  save("beat", { parts, seed, figure, values, phases, chains, taps, knobs, isPlain, goes, picks, isLoop });
+}
+
+// Where the song is
+
+let lastStep = -2;
+/** The bar of the beat that plays, or that is shown while nothing does. */
+export const barNow = ({ first, shown } = kit.get()) => first + shown;
+
+/** Moves to a step of the song, and gives the bar of the beat that plays there. */
+export function arrive(step: number): number {
+  const bar = barOf(step);
+  if (step % STEPS === 0) {
+    if (step === lastStep + 1 && bar === 0) nextRound();
+    if (kit.get().shown !== bar) change({ shown: bar });
+  }
+  lastStep = step;
+  return kit.get().first + bar;
+}
+function nextRound() {
+  const { isLoop, first, beat, began } = kit.get();
+  if (isLoop) return change({ beat: { ...beat, from: began } });
+  const next = first + ROUND_BARS;
+  change({ first: next, began: changeAt(beat, next, {}).from });
+}
+/** Plays this round again from its first bar, the same as before, for a take. */
+export function startRound() {
+  const { beat, began } = kit.get();
+  change({ beat: { ...beat, from: began } });
+}
+
+// Undo
+
+const past: DrumsNow[] = [];
+let last = { what: "", at: 0 };
+export const canUndo = createValue(false);
+function remember(what = "") {
+  const at = Date.now();
+  if (!what || what !== last.what || at - last.at > ONE_TURN_MS) {
+    past.push(kit.get());
+    if (past.length > MOST_UNDOS) past.shift();
+    canUndo.set(true);
+  }
+  last = { what, at };
+}
+export function undo() {
+  const before = past.pop();
+  last = { what: "", at: 0 };
+  if (!before) return;
+  const { parts, shown, isLoop } = kit.get();
+  // Mutes, names and tracks belong to the moment, so Undo only brings back lines.
+  const kept = before.parts.length === parts.length ? parts : before.parts;
+  kit.set({ ...before, parts: kept, shown, isLoop });
+  canUndo.set(past.length > 0);
+  keepKit();
+}
+/** Puts other drums in place of these, which Undo doesn't bring back. */
+function replaceAll(next: DrumsNow) {
+  past.length = 0;
+  canUndo.set(false);
+  kit.set(next);
+}
+export const putBackKit = () => replaceAll(readSaved(latest()));
+export const openSet = (set: SavedBeat) => replaceAll(openSaved(set));
+
+type Make = (beat: LivingBeat, bar: number) => LivingBeat;
+/** Changes the beat from the bar that plays, and the start of the round with it, for the next time around. */
+function edit(make: Make, what = "", other: Partial<DrumsNow> = {}) {
+  remember(what);
+  const { beat, began, first } = kit.get();
+  const again = make({ ...beat, from: began }, first);
+  change({ beat: make(beat, barNow()), began: again.from, ...other });
+  keepKit();
+}
+
+// Lines
+
+const replaced = <T>(list: T[], at: number, make: (item: T) => T) =>
+  list.map((each, i) => (i === at ? make(each) : each));
+export const choose = (chosen: number) => change({ chosen });
+export function setPart(line: number, part: Partial<DrumPart>) {
+  change({ parts: replaced(kit.get().parts, line, (own) => ({ ...own, ...part })) });
+  keepKit();
+}
+
+/** Adds an empty line, on the first track that no other line plays. */
+export function addLine() {
+  const { parts } = kit.get();
+  if (parts.length >= MOST_DRUM_LINES) return;
+  const pad = Array.from({ length: PADS }, (_, i) => i).find((i) => !parts.some((part) => part.pad === i)) ?? 0;
+  edit((beat, bar) => withLine(beat, bar, Array<number>(STEPS).fill(0)), "", {
+    parts: [...parts, { name: "", pad, muted: false }],
+    chosen: parts.length,
+  });
+}
+export function removeLine(line = kit.get().chosen) {
+  const { parts, goes, chosen } = kit.get();
+  if (parts.length < 2) return;
+  edit((beat, bar) => withoutLine(beat, bar, line), "", {
+    parts: parts.filter((_, i) => i !== line),
+    chosen: Math.min(chosen, parts.length - 2),
+    goes: goes.map((to) => (to === null || to === line ? null : to > line ? to - 1 : to)),
+  });
+}
+
+/** Changes the values of a line. Many lines changed together are undone together. */
+export const setValues = (line: number, values: Partial<LineValues>, what = "lines") =>
+  edit(
+    (beat, bar) => reshape(beat, bar, { values: replaced(beat.values, line, (own) => ({ ...own, ...values })) }),
+    what,
+  );
+
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+/** Other hits that move the way these do, for one line or for all. Their values stay. */
+function redraw(beat: LivingBeat, bar: number, seed: number, isDrawn: (line: number) => boolean) {
+  const drawn = (own: number[], line: number) => {
+    const next = drawLine(seed, line, own.some(Boolean) ? own : beat.home[line]);
+    // A line that is shorter than its first hit starts with it instead.
+    const first = next.findIndex(Boolean);
+    return first < (beat.values[line].length ?? next.length) ? next : [...next.slice(first), ...next.slice(0, first)];
+  };
+  return reshape(
+    {
+      ...beat,
+      taps: beat.taps.map((taps, i) => (isDrawn(i) ? {} : taps)),
+    },
+    bar,
+    {
+      figure: beat.figure.map((line, i) => (isDrawn(i) ? drawn(line, i) : line)),
+      // With Hits at none, there would be nothing to hear.
+      values: beat.values.map((each, i) => (isDrawn(i) && !each.amount ? { ...each, amount: null } : each)),
+    },
+  );
+}
+export function newHits(line = kit.get().chosen) {
+  const seed = newSeed();
+  edit((beat, bar) => redraw(beat, bar, seed, (i) => i === line));
+}
+export function newBeat() {
+  const seed = newSeed();
+  edit((beat, bar) => ({ ...redraw(beat, bar, seed, () => true), seed }));
+}
+/** Takes every hit off a line, or off all of them. */
+export const clear = (line?: number) =>
+  edit((beat, bar) => {
+    const isCleared = (i: number) => line === undefined || i === line;
+    return reshape({ ...beat, taps: beat.taps.map((taps, i) => (isCleared(i) ? {} : taps)) }, bar, {
+      figure: beat.figure.map((own, i) => (isCleared(i) ? own.map(() => 0) : own)),
+      values: beat.values.map((own, i) => (isCleared(i) ? { ...own, amount: null } : own)),
+    });
+  });
+
+// Steps
+
+/** How loud a tap writes. */
+export const PENS = { hit: HIT, accent: ACCENT, ghost: GHOST };
+export type Pen = keyof typeof PENS;
+export const pen = createValue<Pen>("hit");
+
+/**
+ * Writes a step by hand, or gives it back to the line when it was. A plain tap on a hit silences it, and the other
+ * pens change how loud it is. It stays wherever the line plays that step.
+ */
+export function tap(line: number, bar: number, step: number) {
+  const { beat } = kit.get();
+  const place = placeInLoop(beat, line, bar, step);
+  const { [place]: written, ...others } = beat.taps[line];
+  const plays = livingBar(beat, bar)[line][step] !== null;
+  const velocity = PENS[pen.get()];
+  const next =
+    written === 0 || written === velocity
+      ? undefined
+      : written === undefined && plays && velocity === HIT
+        ? 0
+        : velocity;
+  const taps = next === undefined ? others : { ...others, [place]: next };
+  edit((own, at) => changeAt(own, at, { taps: replaced(own.taps, line, () => taps) }), "", { chosen: line });
+}
+
+// Knobs for all lines
+
+/** Turns a knob. When they are off, only this one comes on, so the change starts from the pattern as it is. */
+export function setKnob(name: LivingKnob, value: number) {
+  const { knobs, isPlain } = kit.get();
+  const next = { knobs: { ...(isPlain ? OFF : knobs), [name]: value }, isPlain: false };
+  edit((beat, bar) => reshape(beat, bar, { rules: rulesNow(next) }), name, next);
+}
+/** Sets all the knobs at once. The pattern stays. */
+export function setWay(way: number) {
+  const next = { knobs: WAYS[way].knobs, isPlain: false };
+  edit((beat, bar) => reshape(beat, bar, { rules: rulesNow(next) }), "", next);
+}
+/** Plays the pattern as it is, or with the knobs and reactions as they were. */
+export function toggleKnobs() {
+  const { knobs, isPlain, beat } = kit.get();
+  const isStill = !beat.chains.length && Object.values(knobs).every((value) => !value);
+  const next = { knobs: isPlain && isStill ? WAYS[0].knobs : knobs, isPlain: !isPlain };
+  edit((own, bar) => reshape(own, bar, { rules: rulesNow(next) }), "", next);
+}
+/** Writes the bar that is heard into the lines, and takes the knobs off. */
+export function keepHeard() {
+  const { beat, first, goes } = kit.get();
+  const next = keepBar(beat, barNow(), first);
+  remember();
+  const plain = reshape(next, first, { rules: rulesOf(OFF, 0) });
+  change({ beat: plain, began: plain.from, isPlain: true, picks: {}, goes });
+  keepKit();
+}
+export function toggleLoop() {
+  change({ isLoop: !kit.get().isLoop });
+  keepKit();
+}
+
+// Reactions
+
+export const MOST_CHAINS = 4;
+const setChains = (chains: Chain[], what = "") => {
+  const next = { knobs: kit.get().isPlain ? OFF : kit.get().knobs, isPlain: false };
+  edit((beat, bar) => changeAt(beat, bar, { chains, rules: rulesNow(next) }), what, next);
+};
+const chainsNow = () => kit.get().beat.chains;
+/** Changes a reaction. A line can't react to itself, so choosing the other one swaps them. */
+export function setChain(index: number, part: Partial<Chain>) {
+  const own = chainsNow()[index];
+  const next = { ...own, ...part };
+  if (next.line === next.target) [next.line, next.target] = [own.target, own.line];
+  setChains(replaced(chainsNow(), index, () => next));
+}
+export function addChain() {
+  const { parts, chosen } = kit.get();
+  if (chainsNow().length >= MOST_CHAINS || parts.length < 2) return;
+  setChains([...chainsNow(), { line: chosen ? 0 : 1, every: 3, target: chosen, then: "roll" }]);
+}
+export const removeChain = (index: number) => setChains(chainsNow().filter((_, i) => i !== index));
+export const COUNTS = [1, 2, 3, 4, 5, 6, 7, 9, 11, 13];
+export const THENS: Chain["then"][] = ["hit", "roll", "skip", "jump"];
+/** Two or three reactions between lines that play something. */
+export function surpriseChains() {
+  const { beat } = kit.get();
+  const busy = beat.home.flatMap((line, i) => (line.some(Boolean) ? [i] : []));
+  const from = busy.length > 1 ? busy : beat.home.map((_, i) => i);
+  if (from.length < 2) return;
+  const any = <T>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+  setChains(
+    Array.from({ length: 2 + Math.floor(Math.random() * 2) }, () => {
+      const target = any(from);
+      return {
+        line: any(from.filter((line) => line !== target)),
+        target,
+        every: any(COUNTS.slice(1)),
+        then: any(THENS),
+      };
+    }),
+  );
+}
+
+// Patterns
+
+const sent = (kind: number) => {
+  const { chosen, goes } = kit.get();
+  const { parts } = PATTERN_KINDS[kind];
+  // A part alone goes to the open line.
+  return parts.length === 1 ? [chosen] : parts.map((part) => goes[part]);
+};
+/** Paints a pattern over the lines it goes to, just as it is. What the other lines play stays. */
+export function pick(kind: number, genre: number, at: number) {
+  const patterns = patternsOf(GENRES[genre], kind);
+  if (!patterns.length) return;
+  const place = mod(at, patterns.length);
+  const to = sent(kind);
+  const isPainted = (line: number) => to.includes(line);
+  edit(
+    (beat, bar) => {
+      const figure = beat.figure.map((own, line) => (isPainted(line) ? patterns[place][to.indexOf(line)] : own));
+      const clean = { length: null, amount: null, turn: 0, even: 0, drop: 0, accent: 0.5, late: 0, roll: 0 };
+      // A painted line starts on beat 1, and what was written on it by hand goes with the old hits.
+      const over = {
+        ...beat,
+        phases: beat.phases.map((phase, line) => (isPainted(line) ? 0 : phase)),
+        taps: beat.taps.map((taps, line) => (isPainted(line) ? {} : taps)),
+      };
+      return reshape(over, bar, {
+        figure,
+        values: beat.values.map((own, line) => (isPainted(line) ? { ...own, ...clean } : own)),
+        rules: rulesOf(OFF, 0),
+      });
+    },
+    `pick ${kind}`,
+    { picks: { ...kit.get().picks, [kind]: { genre, at: place } }, isPlain: true },
+  );
+}
+/** Sends a part of the patterns to another line, and what it plays there with it. A part that was there swaps places. */
+export function sendPart(part: number, line: number) {
+  const { goes, picks } = kit.get();
+  const from = goes[part];
+  if (from === line) return change({ goes: replaced(goes, part, () => null) });
+  const other = goes.indexOf(line);
+  const next = goes.map((to, i) => (i === part ? line : i === other ? from : to));
+  const isPlaying = PATTERN_KINDS.some(({ parts }, kind) => parts.length > 1 && parts.includes(part) && picks[kind]);
+  if (from === null || !isPlaying) return change({ goes: next });
+  const swap = <T>(list: T[]) => list.map((each, i) => (i === line ? list[from] : i === from ? list[line] : each));
+  edit(
+    (beat, bar) =>
+      reshape({ ...beat, phases: swap(beat.phases), taps: swap(beat.taps) }, bar, {
+        figure: swap(beat.figure) as Figure,
+        values: swap(beat.values),
+      }),
+    "",
+    { goes: next },
+  );
+}

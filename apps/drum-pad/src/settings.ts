@@ -1,5 +1,5 @@
 import type { ControllerSetup, Key } from "@connorjohnlind/midi";
-import type { SavedBeat } from "./tabs/drums/living/state.ts";
+import type { SavedBeat } from "./tabs/drums/state.ts";
 import type { OldDrums } from "./tabs/drums/oldSet.ts";
 import type { SavedMelodics } from "./tabs/melodics/saved.ts";
 
@@ -31,8 +31,6 @@ export type Settings = OldDrums &
     channel: string;
     notes: string;
     beat: SavedBeat;
-    /** For each line of the drums. */
-    drumMutes: boolean[];
     drumsTakeBars: number;
     /** An earlier version saved another shape, which `readMelodics` reads too. */
     melodics: SavedMelodics;
