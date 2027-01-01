@@ -25,7 +25,7 @@ export const Pulse = () => {
   const levelOf = (velocity: number): StepLevel | undefined =>
     !velocity ? undefined : velocity >= LOUD ? "accent" : "normal";
   return (
-    <>
+    <div className="pulse">
       <div className="pulse-from">
         <Select
           hideLabel
@@ -52,7 +52,7 @@ export const Pulse = () => {
           </Button>
         )}
       </div>
-      <Lane name="Strikes" text="tap to change">
+      <Lane name="Strikes" text="tap one">
         <StepGrid
           label="Steps the chords are struck on"
           steps={Array.from({ length: STEPS }, (_, i) => ({
@@ -64,6 +64,6 @@ export const Pulse = () => {
           onTap={(i) => tapStrike(from + i)}
         />
       </Lane>
-    </>
+    </div>
   );
 };

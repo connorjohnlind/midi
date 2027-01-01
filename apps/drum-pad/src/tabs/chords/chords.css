@@ -302,6 +302,10 @@
   grid-template-rows: auto;
   --knob-row: 0;
 }
+.pulse {
+  display: grid;
+  gap: 16px;
+}
 .pulse-from,
 .loop-length {
   display: grid;

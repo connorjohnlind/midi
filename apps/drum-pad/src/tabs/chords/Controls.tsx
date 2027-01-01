@@ -1,4 +1,3 @@
-import type { PlayKnobId } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { Group } from "../../Group.tsx";
@@ -47,11 +46,11 @@ const PulsePage = () => {
   return (
     <div className="groups">
       <Pulse />
-      <Places name="pulse" knobs={PULSE_KNOBS.map((id) => play(id))} />
+      <Places isLarge name="strikes" knobs={(["hits", "cycle", "apart", "change"] as const).map((id) => play(id))} />
+      <Places isLarge name="sound" knobs={(["ring", "echo", "strum", "push"] as const).map((id) => play(id))} />
     </div>
   );
 };
-const PULSE_KNOBS: PlayKnobId[] = ["hits", "cycle", "apart", "change", "ring", "echo", "strum", "push"];
 
 /** Changes heard at once and written down only with Keep. */
 const Shape = () => {

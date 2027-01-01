@@ -105,8 +105,12 @@ export const play = (id: PlayKnobId, extra: Partial<Pick<SurfaceKnob, "tap" | "s
     ...extra,
   });
 
-/** Another rhythm with the same knobs. */
-export const anotherPulse = (by: 1 | -1) => setPulse({ seed: Math.max(1, chords.get().pulse.seed + by) });
+/** Another rhythm with the same knobs. While the chords are still held, it is the first one. */
+export function anotherPulse(by: 1 | -1) {
+  const { play, pulse } = chords.get();
+  setPulse({ seed: Math.max(1, pulse.seed + by) });
+  if (!play.hits) setPlayKnob("hits", 0.35);
+}
 
 function toggleMute() {
   const { muted } = chords.get();
