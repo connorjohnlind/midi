@@ -16,7 +16,7 @@ type TabPageProps = {
   length: number;
   /** The lengths beside Record. */
   lengthMenu: ReactNode;
-  /** What is open: two choices and a mute. */
+  /** What is open, over the drawing. */
   head: ReactNode;
   /** The buttons under the drawing. */
   foot: ReactNode;

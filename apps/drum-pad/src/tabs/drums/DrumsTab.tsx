@@ -1,12 +1,12 @@
 import { MOST_DRUM_LINES, STEPS } from "@connorjohnlind/midi";
 import { Button, useValue } from "@connorjohnlind/ui";
-import { BarsSelect, MuteButton } from "../../components.tsx";
+import { BarsSelect } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { TabPage } from "../../TabPage.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
 import "./controls.ts";
 import { DrumLine, WHYS } from "./DrumLine.tsx";
-import { drumsPlayer, drumsTake, labelOf, setMuted, takeBars } from "./drums.ts";
+import { drumsPlayer, drumsTake, takeBars } from "./drums.ts";
 import "./drums.css";
 import { DrumPages } from "./pages.tsx";
 import { addLine, canUndo, clear, inOrder, keepHeard, kit, ROUND_BARS, undo } from "./state.ts";
@@ -14,7 +14,7 @@ import { addLine, canUndo, clear, inOrder, keepHeard, kit, ROUND_BARS, undo } fr
 /** The lines on the left stay the same on every page. The pages on the right are ways to paint on them. */
 export const DrumsTab = () => {
   const now = useValue(kit);
-  const { parts, chosen, shown } = now;
+  const { parts, shown } = now;
   const bars = useValue(takeBars);
   const step = useSongStep(useIsOn(drumsPlayer));
   return (
@@ -37,11 +37,6 @@ export const DrumsTab = () => {
               </span>
             ))}
           </div>
-          <MuteButton
-            name={labelOf(parts[chosen])}
-            muted={parts[chosen].muted}
-            onClick={() => setMuted(chosen, !parts[chosen].muted)}
-          />
         </>
       }
       foot={

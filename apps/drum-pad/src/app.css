@@ -284,7 +284,7 @@ button.lane-name {
   display: grid !important;
   place-content: center;
 }
-.mute {
+.icon-button {
   display: grid !important;
   padding: 0 !important;
   place-content: center;

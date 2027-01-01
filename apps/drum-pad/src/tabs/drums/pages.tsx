@@ -25,7 +25,6 @@ import {
   pick,
   type Reach,
   reachNow,
-  removeLine,
   sendPart,
   setReach,
   setWay,
@@ -37,7 +36,7 @@ import {
 /** Everything about the open track, under 16 knobs that suggest nothing. */
 const ShapePage = () => {
   useValue(knobsChanged);
-  const { parts, chosen } = useValue(kit);
+  const { chosen } = useValue(kit);
   const isMoving = useValue(moving);
   return (
     <div className="page">
@@ -48,9 +47,6 @@ const ShapePage = () => {
         </Button>
         <Button type="button" variant="ghost" onClick={() => clear(chosen)}>
           Clear
-        </Button>
-        <Button type="button" variant="ghost" disabled={parts.length < 2} onClick={() => removeLine()}>
-          Remove
         </Button>
       </div>
     </div>
