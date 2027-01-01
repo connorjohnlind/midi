@@ -274,18 +274,14 @@
   }
 }
 @media (min-width: 800px) {
-  /* A few lines spread out over the card, and many close up. */
-  .half-body:has(> .drum-lines) {
-    align-content: stretch;
+  /* One height for most pages, so that what is under them stays put too. */
+  .drum-controls {
+    min-height: 666px;
   }
-  .drum-lines {
-    display: flex;
-    flex-direction: column;
-  }
-  .drum-lines > * {
-    flex: 1 0 auto;
+  /* A few lines have room between them, and many close up. */
+  .drum-lines:not(:has(> :nth-child(9))) > * {
     align-content: center;
-    max-height: 72px;
+    min-height: 44px;
   }
   /* The knobs use the whole height of the card. */
   .page > .knob-panel {
