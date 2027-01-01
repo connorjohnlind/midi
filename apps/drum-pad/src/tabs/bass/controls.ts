@@ -25,6 +25,7 @@ import {
   bassTake,
   edit,
   editFigure,
+  keepIdea,
   kickLine,
   past,
   redraw,
@@ -33,9 +34,12 @@ import {
   undo,
 } from "./bass.ts";
 
-export type BassPage = "shape" | "ground";
+export type BassPage = "shape" | "ground" | "ideas";
 /** The page that is open. It stays when you look at another tab. */
 export const page = createValue<BassPage>("shape");
+
+// Going on to another page keeps what is heard, as in Melody. Undo brings the bass before it back.
+page.onChange(keepIdea);
 
 /** Opens this tab on a note of the ground. */
 export function openGround(index: number) {
@@ -100,7 +104,7 @@ const choice = <T extends string>(
 /** Draws the ground and the figure again with the same settings. Turning back finds what was there before. */
 export function throwDice(by = 1) {
   const next = (seed: number) => mod(seed + by, MOST_SEED);
-  const drawn = { ...figure(), seed: next(figure().seed), hand: {} };
+  const drawn = { ...figure(), seed: next(figure().seed), hand: {}, places: undefined };
   if (isLed()) edit("ground", { figure: drawn });
   else redraw({ seed: next(draw().seed) } satisfies Partial<GroundSettings>, drawn);
 }
@@ -177,7 +181,7 @@ export const shapeKnobs = (): SurfaceKnob[] => [
   stepKnob({
     ...{ short: "Hits", label: "Hits", min: 0, max: figure().steps },
     get: () => figure().hits,
-    set: (hits) => editFigure("hits", { hits }),
+    set: (hits) => editFigure("hits", { hits, places: undefined }),
     hint: `in ${lengthOf(figure().steps)}`,
   }),
   range("even", "Even", "Even", 0, figure().even ? "spread out" : "as they fell"),
@@ -185,7 +189,7 @@ export const shapeKnobs = (): SurfaceKnob[] => [
   stepKnob({
     ...{ short: "Len", label: "Length", min: 1, max: LONGEST_FIGURE },
     get: () => figure().steps,
-    set: (steps) => editFigure("steps", { steps, hits: Math.min(figure().hits, steps) }),
+    set: (steps) => editFigure("steps", { steps, hits: Math.min(figure().hits, steps), places: undefined }),
     hint: lengthOf(figure().steps),
   }),
 

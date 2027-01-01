@@ -4,7 +4,9 @@ import { scaleOf } from "@connorjohnlind/midi";
 import { harmony } from "../src/services.ts";
 import {
   bass,
+  dropIdea,
   groundNow,
+  keepIdea,
   meetings,
   moveToChord,
   redraw,
@@ -12,8 +14,11 @@ import {
   setFollows,
   setGroundNote,
   takeBasses,
+  tryIdea,
+  trying,
   undo,
 } from "../src/tabs/bass/bass.ts";
+import { ideasFor } from "../src/tabs/bass/ideas.ts";
 import { chords, changeLoop } from "../src/tabs/chords/chords.ts";
 import { bassesUnder, ideasOver, ideasOverAll } from "../src/tabs/chords/over.ts";
 
@@ -112,4 +117,31 @@ test("chords over the bass leave its notes and the other chords alone", () => {
     );
   assert.deepEqual(bassesUnder(LOOP, null), [36, 32]);
   assert.deepEqual(bassesUnder(LOOP, ground(41, 43)), [41, 43]);
+});
+
+test("an idea plays in place of the bass until it is kept or dropped", () => {
+  const before = groundNow();
+  const { figure } = bass.get();
+  tryIdea("pedal", { ground: ground(36, 36, 36), follows: false });
+  tryIdea("short", { figure: { ...figure, hold: 0 } });
+  assert.deepEqual(groundNow(), before, "the second idea starts from the bass, not from the first idea");
+  dropIdea();
+  assert.equal(bass.get().figure, figure);
+  tryIdea("short", { figure: { ...figure, hold: 0 } });
+  keepIdea();
+  assert.equal(trying.get(), null);
+  assert.equal(bass.get().figure.hold, 0);
+  undo();
+  assert.equal(bass.get().figure, figure);
+});
+
+test("ideas all sound different, and only those for the ground stop it from following", () => {
+  setFollows(true);
+  for (const take of [0, 1, 2]) {
+    const ideas = ideasFor(bass.get(), take);
+    assert.ok(ideas.length > 12);
+    assert.equal(new Set(ideas.map(({ id }) => id)).size, ideas.length);
+    for (const { group, follows } of ideas) assert.equal(follows, group !== "ground");
+  }
+  setFollows(false);
 });
