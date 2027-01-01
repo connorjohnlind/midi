@@ -71,7 +71,7 @@
   opacity: 0.6;
 }
 .overview .now {
-  fill: var(--text-primary);
+  fill: var(--text-secondary);
 }
 
 /* One bar on 25 keys. Its steps line up with the rows of squares under it. */
@@ -161,7 +161,7 @@
   background: none;
 }
 .roll-grid > .sounding {
-  background: var(--text-primary);
+  background: color-mix(in srgb, var(--accent) 75%, #fff);
 }
 .roll-grid em {
   position: absolute;
@@ -176,9 +176,6 @@
 .roll-grid .stray {
   border-radius: 50%;
   opacity: 0.75;
-}
-.roll-grid .sounding em {
-  background: var(--accent);
 }
 .roll-grid p {
   position: absolute;
