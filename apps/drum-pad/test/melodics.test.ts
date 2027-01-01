@@ -9,12 +9,16 @@ import {
   change,
   chosenLines,
   clearLines,
+  fedPitches,
   ideasNow,
   keyboardChannel,
+  moreIdeas,
   nextTune,
   openBar,
   openPage,
+  otherRhythm,
   placeSound,
+  pressKey,
   setTools,
   shownBar,
   tapSound,
@@ -46,7 +50,17 @@ const melodyOf = (id = 0) => melodics.state.get().lines[id].melody;
 beforeEach(() => {
   dropIdea();
   melodics.state.set(melodicsStart(homeChord(harmony.key.get())));
-  setTools({ page: "ideas", group: "notes", line: 0, forAll: false, cursor: 0, length: 2, live: false, view: null });
+  setTools({
+    page: "ideas",
+    group: "notes",
+    line: 0,
+    forAll: false,
+    cursor: 0,
+    length: 2,
+    keys: "play",
+    take: 0,
+    view: null,
+  });
 });
 
 test("an idea plays at once, the next one starts from the same tune, and Cancel brings it back", () => {
@@ -66,7 +80,7 @@ test("opening another page changes nothing that is heard, and Undo still goes ba
   const before = heard();
   tryIdea(ideasNow()[0]);
   const tried = heard();
-  for (const page of ["knobs", "keys", "lines", "ideas"] as const) {
+  for (const page of ["knobs", "keys", "ideas"] as const) {
     openPage({ page });
     assert.deepEqual(heard(), tried, page);
   }
@@ -93,9 +107,10 @@ test("every idea offered changes what is heard, in every group", () => {
 test("a dial back at its start leaves the tune as it was, and New tune turned back finds it again", () => {
   nextTune();
   const before = heard();
-  for (const at of [1, 2, 4, 7]) {
+  for (const at of [1, 2, 4, 5, 6, 8, 15]) {
     const { turn, reset, label } = dials()[at];
-    turn(-50);
+    // Order has its start at one end.
+    turn(label === "Order" ? 1 : -50);
     assert.notDeepEqual(heard(), before, label);
     reset!();
     assert.deepEqual(heard(), before, label);
@@ -127,6 +142,48 @@ test("a note placed by hand is heard every round, through knobs, ideas and roads
     isThere(idea.name);
     dropIdea();
   }
+});
+
+test("every dial changes the tune, and Others makes the same ideas in another way", () => {
+  nextTune();
+  const read = () => JSON.stringify(melodyOf());
+  assert.equal(dials().length, 16);
+  for (const at of dials().keys()) {
+    const before = read();
+    dials()[at].turn(1);
+    if (read() === before) dials()[at].turn(-1);
+    assert.notEqual(read(), before, dials()[at].label);
+  }
+  for (const group of ["notes", "rhythm", "lines", "new"] as const) {
+    openPage({ group });
+    const first = ideasNow();
+    const sounds = new Set<string>();
+    const read = (ideas: typeof first) => ideas.forEach(({ lines }) => sounds.add(JSON.stringify(lines)));
+    for (let i = 0; i < 5; i++) {
+      read(ideasNow());
+      moreIdeas();
+    }
+    assert.ok(sounds.size >= 2 * first.length, `${group}: ${sounds.size} from ${first.length}`);
+  }
+});
+
+test("keys give a line its pitches, in order, over the rhythm it has", () => {
+  setTools({ page: "keys", keys: "feed" });
+  change("", (melody) => ({ ...melody, density: 0.5 }));
+  const places = () => melodyOf().notes.map(({ at }) => at);
+  const before = places();
+  for (const note of [61, 65, 50]) pressKey(note);
+  assert.deepEqual(fedPitches(melodyOf()), [61, 65, 50]);
+  assert.deepEqual(places(), before);
+  change("", (melody) => ({ ...melody, leash: 1 }));
+  const pitches = new Set(BARS.flatMap((bar) => soundsIn(0, bar)).map(({ note }) => note));
+  assert.deepEqual([...pitches].sort(), [50, 61, 65]);
+  otherRhythm();
+  assert.notDeepEqual(places(), before);
+  assert.deepEqual(fedPitches(melodyOf()), [61, 65, 50]);
+  clearLines();
+  pressKey(60);
+  assert.ok(soundsIn(0, 0).length > 2);
 });
 
 test("Keep makes the round that plays the tune the next ones start from", () => {
@@ -186,7 +243,7 @@ test("All changes every line that plays, and no line that is muted", () => {
   );
 });
 
-test("each line can be shaped on All lines, and tells when it repeats", () => {
+test("each line can be shaped with the others, and tells when it repeats", () => {
   const lineOf = () => partsOf("melodics").find(({ label }) => label === "Line A")!.line!;
   change("", (melody) => ({ ...melody, leash: 0 }));
   assert.equal(lineOf().repeats(), 32);

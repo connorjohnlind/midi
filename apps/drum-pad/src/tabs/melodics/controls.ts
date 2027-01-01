@@ -8,6 +8,8 @@ import {
   MOST_LINES,
   muteKnob,
   type Part,
+  PITCH_ORDERS,
+  type PitchOrder,
   rangeKnob,
   resizeMelody,
   shiftMelody,
@@ -75,6 +77,14 @@ const CHANGES: { value: Melody["changes"]; label: string; hint: string }[] = [
   { value: "rhythm", label: "hits", hint: "only the rhythm" },
   { value: "both", label: "all", hint: "notes and rhythm" },
 ];
+
+const ORDERS: Record<PitchOrder, { label: string; hint: string }> = {
+  written: { label: "as is", hint: "as written" },
+  back: { label: "back", hint: "last one first" },
+  turning: { label: "turn", hint: "there and back" },
+  jumps: { label: "jump", hint: "every third one" },
+  drawn: { label: "dice", hint: "never the same" },
+};
 
 const now = () => melodics.state.get().lines[chosenLines()[0]].melody;
 const aroundMiddle = (value: number, less: string, more: string) =>
@@ -179,6 +189,29 @@ const knobs = {
       hint: now().pitchLoop ? `of ${all} notes` : "all notes",
     });
   },
+  hold: () =>
+    rangeKnob({
+      short: "Hold",
+      label: "Hold",
+      start: MIDDLE,
+      get: () => now().hold ?? MIDDLE,
+      set: (hold) => change("hold", (melody) => ({ ...melody, hold })),
+      hint: aroundMiddle(now().hold ?? MIDDLE, "shorter", "longer"),
+    }),
+  order: () => {
+    const at = () => PITCH_ORDERS.indexOf(now().order ?? "written");
+    return stepKnob({
+      short: "Ordr",
+      label: "Order",
+      min: 0,
+      max: PITCH_ORDERS.length - 1,
+      start: 0,
+      get: at,
+      set: (next) => change("order", (melody) => ({ ...melody, order: PITCH_ORDERS[next] })),
+      text: (i) => ORDERS[PITCH_ORDERS[i]].label,
+      hint: ORDERS[PITCH_ORDERS[at()]].hint,
+    });
+  },
   accents: () => {
     const { accents } = now();
     const steps = accents.length || STEPS;
@@ -247,9 +280,9 @@ const coreKnobs = (): SurfaceKnob[] => [
   knobs.octave(),
   { ...knobs.density(), second: choice("listen", "Lstn", "Listens", LISTEN) },
   knobs.even(),
-  knobs.length(),
+  { ...knobs.length(), second: knobs.hold() },
   knobs.later(),
-  knobs.loop(),
+  { ...knobs.loop(), second: knobs.order() },
   knobs.accents(),
   choice("changes", "What", "What changes", CHANGES),
   knobs.leash(),
@@ -257,16 +290,17 @@ const coreKnobs = (): SurfaceKnob[] => [
   lineKnob(),
   muteKnob(partOf(tools.get().line)),
 ];
-/** The dials of the Knobs page: which notes, how many, and how they live. */
+/** The dials of the Knobs page, a row each: the notes, the way through them, the rhythm, and how it lives. */
 export const dials = () => [
-  knobs.tune(),
-  knobs.leaps(),
-  knobs.color(),
-  knobs.octave(),
-  knobs.density(),
-  knobs.loop(),
-  choice("listen", "Lstn", "Listens", LISTEN),
-  knobs.leash(),
+  ...[knobs.tune(), knobs.leaps(), knobs.color(), knobs.octave()],
+  ...[knobs.loop(), knobs.order(), knobs.hold(), choice("harmony", "Chrd", "Chords", HARMONY)],
+  ...[knobs.density(), knobs.even(), knobs.length(), knobs.later()],
+  ...[
+    knobs.accents(),
+    choice("listen", "Lstn", "Listens", LISTEN),
+    choice("changes", "What", "What changes", CHANGES),
+    knobs.leash(),
+  ],
 ];
 
 const soundsShown = (id: LineId) => soundsIn(id, shownBar(melodicsPlayer.on ? 0 : null));

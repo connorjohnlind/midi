@@ -233,6 +233,21 @@ export const setValues = (line: number, values: Partial<LineValues>, what = "lin
     what,
   );
 
+/** Which lines the knobs for all lines move: every one, the open one alone, or all the others. */
+export type Reach = "all" | "only" | "but";
+const reaches = (reach: Reach, isOpen: boolean) => (reach === "all" || isOpen === (reach === "only") ? 1 : 0);
+/** What the lines are set to, or null for a mix made by hand. */
+export const reachNow = ({ beat, chosen } = kit.get()): Reach | null =>
+  (["all", "only", "but"] as const).find((reach) =>
+    beat.values.every(({ chaos }, line) => chaos === reaches(reach, line === chosen)),
+  ) ?? null;
+export const setReach = (reach: Reach) =>
+  edit((beat, bar) =>
+    reshape(beat, bar, {
+      values: beat.values.map((own, line) => ({ ...own, chaos: reaches(reach, line === kit.get().chosen) })),
+    }),
+  );
+
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 /** Other hits that move the way these do, for one line or for all. Their values stay. */
 function redraw(beat: LivingBeat, bar: number, seed: number, isDrawn: (line: number) => boolean) {

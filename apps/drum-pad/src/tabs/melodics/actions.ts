@@ -1,5 +1,6 @@
 import {
   createValue,
+  feedPitches,
   type LineId,
   type Melody,
   type MelodySound,
@@ -14,6 +15,7 @@ import { controls, device, harmony, transport } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 import { tab } from "../../tab.ts";
 import {
+  dropIdea,
   edit,
   keepIdea,
   melodics,
@@ -26,11 +28,12 @@ import {
 } from "./melodics.ts";
 import { type Idea, type IdeaGroup, ideasFor, newTune } from "./ideas.ts";
 
-export type MelodicsPage = "ideas" | "knobs" | "keys" | "lines";
+export type MelodicsPage = "ideas" | "knobs" | "keys";
 export const LINE_NAMES = ["Line A", "Line B", "Line C", "Line D"];
 export const NEW_LENGTHS = [1, 2, 3, 4, 8, 16];
 const MOST_SEED = 2 ** 31;
 const HEARD_MS = 400;
+const MOST_FED = 8;
 /** The OXI E16 sends its presses as notes 0 to 16 on channel 1. */
 const HIGHEST_PRESS = 16;
 
@@ -38,9 +41,11 @@ const HIGHEST_PRESS = 16;
 export const tools = createValue({
   page: "ideas" as MelodicsPage,
   /** Which ideas are offered. */
-  group: "notes" as IdeaGroup,
+  group: "new" as IdeaGroup,
   /** Which new tunes are offered. */
   seed: randomSeed(),
+  /** Which version of each idea is offered, from 0, the plainest. */
+  take: 0,
   line: 0 as LineId,
   /** Whether a change is for every line that plays. */
   forAll: false,
@@ -48,8 +53,8 @@ export const tools = createValue({
   cursor: 0,
   /** How long the next note is. */
   length: 2,
-  /** Whether keys are written where the song is. */
-  live: false,
+  /** What a key does: it gives the line its next pitch, or writes a note where the song is. */
+  keys: "feed" as "feed" | "play",
   /** The bar of the overview that stays open, or null to follow the song. */
   view: null as number | null,
 });
@@ -75,10 +80,16 @@ export const ideasNow = (): Idea[] =>
     tools.get().line,
     chosenLines(),
     harmony.key.get(),
-    tools.get().seed,
+    tools.get(),
   );
 export const tryIdea = ({ id, lines }: Idea) => tryLines(id, lines);
-export const moreTunes = () => setTools({ seed: randomSeed() });
+/** Other versions of the ideas that are open. */
+export function moreIdeas() {
+  const { group, take } = tools.get();
+  // What was tried goes, since its version is no longer on the page.
+  dropIdea();
+  setTools(group === "new" ? { seed: randomSeed() } : { take: take + 1 });
+}
 /** Opens another way to work. What plays now, a tried idea too, goes along as the start. */
 export function openPage(part: { page?: MelodicsPage; group?: IdeaGroup }) {
   keepIdea();
@@ -157,10 +168,43 @@ export function hear(id: LineId, note: number) {
   heard.hit({ channel, note, velocity: 100, time: performance.now() }, HEARD_MS);
 }
 
-/** Writes a key at the cursor and moves on, or where the song is while Live is on. */
+/** The pitches the open line turns over, in order, when they were given to it. */
+export function fedPitches({ notes, pitchLoop, harmony, order }: Melody): number[] {
+  if (harmony !== "stay" || !pitchLoop || order !== "written") return [];
+  return notes.slice(0, pitchLoop).map(({ pitch }) => pitch);
+}
+/** How many pitches the open line has room for: one for each note of its rhythm. */
+export const mostFed = ({ notes }: Melody) => (notes.length ? Math.min(MOST_FED, notes.length) : MOST_FED);
+/** Gives the open line these pitches. Its rhythm stays. */
+export const feed = (pitches: number[]) =>
+  edit("feed", [tools.get().line], (melody) =>
+    pitches.length ? feedPitches(melody, pitches) : { ...melody, pitchLoop: null },
+  );
+/** Another rhythm for the same pitches: some hits to a bar, as evenly as they go. */
+export function otherRhythm() {
+  const { line } = tools.get();
+  const { melody } = melodics.state.get().lines[line];
+  const fed = fedPitches(melody);
+  const seed = randomSeed();
+  const { notes } = newTune({ ...melody, notes: [] }, seed, harmony.chordAt(0));
+  const pitches = fed.length ? fed : melody.notes.map(({ pitch }) => pitch).slice(0, MOST_FED);
+  if (pitches.length) edit("", [line], () => feedPitches({ ...melody, notes, seed }, pitches));
+}
+
+/** Adds a key to the pitches of the open line, or writes it as a note. */
+export function pressKey(note: number) {
+  const { line, keys } = tools.get();
+  if (keys === "play") return writeKey(note);
+  const { melody } = melodics.state.get().lines[line];
+  const fed = fedPitches(melody);
+  if (fed.length < mostFed(melody)) feed([...fed, note]);
+  hear(line, note);
+}
+
+/** Writes a key where the song is, or at the cursor while nothing plays, which then moves on. */
 export function writeKey(note: number) {
-  const { line, live, cursor, length } = tools.get();
-  const now = live ? stepNow() : null;
+  const { line, cursor, length } = tools.get();
+  const now = stepNow();
   if (now !== null) {
     putAt(line, now, note, length, "live");
     return;
@@ -187,6 +231,6 @@ controls.push((source, data) => {
   const name = inputs.find((input) => input.id === source)?.name;
   const isOwnInput = name !== output?.name && name !== controllerName.get();
   if (keyboardChannel.get() ? channel !== keyboardChannel.get() : !isOwnInput) return false;
-  writeKey(note);
+  pressKey(note);
   return true;
 });

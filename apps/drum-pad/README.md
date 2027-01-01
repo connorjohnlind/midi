@@ -74,11 +74,11 @@ ways to paint on those lines. Changing page changes nothing you hear.
 
 | Page          | What it is for |
 | ------------- | -------------- |
-| **Line**      | Everything about the line you tapped: its track, its name and its ten knobs |
-| **Chaos**     | New beat draws hits for the whole kit, and eight knobs take them apart while they play |
-| **React**     | Make one line count another's hits, and do something each time |
+| **Line**      | Everything about the line you tapped on the left: its name, the track it plays and its ten knobs |
+| **Chaos**     | New beat draws hits for the whole kit, and eight knobs take them apart while they play, for every line, only the one you tapped, or all the others |
+| **React**     | Make one line count another's hits, and do something each time. It draws the whole round, and says how many bars to record |
 | **Patterns**  | Try common figures of a genre one after the other, and send each part to the line you want |
-| **All lines** | Shape many lines at once: how much they play, how evenly, how long each one lasts and where it starts |
+| **Together**  | One gesture for many lines: lengths that drift apart, hits in each other’s gaps, how much and how evenly they play |
 
 **Tap a square** to write a hit, an accent or a ghost, or to silence one. It stays at its place in the
 line, whatever the knobs do, and has a dot. Tap it again to let go of it. A line longer than a bar shows
@@ -185,16 +185,19 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 - **New** plays another tune, **Keep** makes the round that plays the tune the next ones start
   from, and **Undo** goes back up to 40 changes.
 
-Four pages work on the same lines, and opening another changes nothing you hear:
+Three pages work on the same lines, and opening another changes nothing you hear:
 
-- **Ideas:** a tap plays one, another tap keeps it. **Notes** and **Rhythm** take your tune
-  somewhere new, **Lines** writes several lines from it, and **New** offers six tunes at a time.
-- **Knobs:** eight of them, to turn while it plays. **Change** sets how much is new each round, and
-  at 0 the line repeats. Back at its start, a knob leaves the tune as it was.
-- **Keys:** 25 keys write at the cursor, or where the song is with **Live** on. A MIDI keyboard
-  connected to the phone or computer writes too while this page is open. If it arrives through the
-  box's port, choose its channel under **MIDI keyboard** under Channels.
-- **All lines:** the length, start, density and evenness of every line of every tab together.
+- **Ideas:** a tap plays one, another tap keeps it. **New** offers nine kinds of tune, **Notes** and
+  **Rhythm** take yours somewhere new, and **Lines** writes several lines from it or plays them
+  against each other. **Others** makes the same ideas in another way, as often as you like.
+- **Knobs:** sixteen of them, to turn while it plays, a row each for the notes, the way through them,
+  the rhythm, and how it lives. **Change** sets how much is new each round, and at 0 the line
+  repeats. Back at its start, a knob leaves the tune as it was.
+- **Keys:** with **Give it notes**, tap up to eight notes in the order you want, and the line turns
+  them over the rhythm it has. With **Play along**, a key writes a note where the song is, or at the
+  cursor while nothing plays. A MIDI keyboard connected to the phone or computer does the same while
+  this page is open. If it arrives through the box's port, choose its channel under **MIDI keyboard**
+  under Channels.
 
 ## Record into the box
 

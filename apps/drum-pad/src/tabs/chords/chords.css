@@ -322,3 +322,20 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+/* A quiet button among the ideas. */
+.idea-list .plain {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 12px/1 var(--font-sans);
+  cursor: pointer;
+}
+.idea-list h3:has(.plain) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

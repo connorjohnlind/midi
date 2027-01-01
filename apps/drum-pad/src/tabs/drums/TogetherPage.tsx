@@ -9,22 +9,17 @@ import {
   weave,
 } from "@connorjohnlind/midi";
 import { Button, useValue } from "@connorjohnlind/ui";
-import { memo } from "react";
-import { Icon, SPEAKER_OFF, SPEAKER_ON } from "./components.tsx";
-import { useSongStep } from "./hooks.ts";
-import "./linesPage.css";
-import { knobsChanged, partsOf } from "./surface.ts";
-import { tab } from "./tab.ts";
-import { barsText } from "./text.ts";
+import { knobsChanged, partsOf } from "../../surface.ts";
+import { barsText } from "../../text.ts";
 
-/** How many steps of each line are drawn. */
+/** How many steps are drawn. */
 const SHOWN = 4 * STEPS;
 
 /** The lines that are shaped together, by name. With none picked, it is all of them. */
 const picked = createValue<string[]>([]);
 
 type Shaped = ReturnType<typeof parts>[number] & { line: WovenLine };
-const parts = () => partsOf(tab.get());
+const parts = () => partsOf("drums");
 const shaped = (): Shaped[] => {
   const lines = parts().filter((part): part is Shaped => part.line !== undefined);
   const chosen = lines.filter(({ id }) => picked.get().includes(id));
@@ -43,79 +38,66 @@ function fit(how: "apart" | "together") {
   shape((line, i) => shiftTo(line, line.shift + shifts[i]));
 }
 
-/** Every line of the open tab, to shape as many as you pick with one gesture. */
-export const LinesPage = memo(() => {
+/** Shapes several lines with one gesture: how long they loop against each other, and where their hits fall. */
+export const TogetherPage = () => {
   useValue(knobsChanged);
-  const from = useSongStep(true, SHOWN) ?? 0;
   const all = parts();
   const isHere = all.map(({ id }) => id);
   const chosen = useValue(picked).filter((id) => isHere.includes(id));
   const lines = shaped().map(({ line }) => line);
-  const cycles = lines.map(({ cycle }) => cycle);
-  const meets = meetsAfter(cycles);
+  const meets = meetsAfter(lines.map(({ cycle }) => cycle));
+  const isAlone = lines.length < 2;
   return (
-    <div className="lines">
-      <div className="lines-list">
-        {all.map(({ id, label, muted, setMuted, line }) => (
-          <div key={id} className={muted ? "line muted" : "line"}>
-            <button
-              type="button"
-              className="line-name"
-              disabled={!line}
-              aria-pressed={chosen.includes(id)}
-              onClick={() => picked.set(chosen.includes(id) ? chosen.filter((each) => each !== id) : [...chosen, id])}
-            >
-              {label}
-            </button>
-            {line ? <Strip line={line} from={from} /> : <span />}
-            <span className="line-cycle">{line?.cycle}</span>
-            <button
-              type="button"
-              className="line-mute"
-              aria-label={`Mute ${label}`}
-              aria-pressed={muted}
-              onClick={() => setMuted(!muted)}
-            >
-              <Icon path={muted ? SPEAKER_OFF : SPEAKER_ON} />
-            </button>
-          </div>
+    <div className="page">
+      <div className="chips free" role="group" aria-label="Lines to shape">
+        {all.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={chosen.includes(id)}
+            onClick={() => picked.set(chosen.includes(id) ? chosen.filter((each) => each !== id) : [...chosen, id])}
+          >
+            {label}
+          </button>
         ))}
       </div>
-      <p className="lines-text">
-        <strong>{chosen.length ? `${lines.length} picked` : "Every line that plays"}</strong>
-        {lines.length > 1 && ` · together again after ${meets % STEPS ? `${meets} steps` : barsText(meets / STEPS)}`}
+      <p className="page-note">
+        {chosen.length ? `These ${lines.length} change together.` : "Every line that plays changes together."}
+        {!isAlone && ` They meet again after ${meets % STEPS ? `${meets} steps` : barsText(meets / STEPS)}.`}
       </p>
-      <div className="lines-row" role="group" aria-label="Lengths against each other">
-        {CYCLE_SETS.map(({ name, cycles: set }) => (
-          <Button
+      <div className="length-sets" role="group" aria-label="Lengths against each other">
+        {CYCLE_SETS.map(({ name, cycles }) => (
+          <button
             key={name}
             type="button"
-            variant="ghost"
-            onClick={() => shape((line, i) => line.setCycle(set[i % set.length]))}
+            aria-pressed={lines.every(({ cycle }, i) => cycle === cycles[i % cycles.length])}
+            onClick={() => shape((line, i) => line.setCycle(cycles[i % cycles.length]))}
           >
-            {name}
-          </Button>
+            <strong>{name}</strong>
+            <small>{cycles.join(", ")} steps</small>
+            <Loops cycles={cycles} />
+          </button>
         ))}
       </div>
-      <div className="lines-row" role="group" aria-label="How the lines fall">
-        <Button type="button" variant="ghost" onClick={() => fit("apart")}>
-          In the gaps
+      <div className="page-row" role="group" aria-label="Where the hits fall">
+        <Button type="button" variant="ghost" disabled={isAlone} onClick={() => fit("apart")}>
+          In each other’s gaps
         </Button>
-        <Button type="button" variant="ghost" onClick={() => fit("together")}>
+        <Button type="button" variant="ghost" disabled={isAlone} onClick={() => fit("together")}>
           On each other
         </Button>
       </div>
-      <div className="lines-row">
+      <div className="page-row">
         <Stepper label="Length" onStep={(by) => shape((line) => line.setCycle(within(line.cycle + by)))} />
         <Stepper label="Later" onStep={(by) => shape((line) => shiftTo(line, line.shift + by))} />
       </div>
-      <div className="lines-row">
+      <div className="page-row">
         <Fader label="How much" value={(line) => line.amount} onChange={(line, to) => line.setAmount(to)} />
         <Fader label="How even" value={(line) => line.even} onChange={(line, to) => line.setEven(to)} />
       </div>
     </div>
   );
-});
+};
 
 const within = (steps: number) => Math.max(1, Math.min(LONGEST_CYCLE, steps));
 
@@ -158,24 +140,21 @@ const Stepper = ({ label, onStep }: { label: string; onStep: (by: 1 | -1) => voi
   </div>
 );
 
-/** Some bars of a line, with a mark where it starts over. */
-const Strip = ({ line, from }: { line: WovenLine; from: number }) => (
-  <svg className="strip" viewBox={`0 0 ${SHOWN} 10`} preserveAspectRatio="none" aria-hidden="true">
-    {Array.from({ length: SHOWN }, (_, x) => {
-      const velocity = line.velocityAt(from + x);
-      return (
-        <g key={x}>
-          {(from + x) % line.cycle === 0 && <rect className="start" x={x} width={0.2} height={10} />}
-          {velocity > 0 && <rect x={x + 0.1} y={2} width={0.8} height={6} opacity={0.35 + (0.65 * velocity) / 127} />}
-        </g>
-      );
+const DRAWN_LINES = 4;
+/** Where each of a few lines starts over, across four bars. */
+const Loops = ({ cycles }: { cycles: number[] }) => (
+  <svg viewBox={`0 0 ${SHOWN} ${DRAWN_LINES * 4}`} preserveAspectRatio="none" aria-hidden="true">
+    {Array.from({ length: DRAWN_LINES }, (_, y) => {
+      const cycle = cycles[y % cycles.length];
+      return Array.from({ length: Math.ceil(SHOWN / cycle) }, (_, i) => (
+        <rect
+          key={`${y} ${i}`}
+          x={i * cycle + 0.4}
+          y={y * 4 + 0.6}
+          width={Math.min(cycle, SHOWN - i * cycle) - 0.8}
+          height={2.8}
+        />
+      ));
     })}
-    <Now />
   </svg>
 );
-
-/** Where the song is. It is the only part of a strip that is drawn again at every step. */
-const Now = () => {
-  const step = useSongStep(true);
-  return step === null ? null : <rect className="now" x={step % SHOWN} width={0.3} height={10} />;
-};

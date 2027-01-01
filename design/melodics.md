@@ -13,7 +13,7 @@ A box lets you write one step at a time on one track at a time, and does it well
 - **Your hand wins.** A note you place never moves, whatever changes around it.
 - **Guardrails.** Notes stay on 25 keys, and by default one that would rub against the chord steps aside.
 
-## Four ways to work
+## Three ways to work
 
 They share the same lines. Opening another page changes nothing you hear, and Undo works across all of them.
 
@@ -21,8 +21,7 @@ They share the same lines. Opening another page changes nothing you hear, and Un
 | --- | --- |
 | **Ideas** | Find a tune, or take the one you have somewhere new |
 | **Knobs** | Turn a tune into another while it plays |
-| **Keys** | Add a few notes by hand |
-| **All lines** | Fit every line of every tab together |
+| **Keys** | Give a line your own notes |
 
 ### Ideas
 
@@ -59,10 +58,18 @@ A tap plays an idea, and another keeps it. The next one starts from the tune you
 | Fill the gaps | Every line plays where the others rest |
 | One after another | The same tune, later (a canon) |
 | Two speeds | The same tune, twice as slow |
-| Slide apart | The same tune, each line a step shorter |
-| Sing along | The same tune in thirds below |
+| Slide apart | The same tune, each line a little shorter |
+| Sing along | The same rhythm on other notes |
+| Step aside | Every line keeps its tune and starts where it meets the fewest hits of the others |
+| 3 on 4, Drift, Odd | Every line keeps its tune and loops at its own length |
 
-**New** offers six tunes over the chord, and six more. A tune moves mostly by step, turns back after a leap, and starts its second half like its first.
+**New** offers a tune of each of nine kinds, because tunes of one kind soon sound alike: a walk by step, long notes, a cell that turns out of step with its rhythm, falling lines, question and answer, two heights, a pulse, bursts and wide leaps.
+
+**Others** makes every idea again in another way: another anchor, another distance, another odd step. The first version of each is the plainest. Ideas add up, since each one you keep is where the next starts.
+
+### Keys
+
+A piano roll places a note and its rhythm at once. Here the two are apart: you choose up to eight pitches in order, and they turn over the rhythm the line has. They stay yours, so from then on only the rhythm changes by itself.
 
 ### Knobs
 
@@ -74,14 +81,22 @@ A tap plays an idea, and another keeps it. The next one starts from the tune you
 | Octave | | Moves the 25 keys and the tune |
 | Density | As written | Takes notes from the weakest places first, or adds them on the strongest |
 | Note loop | All notes | Only the first few pitches, over the same rhythm |
-| Listens | Its own rhythm | Between the drums, with the drums, or between the other lines |
+| Order | As written | From last to first, there and back, every third one, or drawn anew |
+| Hold | As written | Shorter, or held up to the next note |
+| Chords | Soften clashes | Never move, only chord notes, or go with the chords |
+| Even | As written | Spreads the hits out |
+| Length | | How long the line is before it starts over |
+| Later | On time | Starts it some steps later |
+| Accents | | How many loud hits, spread over their own loop |
+| Listens | Its own rhythm | Between the hits of the other lines |
+| What changes | Both | Only the notes, or only the rhythm |
 | Change | Half | How much is new each round. At 0 it repeats |
 
 Every knob but New tune and Octave lies on top of the tune: back at its start, the tune is as it was.
 
 ## How a line changes
 
-The first round is always the tune. Each later round changes some of its notes, up to half with Change at 100. With a road chosen on the map, the changes add up along it instead, and with Change at 100 every note has changed once at the far end.
+The first round is always the tune. Each later round changes some of its notes, up to half with Change at 100.
 
 The rules follow what was counted in 139 sections of 100 songs by Boards of Canada, Aphex Twin, Autechre, Thom Yorke and Radiohead from Kid A on, as others transcribed them:
 
@@ -102,7 +117,7 @@ The rules follow what was counted in 139 sections of 100 songs by Boards of Cana
 ## What a line hears
 
 - **Everyone listens to what was written,** from before anyone listened, so two lines that listen to each other never chase each other.
-- **A line listens only to lines that play,** and to kicks and snares above a ghost.
+- **A line listens only to lines that play.**
 - **A bar with notes never falls silent,** except when it listens and finds no room.
 
 ## How it is built
@@ -111,7 +126,6 @@ The rules follow what was counted in 139 sections of 100 songs by Boards of Cana
 - **A melody is notes with a place, a length and a pitch,** up to 8 bars long. Its knobs are numbers beside them, and changes are never written into it until Keep.
 - **Notes outside the scale stay** as they were placed until something changes them.
 - **Notes past the end wait.** A shorter length hides them, and a longer one brings them back.
-- **A line's length, start and evenness** belong to All lines, which every tab shares.
 - **The app makes no sound.** It sends MIDI, and the box plays it.
 
 ## With 16 knobs

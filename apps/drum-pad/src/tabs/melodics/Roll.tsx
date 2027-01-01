@@ -28,7 +28,7 @@ type Drag = {
 /** One bar of a line as it is heard, on its 25 keys. Tap to add or take out a note, and drag to move it. */
 export const Roll = ({ id, bar, step }: RollProps) => {
   const { lines } = useValue(melodics.state);
-  const { page, live, cursor, length } = useValue(tools);
+  const { page, keys, cursor, length } = useValue(tools);
   const key = useValue(harmony.key);
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -117,7 +117,9 @@ export const Roll = ({ id, bar, step }: RollProps) => {
         {rows.map((note) => (
           <div key={note} className={chord.tones.includes(note % OCTAVE) ? "tone" : ""} />
         ))}
-        {page === "keys" && !live && cursorAt >= 0 && cursorAt < STEPS && <u style={{ left: percent(cursorAt) }} />}
+        {page === "keys" && keys === "play" && cursorAt >= 0 && cursorAt < STEPS && (
+          <u style={{ left: percent(cursorAt) }} />
+        )}
         {now !== null && now >= 0 && now < STEPS && <s style={{ left: percent(now) }} />}
         {startsIn(melody, bar).map((at) => (
           <q key={at} style={{ left: percent(at) }} />

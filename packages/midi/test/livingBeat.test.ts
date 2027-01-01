@@ -18,6 +18,7 @@ import {
   LIVING_KNOBS,
   livingKnobsAt,
   MOST_DRUM_LINES,
+  chainRound,
   newLivingBeat,
   reshape,
   rulesOf,
@@ -275,4 +276,17 @@ test("a kept bar goes on sounding the same, with each line where it was in its l
   const beat = reshape(still, 0, { values: valuesOf(still, 4, { length: 7, amount: 3 / 7, even: 1 }) });
   const next = keepBar(beat, 3, 0);
   for (const bar of [0, 1, 2]) assert.deepEqual(hitsOfBar(livingBar(next, bar)), hitsOfBar(livingBar(beat, bar + 3)));
+});
+
+test("a reaction comes round within the 8 bars its count lasts, and says how many to record", () => {
+  const only = (...at: number[]) => Array.from({ length: 16 }, (_, step) => (at.includes(step) ? 100 : 0));
+  const roundOf = (every: number) => {
+    const chain = { line: 0, every, target: 1, then: "hit" as const };
+    return chainRound(newLivingBeat([only(0, 4, 8, 12), only(1)], { chains: [chain] }), chain, 0);
+  };
+  assert.deepEqual([roundOf(4).cues.slice(0, 2), roundOf(4).bars], [[12, 28], 1]);
+  assert.equal(roundOf(8).bars, 2);
+  // Every third hit would need 3 bars, which don't fit into 8, so the whole round counts.
+  assert.deepEqual([roundOf(3).cues.length, roundOf(3).hits.length, roundOf(3).bars], [10, 32, 8]);
+  assert.equal(roundOf(33).cues.length, 0);
 });

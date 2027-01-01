@@ -4,9 +4,13 @@
  */
 import type { Chord } from "./harmony.ts";
 import { euclid, mix, random, STEPS } from "./rhythm.ts";
-import { KEYS_ABOVE, mod, moveBy, nearest, onKeys, rubs, stepsBetween } from "./scale.ts";
+import { gcd, KEYS_ABOVE, mod, moveBy, nearest, onKeys, rubs, stepsBetween } from "./scale.ts";
 
 export const MOST_MELODY_STEPS = 128;
+
+export const PITCH_ORDERS = ["written", "back", "turning", "jumps", "drawn"] as const;
+/** As written, from last to first, there and back, every third one, or drawn anew each time. */
+export type PitchOrder = (typeof PITCH_ORDERS)[number];
 
 /** Steps are 16ths from the start of the melody, and pitches are MIDI notes. */
 export type MelodyNote = {
@@ -51,6 +55,10 @@ export type Melody = {
   color: number;
   /** How many notes give their pitch before the first one comes round again, or null for all. */
   pitchLoop: number | null;
+  /** How long its notes are held: 0.5 is as written, below it they get shorter, and at 1 each reaches the next. */
+  hold?: number;
+  /** In which order its pitches come. As written when left out. */
+  order?: PitchOrder;
   /** Repeats at its own length, from the start of the song. Without any, notes are as loud as they were written. */
   accents: boolean[];
 };
@@ -106,6 +114,7 @@ const SALT = {
   hold: 11,
   source: 12,
   round: 13,
+  drawn: 14,
 };
 const ACCENTED = 112;
 const PLAIN = 78;
@@ -270,7 +279,7 @@ export const ownHitsIn = (melody: Melody, bar: number): number[] => hitsIn(melod
 export function melodyBar(melody: Melody, bar: number, around: Around): MelodySound[] {
   const hits = hitsIn(melody, bar, around);
   if (!hits.length) return [];
-  const { notes, accents } = melody;
+  const { notes, accents, hold = 0.5 } = melody;
   const after = nextHit(melody, bar + 1, around);
   return hits.map((hit, i) => {
     const { step, index, change, isAdded } = hit;
@@ -278,7 +287,7 @@ export function melodyBar(melody: Melody, bar: number, around: Around): MelodySo
     const accent = accents.length > 0 && accents[step % accents.length];
     return {
       step,
-      length: Math.min(isAdded ? 1 : notes[index].length, gap),
+      length: heldFor(Math.min(isAdded ? 1 : notes[index].length, gap), gap, hold),
       note: noteFor(melody, hit, around),
       accent,
       velocity: accents.length ? (accent ? ACCENTED : PLAIN) : (notes[index].velocity ?? AS_WRITTEN),
@@ -288,6 +297,13 @@ export function melodyBar(melody: Melody, bar: number, around: Around): MelodySo
     };
   });
 }
+
+/** The longest a short note is made to last, so that Hold never turns a pause into a drone. */
+const LONGEST_HOLD = STEPS;
+const heldFor = (length: number, gap: number, hold: number) =>
+  hold <= 0.5
+    ? Math.max(1, Math.round(length * hold * 2))
+    : Math.round(mix(length, Math.max(length, Math.min(gap, LONGEST_HOLD)), hold * 2 - 1));
 
 /** What a melody starts at a step, or null. */
 export const melodyNoteAt = (melody: Melody, step: number, around: Around): MelodySound | null =>
@@ -304,12 +320,32 @@ function nextHit(melody: Melody, bar: number, around: Around): number {
   return last * STEPS;
 }
 
+/** Which of its pitches a melody plays on a turn. */
+function pitchAt({ notes, pitchLoop, order = "written", seed }: Melody, turn: number): number {
+  const count = Math.min(pitchLoop ?? notes.length, notes.length);
+  const at = turn % count;
+  const place = () => {
+    if (order === "back") return count - 1 - at;
+    if (order === "turning") {
+      const round = Math.max(1, 2 * count - 2);
+      return Math.min(turn % round, round - (turn % round));
+    }
+    if (order === "jumps") {
+      let jump = 3;
+      while (gcd(jump, count) > 1) jump++;
+      return (at * jump) % count;
+    }
+    return order === "drawn" ? Math.floor(random(seed, SALT.drawn, turn) * count) : at;
+  };
+  return notes[place()].pitch;
+}
+
 function noteFor(melody: Melody, { step, index, turn, change, isAdded, pitch }: Hit, { chordAt }: Around): number {
-  const { notes, low, seed, leaps, color, harmony, pitchLoop } = melody;
+  const { notes, low, seed, leaps, color, harmony } = melody;
   const own = notes[index];
   if (own.pinned && !isAdded) return own.pitch;
   const { root, tones, scale } = chordAt(step);
-  const written = pitch ?? (pitchLoop ? notes[turn % Math.min(pitchLoop, notes.length)] : own).pitch;
+  const written = pitch ?? pitchAt(melody, turn);
   let note = written;
   if (change?.kind === "pitch") note = change.pitch;
   if (change?.kind === "degrees") note = moveBy(note, change.by, scale);
@@ -361,6 +397,12 @@ export const withPins = (from: Melody, to: Melody): Melody =>
     .filter(({ at, pinned }) => pinned && at < to.steps)
     .reduce(putNote, { ...to, notes: to.notes.map(({ pinned: _, ...note }) => note) });
 
+/** The knobs that shape the written notes, back where they change nothing. */
+const settled = {
+  ...{ shift: 0, even: 0, density: 0.5, leaps: 0.5, color: 0.5 },
+  ...{ pitchLoop: null, hold: 0.5, order: "written" as const },
+};
+
 /**
  * Makes the round that plays at a bar the new home. The notes
  * are written as heard, and the knobs that shaped them go back to the middle.
@@ -384,7 +426,7 @@ export function keepFrom(melody: Melody, bar: number, around: Around, seed: numb
       return { at, length: Math.min(length, steps - at), pitch, ...loud, ...(pinned && { pinned }) };
     })
     .sort((a, b) => a.at - b.at);
-  return { ...melody, notes, seed, shift: 0, even: 0, density: 0.5, leaps: 0.5, color: 0.5, pitchLoop: null };
+  return { ...melody, notes, seed, ...settled };
 }
 
 /**
@@ -420,4 +462,143 @@ export function newMelody(seed: number, chord: Pick<Chord, "root" | "scale">, lo
     });
   }
   return { ...newMelodySettings(), notes, steps, low, seed };
+}
+
+/** Ways to make a tune from nothing. Each has its own rhythm, shape and room. */
+export const TUNE_KINDS = ["walk", "long", "cell", "falling", "answer", "heights", "pulse", "bursts", "wide"] as const;
+export type TuneKind = (typeof TUNE_KINDS)[number];
+
+/** Where a tune of some kind has its notes: steps, length and scale degrees from the chord's root. */
+type Sketch = { at: number; length: number; degree: number }[];
+type Sketcher = (steps: number, pick: <T>(list: T[], ...salt: number[]) => T) => Sketch;
+/** Hits whose lengths repeat, each with its place in the order. */
+function onCycle(steps: number, lengths: number[], make: (i: number, at: number) => number): Sketch {
+  const made: Sketch = [];
+  for (let at = 0, i = 0; at < steps; at += lengths[i++ % lengths.length])
+    made.push({ at, length: Math.min(lengths[i % lengths.length], steps - at), degree: make(i, at) });
+  return made;
+}
+const SKETCHES: Record<Exclude<TuneKind, "walk">, Sketcher> = {
+  /** One or two notes a bar that ring, mostly on open steps of the scale. */
+  long: (steps, pick) =>
+    onCycle(steps, pick([[16], [12, 20], [10, 6, 16], [14, 18], [8, 24]], 0), (i) =>
+      pick([0, 1, 4, 6, 8, -1, 2], 1, i),
+    ),
+  /** A few notes that turn on a rhythm of another length, so they never fall the same way twice in a row. */
+  cell: (steps, pick) => {
+    const notes = Array.from({ length: pick([3, 4, 5, 5, 7], 0) }, (_, i) => pick([0, 1, 2, 4, 6, 7, -1], 1, i));
+    return onCycle(steps, pick([[3], [2, 3], [3, 3, 2], [2], [5, 3]], 2), (i) => notes[i % notes.length]);
+  },
+  /** Comes down by step from higher up, and each time from another place. */
+  falling: (steps, pick) => {
+    const size = pick([4, 5, 6], 0);
+    return onCycle(
+      steps,
+      pick([[2], [3], [4], [2, 2, 4]], 1),
+      (i) => pick([7, 9, 6, 8], 2, Math.floor(i / size)) - (i % size),
+    );
+  },
+  /** A phrase high up, a pause, and a shorter one low down. */
+  answer: (steps, pick) => {
+    const half = Math.max(4, Math.floor(Math.min(steps, 2 * STEPS) / 2));
+    const made: Sketch = [];
+    for (let from = 0, part = 0; from < steps; from += half, part++) {
+      const isAnswer = part % 2 === 1;
+      let degree = isAnswer ? pick([-3, -2, -4], 0) : pick([5, 7, 4], 1);
+      const rhythm = pick(
+        [
+          [2, 1, 3, 2],
+          [3, 3, 2],
+          [1, 1, 2, 4],
+          [2, 2, 2, 3],
+        ],
+        2,
+        +isAnswer,
+      );
+      let at = from + (isAnswer ? pick([0, 2], 3) : 0);
+      for (const [i, length] of rhythm.slice(0, isAnswer ? 3 : 4).entries()) {
+        if (at + length > Math.min(steps, from + half)) break;
+        made.push({ at, length, degree });
+        at += length;
+        degree += pick([-1, 1, -2, 2, -1], 4, part, i);
+      }
+    }
+    return made;
+  },
+  /** A low note that stays and a line above it, in turns. */
+  heights: (steps, pick) => {
+    const low = pick([-7, -3, -5], 0);
+    return onCycle(steps, pick([[2], [3, 1], [1, 3], [3]], 1), (i) => (i % 2 ? pick([2, 4, 5, 6, 7], 2, i % 14) : low));
+  },
+  /** One note over and over, which another color interrupts now and then. */
+  pulse: (steps, pick) => {
+    const home = pick([0, 4, 2, 6], 0);
+    return onCycle(steps, pick([[1], [2], [2, 1, 1], [3, 1]], 1), (i) =>
+      pick([0, 0, 0, 0, 1], 2, i % 16) ? home + pick([1, -1, 3, 7], 3, i % 16) : home,
+    );
+  },
+  /** Three or four quick notes, and then silence. */
+  bursts: (steps, pick) => {
+    const made: Sketch = [];
+    for (let at = pick([0, 2, 3], 0), part = 0; at < steps; part++) {
+      const from = pick([0, 2, 4, 7, -2], 1, part);
+      const way = pick([1, -1, 2, -2], 2, part);
+      const size = pick([3, 4, 3, 2], 3, part);
+      for (let i = 0; i < size && at + i < steps; i++) made.push({ at: at + i, length: 1, degree: from + way * i });
+      at += size + pick([5, 7, 8, 4], 4, part);
+    }
+    return made;
+  },
+  /** Every move is a leap, and the next one goes the other way. */
+  wide: (steps, pick) => {
+    let degree = pick([0, 4, -3], 0);
+    return onCycle(steps, pick([[4], [3, 5], [6, 2], [3, 3, 2]], 1), (i) => {
+      const now = degree;
+      degree += (i % 2 ? -1 : 1) * pick([4, 5, 6, 7], 2, i);
+      if (Math.abs(degree) > 7) degree = pick([0, 2, -2], 3, i);
+      return now;
+    });
+  },
+};
+const SKETCHED = 40;
+
+/** A new tune of one kind over a chord. The same seed always gives the same one. */
+export function newTuneOf(
+  kind: TuneKind,
+  seed: number,
+  chord: Pick<Chord, "root" | "scale">,
+  low: number,
+  steps: number,
+): Melody {
+  if (kind === "walk") return newMelody(seed, chord, low, steps);
+  const home = nearest([chord.root], low + KEYS_ABOVE / 2);
+  const pick = <T>(list: T[], ...salt: number[]) => list[Math.floor(random(seed, SKETCHED, ...salt) * list.length)];
+  const notes = SKETCHES[kind](steps, pick).map(({ at, length, degree }) => ({
+    at,
+    length,
+    pitch: onKeys(moveBy(home, degree, chord.scale), low),
+  }));
+  return { ...newMelodySettings(), notes, steps, low, seed };
+}
+
+/**
+ * The line with these pitches in this order, turning over the rhythm it has. They stay as they were played: from then
+ * on only the rhythm changes by itself. A line without notes gets a rhythm first.
+ */
+export function feedPitches(melody: Melody, pitches: number[]): Melody {
+  if (!pitches.length) return melody;
+  const starts = euclid(5, STEPS).flatMap((isHit, at) => (isHit ? [at] : []));
+  const rhythm: MelodyNote[] = melody.notes.length
+    ? melody.notes
+    : Array.from({ length: Math.ceil(melody.steps / STEPS) }, (_, bar) =>
+        starts.map((at) => ({ at: bar * STEPS + at, length: 2, pitch: pitches[0] })),
+      )
+        .flat()
+        .filter(({ at }) => at < melody.steps);
+  return {
+    ...melody,
+    ...{ leaps: 0.5, color: 0.5, harmony: "stay", changes: "rhythm", order: "written" },
+    notes: rhythm.map((note, i) => ({ ...note, pitch: pitches[i % pitches.length], pinned: false })),
+    pitchLoop: Math.min(pitches.length, rhythm.length),
+  };
 }

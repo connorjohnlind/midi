@@ -1,14 +1,18 @@
 import {
   basses,
   bassNear,
+  bridge,
   colored,
   colors,
+  createChord,
   identify,
   type Key,
   line,
   type LoopChord,
   MAX_CHORDS,
   nameOf,
+  noteName,
+  random,
   revoice,
   scaleOf,
   scalesFor,
@@ -85,12 +89,23 @@ const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const isChord = (notes: number[]) => identify(notes).type !== null;
 const range = (count: number) => Array.from({ length: count }, (_, i) => i);
 
+/** The notes of a chord as pitch classes. */
+const classes = (notes: number[]) => new Set(notes.map(mod12));
+const sharedBy = (a: number[], b: number[]) => [...classes(a)].filter((tone) => classes(b).has(tone)).length;
+/** What a chord type costs for having been used already, in half steps of movement. It keeps the colors varied. */
+const USED_COLOR = 10;
+/** What a note costs that was in the chord before this one, so that the same chord leads on in another way after another. */
+const HEARD_NOTE = 5;
+/** How many chords in a row on theme ask for a surprise. */
+const LONG_STAY = 3;
+
 type Found = number[] | null | undefined | false;
 /** How it sounds, why it works, how many of them to show and the chords that do it, the best first. */
 type Move = [word: string, why: string, most: number, chords: Found[]];
 
 /**
- * Chords to go to from the selected one, by what each does for the story. Each takes the place of the next chord, or is added at the end.
+ * Chords to go to from the selected one, by what each does for the story so far: the chord it is on, how the last
+ * two moved, and how far out the loop has gone. Each takes the place of the next chord, or is added at the end.
  */
 export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[] {
   const chord = loop[selected];
@@ -109,12 +124,21 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
   const theme = new Set([...scaleOf(key), ...home.map(mod12)]);
   const outside = (notes: number[]) => new Set(notes.map(mod12).filter((tone) => !theme.has(tone))).size;
 
-  /** The chord on a root, in the first voicing of these colors that moves the least. */
+  /** The chords up to this one, and the one just before it. */
+  const story = loop.slice(0, at).map(({ notes }) => notes);
+  const before = story.at(-2) ?? null;
+  const used = new Set(story.slice(-2).map((notes) => identify(notes).type?.id));
+  /** How many notes of a chord were in the one before this one. */
+  const heard = (notes: number[]) => (before ? sharedBy(notes, before) : 0);
+  const cost = (notes: number[]) =>
+    travel(now, notes) + heard(notes) * HEARD_NOTE + (used.has(identify(notes).type?.id) ? USED_COLOR : 0);
+
+  /** The chord on a root, in the first voicing of these colors that moves the least, or a color not heard just now. */
   const reach = (to: number, colors: string[], pinned?: LoopChord) =>
     colors
       .map((id) => voice(mod12(to), id, now, { after, pinned }))
       .filter((notes) => notes !== null)
-      .sort((a, b) => travel(now, a) - travel(now, b))[0];
+      .sort((a, b) => cost(a) - cost(b))[0];
   const same = isMinor ? DARK : WIDE;
   const other = isMinor ? WIDE : DARK;
   const from = (steps: number[], colors: string[]) => steps.map((step) => reach(root + step, colors));
@@ -126,6 +150,7 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
   const topStays = holding(TOP);
 
   const moves: { name: string; moves: Move[] }[] = [
+    ...(before ? [{ name: `${nameOf(before)} to ${nameOf(now)}, and then`, moves: fromMove(before) }] : []),
     {
       name: "Keep it ambiguous",
       moves: [
@@ -263,36 +288,189 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
             : [],
         ],
         ["Home", "Back to the chord the loop starts on.", 1, [selected > 0 && home]],
+        ["Heard before", "A chord from earlier in the loop, now that other chords lead to it.", 2, story.slice(1, -2)],
+        [
+          "Halfway home",
+          `Between ${nameOf(now)} and ${nameOf(home)}, by the smallest steps.`,
+          1,
+          [selected > 0 && between(chord, loop[0])],
+        ],
       ],
     },
   ];
   const seen = [now];
-  // The ways back go first, so no other row takes their chords, and are listed last.
-  const [back, ...onward] = [moves[moves.length - 1], ...moves.slice(0, -1)].map((group) => ({
-    name: group.name,
-    ideas: group.moves.flatMap(([word, why, most, chords]) => {
-      const kept: Idea[] = [];
-      for (const notes of chords) {
-        if (!notes || kept.length === most || seen.some((other) => nameOf(other) === nameOf(notes))) continue;
-        seen.push(notes);
-        const next = { ...free, notes };
-        kept.push({
-          word,
-          why,
-          id: `next ${notes.join()}`,
-          name: nameOf(notes),
-          theme: THEMES[Math.min(outside(notes), THEMES.length - 1)],
-          loop: replaced ? loop.with(at, next) : [...loop, next],
-          at,
-          play: [selected, at],
-        });
-      }
-      return kept;
-    }),
-  }));
-  return [...onward, back].filter(({ ideas }) => ideas.length);
+  // The ways back go first, so no other row takes their chords. The others leave out what the loop has already.
+  const [back, ...onward] = [moves[moves.length - 1], ...moves.slice(0, -1)].map((group, i) => {
+    if (i === 1) seen.push(...story);
+    return {
+      name: group.name,
+      ideas: group.moves.flatMap(([word, why, most, chords]) => {
+        const kept: Idea[] = [];
+        for (const notes of chords) {
+          if (!notes || kept.length === most || seen.some((other) => nameOf(other) === nameOf(notes))) continue;
+          seen.push(notes);
+          const next = { ...free, notes };
+          kept.push({
+            word,
+            why,
+            id: `next ${notes.join()}`,
+            name: nameOf(notes),
+            theme: THEMES[Math.min(outside(notes), THEMES.length - 1)],
+            loop: replaced ? loop.with(at, next) : [...loop, next],
+            at,
+            play: [selected, at],
+          });
+        }
+        return kept;
+      }),
+    };
+  });
+  // What the loop has done so far decides what comes first: a way back after a chord from outside, a way out after a long stay.
+  const isOut = outside(now) > 1;
+  const isSettled = story.length >= LONG_STAY && story.slice(-LONG_STAY).every((notes) => !outside(notes));
+  const first = isOut ? ["Stay close"] : isSettled ? ["Step outside", "Go darker"] : [];
+  const rank = ({ name }: Group) => (first.includes(name) ? first.indexOf(name) - first.length : 0);
+  const [own, rest] = before ? [onward.slice(0, 1), onward.slice(1)] : [[], onward];
+  rest.sort((a, b) => rank(a) - rank(b));
+  return [...own, ...(isOut ? [back, ...rest] : [...rest, back])].filter(({ ideas }) => ideas.length);
+
+  /** Ways on that come from how the last two chords moved, and mean nothing after another pair. */
+  function fromMove(before: number[]): Move[] {
+    const was = identify(before);
+    const [name, last] = [nameOf(now), nameOf(before)];
+    const by = mod12(root - was.root);
+    const [, ...wasHand] = before;
+    const moved = now.map((note, voice) => note - before[voice]);
+    const rising = moved.flatMap((by, voice) => (by && Math.abs(by) < 3 ? [voice] : [])).reverse();
+    const held = moved.flatMap((by, voice) => (!by && voice ? [voice] : [])).reverse();
+    const every = range(12).flatMap((step) => [...DARK, ...WIDE, ...OPEN].map((color) => reach(root + step, [color])));
+    const found = every.filter((notes) => notes !== undefined);
+    const known = [...before, ...now];
+    const byMove = (a: number[], b: number[]) => cost(a) - cost(b);
+    const fresh = (notes: number[]) => sharedBy(notes, known);
+    const size = Math.min(by, 12 - by);
+    return [
+      [
+        "Same move again",
+        by
+          ? `The root moved ${by > 6 ? "down" : "up"} ${size} half ${size === 1 ? "step" : "steps"} to ${name}. This does it once more.`
+          : `${last} and ${name} share a root. This one keeps it too.`,
+        2,
+        [type && reach(root + by, [type.id]), was.type && reach(root + by, [was.type.id])],
+      ],
+      ...rising
+        .slice(0, 2)
+        .map((voice): Move => [
+          `${voice ? noteName(now[voice], now) : "The bass"} keeps ${moved[voice] < 0 ? "falling" : "rising"}`,
+          `It came from ${noteName(before[voice], before)}, so the ear already hears a line. This is its next note.`,
+          1,
+          byLine(voice, Math.sign(moved[voice])),
+        ]),
+      ...held.slice(0, 1).map((voice): Move => [
+        `${noteName(now[voice], now)} stays again`,
+        `${noteName(now[voice], now)} has held through both chords. It holds once more while the rest moves.`,
+        3,
+        [1, 8, 10, 3, 5, 2, 6, 9, 4, 11, 7]
+          .map((step) => reach(root + step, [...DARK, ...WIDE], holding(voice)))
+          .filter((notes) => notes !== undefined)
+          .sort(byMove),
+      ]),
+      [
+        "Both at once",
+        `The hand of one chord over the bass of the other.`,
+        2,
+        [over(bassNear(before[0], bass, hand[0]), hand), over(bassNear(root, bass, wasHand[0]), wasHand)],
+      ],
+      [
+        "Made of both",
+        `Every note of it is in ${last} or ${name}, in a mix you haven’t heard.`,
+        2,
+        found.filter((notes) => fresh(notes) === classes(notes).size).sort(byMove),
+      ],
+      [
+        "All new notes",
+        `It has as little as possible from ${last} and ${name}, so it opens another room.`,
+        2,
+        found.filter((notes) => classes(notes).size > 3).sort((a, b) => fresh(a) - fresh(b) || byMove(a, b)),
+      ],
+      [
+        "Changed return",
+        `The root of ${last} comes back, but ${was.type?.minor ? "bright where it was dark" : "dark where it was bright"}.`,
+        1,
+        [reach(was.root, was.type?.minor ? WIDE : DARK)],
+      ],
+      [
+        "Dodge",
+        `After ${name} the ear expects the root to fall a fifth. This slips in beside that.`,
+        2,
+        // Only after a move by a fifth, or a chord that pulls by itself.
+        by === 5 || /^(7|dim|m7♭5)/.test(type?.id ?? "") ? [reach(root + 6, same), reach(root + 1, WIDE)] : [],
+      ],
+      [
+        "The pair, moved",
+        `${last} again, slid a whole step or a half step, so the two chords become a pattern.`,
+        2,
+        [-2, 1, 3].map((by) => shift({ ...free, notes: before }, by)),
+      ],
+    ];
+  }
 }
 
+/** The chord that lies between two others by the smallest steps. */
+function between(from: LoopChord, to: LoopChord): number[] | null {
+  const found = bridge(
+    [
+      { ...from, length: 16 },
+      { ...to, length: 16 },
+    ],
+    0,
+    1,
+    1,
+  );
+  return found?.[1].notes ?? null;
+}
+
+/** Chords to begin with: steps above the key's home note, what kind, and what each is like to start on. */
+const STARTS: [step: number, color: string, why: string][] = [
+  [0, "m9", "Dark and soft. It can go almost anywhere."],
+  [0, "m(maj7)", "Dark, with one bright note that never settles."],
+  [0, "m11", "Thick and still, good for staying a long time."],
+  [8, "maj7♯11", "Bright, but floating, as if seen from far away."],
+  [0, "7sus4", "It hides whether it is dark or bright, so the next chord decides."],
+  [1, "maj7", "A bright chord leaning on the note above home."],
+  [0, "m(add9)", "Bare and close, with one note that hurts a little."],
+  [5, "m9", "It starts away from home, so home can come later."],
+  [3, "maj9", "Warm on top of a dark key."],
+  [2, "m7♭5", "Unstable from the first moment."],
+  [0, "maj7♯5", "Strange and weightless."],
+  [0, "sus2", "Almost nothing, and wide open."],
+];
+const RICH = ["m9", "m7", "m11", "m(add9)", "m(maj7)", "m6", "maj7", "maj9", "maj7♯11", "add9", "7sus4", "m7♭5"];
+/** Chords to begin a loop with. The first ones are in the key, and every other seed draws from any root. */
+export function startIdeas(loop: LoopChord[], key: Key, seed: number): Group[] {
+  const [chord] = loop;
+  const drawn = STARTS.map((start, i): [number, string, string] =>
+    seed
+      ? [
+          Math.floor(random(seed, i, 1) * 12),
+          RICH[Math.floor(random(seed, i, 2) * RICH.length)],
+          "Drawn from any root. Keep it if it says something to you.",
+        ]
+      : start,
+  );
+  const seen = [nameOf(chord.notes)];
+  const ideas = drawn.flatMap(([step, color, why]): Idea[] => {
+    const notes = createChord(mod12(key.root + step), color).notes;
+    const name = nameOf(notes);
+    if (seen.includes(name)) return [];
+    seen.push(name);
+    const next = [{ ...chord, notes, pins: chord.pins.map(() => false) }];
+    return [{ id: `start ${notes.join()}`, word: COLOR_WORDS[color], why, name, loop: next, at: 0, play: [0] }];
+  });
+  return [{ name: "A chord to begin with", ideas }];
+}
+
+const MOST_OTHERS = 8;
 /** Everything the selected chord can turn into, by what changes. */
 export function chordIdeas(loop: LoopChord[], selected: number): Group[] {
   const chord = loop[selected];
@@ -357,6 +535,22 @@ export function chordIdeas(loop: LoopChord[], selected: number): Group[] {
     }[kind];
     return idea(word, why, notes);
   });
+  /** Other roots for this place in the loop, under the same top note, by how close they are to both neighbors. */
+  const others = () => {
+    const next = loop[(selected + 1) % loop.length];
+    if (!before) return [];
+    const far = (notes: number[]) => travel(before.notes, notes) + travel(notes, next.notes);
+    const pinned = { ...chord, pins: chord.pins.map((isPinned, i) => isPinned || i === TOP) };
+    const best = range(12).flatMap((step) => {
+      const [closest] = [...DARK, ...WIDE, ...OPEN]
+        .map((id) => voice(mod12(root + step), id, chord.notes, { pinned }))
+        .filter((notes) => notes !== null && !isSame(notes, before.notes) && !isSame(notes, next.notes))
+        .sort((a, b) => far(a!) - far(b!));
+      return step && closest ? [closest] : [];
+    });
+    const why = `Another root under the same top note, on the way from ${nameOf(before.notes)} to ${nameOf(next.notes)}.`;
+    return colorOf(best.sort((a, b) => far(a) - far(b)).slice(0, MOST_OTHERS), why);
+  };
   const wide = spreads(chord);
   const place = [
     ...idea(
@@ -379,6 +573,7 @@ export function chordIdeas(loop: LoopChord[], selected: number): Group[] {
   return [
     { name: "Mood", ideas: mood },
     { name: "Color", ideas: full },
+    { name: "Another chord in its place", ideas: others() },
     { name: "Bass", ideas: low },
     { name: "Place", ideas: place },
   ].filter(({ ideas }) => ideas.length);
@@ -416,7 +611,41 @@ export function loopIdeas(loop: LoopChord[], selected: number): Group[] {
       ];
     }),
   });
-  return [led(TOP, "Top note"), led(BASS, "Bass")].filter(({ ideas }) => ideas.length);
+  const whole = (word: string, why: string, made: LoopChord[] | null): Idea[] =>
+    made
+      ? [
+          {
+            id: `loop ${word}`,
+            word,
+            why,
+            name: made.map(({ notes }) => nameOf(notes)).join(" "),
+            loop: made,
+            at: 0,
+            play: range(made.length),
+            voice: TOP,
+          },
+        ]
+      : [];
+  const order: Group = {
+    name: "The order",
+    ideas: [
+      ...whole("One later", "The same circle of chords, entered at the second one, so home moves.", [
+        ...loop.slice(1),
+        loop[0],
+      ]),
+      ...(loop.length > 2 ? whole("Backwards", "The same chords from last to first.", [...loop].reverse()) : []),
+      ...whole("In between", "A small step between every two chords. The loop stays as long.", filled(loop)),
+    ],
+  };
+  return [led(TOP, "Top note"), led(BASS, "Bass"), order].filter(({ ideas }) => ideas.length);
+}
+
+/** The loop with a chord between every two, or null when they don't fit. */
+function filled(loop: LoopChord[]): LoopChord[] | null {
+  if (loop.length * 2 > MAX_CHORDS) return null;
+  let made: LoopChord[] | null = loop;
+  for (let i = 0; i < loop.length && made; i++) made = bridge(made, i * 2, (i * 2 + 1) % made.length, 1);
+  return made;
 }
 
 const upper = (letter: string) => letter.toUpperCase();

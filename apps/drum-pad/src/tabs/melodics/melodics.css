@@ -205,6 +205,7 @@
   padding-inline: 4px !important;
 }
 .melody-page .knob-panel {
+  row-gap: 14px;
   grid-template-rows: auto;
 }
 .melody-page > header {
@@ -290,10 +291,34 @@
 }
 .touch-keys header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px 40px 64px;
+  grid-template-columns: minmax(0, 1fr) 40px 40px;
   align-items: center;
   gap: 8px;
   font-size: 13px;
+}
+/* The pitches given to a line, in order. */
+.fed {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+.fed button {
+  height: 36px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-bg);
+  color: var(--text-primary);
+  font: 600 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+.fed button:disabled {
+  border: 1px dashed var(--card-border);
+  background: none;
+}
+.fed-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 .touch-keys .keyboard {
   --keyboard-height: 120px;
@@ -313,9 +338,21 @@
     font-size: 12px;
   }
   .touch-keys .keyboard {
-    --keyboard-height: 280px;
+    --keyboard-height: 400px;
   }
   .moves-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* The ideas share the height of the card, and their drawings grow with them. */
+  .melody-page:has(> .moves-list) {
+    grid-template-rows: auto auto 1fr auto;
+  }
+  .moves-list button {
+    grid-template-rows: auto auto minmax(26px, 1fr);
+    max-height: 150px;
+  }
+  .moves-list svg {
+    height: 0;
+    min-height: calc(100% - 4px);
   }
 }

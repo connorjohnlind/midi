@@ -474,6 +474,14 @@ export function removeChord() {
   change({ loop: loop.toSpliced(selected, 1), selected: Math.max(0, selected - 1), trying: null });
 }
 
+/** Leaves only the selected chord, to begin another loop from it. Undo brings the others back. */
+export function startOver() {
+  const { loop, selected } = chords.get();
+  silence();
+  remember();
+  change({ loop: [loop[selected]], selected: 0, trying: null });
+}
+
 /** Swaps the selected chord with the one beside it. It stays selected. */
 export function moveChord(by: 1 | -1) {
   const { loop, selected } = chords.get();

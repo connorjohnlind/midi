@@ -1,40 +1,45 @@
-import { describeMove, type LoopChord, nameOf } from "@connorjohnlind/midi";
+import { createValue, describeMove, type LoopChord, nameOf } from "@connorjohnlind/midi";
 import { Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard } from "../../Keyboard.tsx";
 import { harmony } from "../../services.ts";
-import { chords, tryLoop } from "./chords.ts";
-import { chordIdeas, type Idea, loopIdeas, nextIdeas } from "./ideas.ts";
+import { chords, startOver, tryLoop } from "./chords.ts";
+import { chordIdeas, type Idea, loopIdeas, nextIdeas, startIdeas } from "./ideas.ts";
 import { LoopSpeed } from "./LoopLength.tsx";
 import { isShown, windowFor } from "./keys.ts";
 import { keepIdea, tools, tryIdea } from "./tools.ts";
 
+const randomSeed = () => 1 + Math.floor(Math.random() * 2 ** 30);
 const HARMONY_LOW = 48;
 const BASS_LOW = 24;
 
 const PARTS = [
-  { value: "next", label: "Next chord" },
   { value: "change", label: "This chord" },
+  { value: "next", label: "Next chord" },
   { value: "loop", label: "Whole loop" },
 ];
 
+/** The part that is open. It stays when you look at another page. */
+const open = createValue("change");
+
 /**
- * The adventure, one chord at a time: rows of ideas for where to go from the selected chord. One tap
- * plays an idea, and another keeps it and goes on from there.
+ * The adventure, one chord at a time: a first chord, rows of ideas for where to go from it, and then the loop as a
+ * whole. One tap plays an idea, and another keeps it and goes on from there.
  */
 export const Write = () => {
   const { loop, selected } = useValue(chords);
   const key = useValue(harmony.key);
   const { idea: trying } = useValue(tools);
-  const [part, setPart] = useState("next");
+  const part = useValue(open);
+  const [seed, setSeed] = useState(0);
   const groups = useMemo(
     () =>
       part === "next"
         ? nextIdeas(loop, selected, key)
         : part === "change"
-          ? chordIdeas(loop, selected)
+          ? [...(loop.length > 1 ? [] : startIdeas(loop, key, seed)), ...chordIdeas(loop, selected)]
           : loopIdeas(loop, selected),
-    [part, loop, selected, key],
+    [part, loop, selected, key, seed],
   );
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -45,7 +50,7 @@ export const Write = () => {
   const title = {
     next: `After ${nameOf(now)}${next ? `, in place of ${nameOf(next.notes)}` : ""}`,
     change: `Instead of ${nameOf(now)}`,
-    loop: "One note through every chord",
+    loop: "Every chord changes at once",
   }[part];
   const tried = groups.flatMap(({ ideas }) => ideas).find(({ id }) => id === trying);
   const shown = tried?.loop ?? loop;
@@ -57,7 +62,7 @@ export const Write = () => {
         value={part}
         onValueChange={(value) => {
           tryLoop(null);
-          setPart(value);
+          open.set(value);
         }}
         ariaLabel="What to change"
         uniformWidth
@@ -87,12 +92,24 @@ export const Write = () => {
         {part === "loop" && <LoopSpeed />}
         {groups.map(({ name, ideas }) => (
           <section key={name} aria-label={name}>
-            <h3>{name}</h3>
+            <h3>
+              {name}
+              {ideas[0].id.startsWith("start") && (
+                <button type="button" className="plain" onClick={() => setSeed(randomSeed())}>
+                  Draw others
+                </button>
+              )}
+            </h3>
             {ideas.map((idea) => (
               <Row key={idea.id} idea={idea} now={now} isTrying={idea.id === trying} />
             ))}
           </section>
         ))}
+        {part === "change" && loop.length > 1 && (
+          <button type="button" className="plain" onClick={startOver}>
+            Start a new loop from one chord
+          </button>
+        )}
         {!groups.length && (
           <p>
             {part === "loop"

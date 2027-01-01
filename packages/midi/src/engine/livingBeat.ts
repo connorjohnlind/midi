@@ -539,6 +539,23 @@ function countedSteps(beat: LivingBeat, { line, every }: Chain, bar: number): nu
   return found;
 }
 
+/** One round of a reaction: the steps of the hits that are counted, the ones that set it off, and how long it is. */
+export function chainRound(beat: LivingBeat, chain: Chain, first: number) {
+  const bars = Array.from({ length: COUNTED_BARS }, (_, i) => i);
+  const inRound = (find: (bar: number) => number[]) =>
+    bars.flatMap((i) => find(first + i).map((step) => i * STEPS + step));
+  const hits = inRound((bar) =>
+    wovenBar(beat, bar)[chain.line].flatMap((each, step) => (each && each.velocity >= LOUD ? [step] : [])),
+  );
+  const cues = inRound((bar) => countedSteps(beat, chain, bar));
+  const isCue = new Set(cues);
+  // The bars to record: the fewest that go on into themselves.
+  const repeats = bars
+    .filter((size) => size && COUNTED_BARS % size === 0)
+    .find((size) => cues.every((at) => isCue.has((at + size * STEPS) % (COUNTED_BARS * STEPS))));
+  return { hits, cues, bars: repeats ?? COUNTED_BARS };
+}
+
 const chained = new WeakMap<LivingBeat, Map<number, LivingBar>>();
 /** A bar after the lines that count others have reacted. */
 function chainedBar(beat: LivingBeat, bar: number): LivingBar {
