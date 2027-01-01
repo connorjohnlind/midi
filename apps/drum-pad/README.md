@@ -144,9 +144,8 @@ https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab
 - **Melodies:** one note at a time on each line, from C0 to G9, one start to a step. A note
   ends when the next one starts, if not before. They play as written, whatever the chords
   are. A line the link leaves out is muted.
-- **Knobs:** every Drums knob works on a link's drums, and Drop, Swing and Accent on its
-  melodies. At their starting values they play exactly as written. After you keep them, New
-  hits and New row return to generated ones.
+- **Knobs:** the Drums knobs start off, so a link's drums play as written until you turn one.
+  New beat and New row return to generated ones.
 - **A link with a mistake opens nothing,** and the page says what is wrong with it.
 
 ## Melodics
@@ -232,8 +231,8 @@ Then, whenever a part is ready:
   box keeps one length for all the notes of a step. A voice that lingers is recorded from
   where it arrives. The Play knobs are recorded as you hear them. After a take, Melodics keeps following
   the chords.
-- **Drums:** a take is what the lines would play at that place in the song, with Drop,
-  Accent and Polymeter as they fall. The box then repeats exactly that.
+- **Drums:** a take is what the lines would play at that place in the song, with every
+  change as it falls. The box then repeats exactly that.
 - **Melodics and Drums:** the menu beside Record sets the bars. Mute a line to leave it out.
 - **If the box restarts or the page is hidden** during a take, it waits and starts over.
 
