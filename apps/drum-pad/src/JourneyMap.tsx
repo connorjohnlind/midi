@@ -14,8 +14,8 @@ import { keepBar as keepMelodicBar, melodicMarks, melodics } from "./tabs/melodi
 
 const SHAPES: { value: JourneyShape; label: string }[] = [
   { value: "stay", label: "Stay" },
-  { value: "leave", label: "Go there" },
-  { value: "return", label: "And back" },
+  { value: "leave", label: "Leave" },
+  { value: "return", label: "Return" },
   { value: "wander", label: "Wander" },
   { value: "turn", label: "Ending" },
 ];
