@@ -39,11 +39,24 @@
 .drum-line button:nth-child(4n + 1) span {
   background: rgba(255, 255, 255, 0.09);
 }
-.drum-line .now span {
-  outline: 1.5px solid var(--text-primary);
+.drum-line span,
+.drum-line i {
+  transition:
+    background 100ms ease,
+    filter 560ms ease;
+}
+/* The step that plays: a quiet grey, and a hit lights up and fades. */
+.drum-line .now span,
+.drum-line .now:nth-child(4n + 1) span {
+  background: rgb(255 255 255 / 0.16);
+  transition: none;
 }
 .drum-line i {
   width: 100%;
+}
+.drum-line .now i {
+  filter: brightness(1.35);
+  transition: none;
 }
 .drum-line small {
   position: absolute;
