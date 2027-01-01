@@ -47,6 +47,13 @@ a {
   color: var(--text-secondary);
   font-size: 12px;
 }
+.credits {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.credits a {
+  color: inherit;
+}
 .switch-field,
 .tempo {
   display: grid;
@@ -725,7 +732,7 @@ button.lane-name {
   .channels {
     order: 2;
     height: 0;
-    margin-top: -10px;
+    margin-top: -2px;
   }
   .channels::after {
     display: block;

@@ -3,12 +3,14 @@
 A MIDI sequencer for the browser, in `apps/drum-pad/`, published at
 https://midi.connorlind.com, and the shared packages it is built on:
 `packages/midi/` (engine and MIDI) and `packages/ui/` (components and theme). This repo is public: only the sequencer and its
-UI components belong here. Recordings, sample packs, kit data and personal
+UI components belong here. Recordings, bought sample packs, kit data and personal
 details never go in, in files, commit messages, issues or pull requests.
 
-- **MIDI only.** The app and the packages make no sound and hold no samples. The one
-  exception is `packages/ui/src/sounds.ts`, optional synthesized players that the app
-  never imports.
+- **The packages make no sound and hold no samples.** The one exception is
+  `packages/ui/src/sounds.ts`, optional synthesized players that the app never imports.
+  The app has its own 808 and Rhodes in `apps/drum-pad/src/sound/`, for when no box plays.
+- **Only samples with an open license go in,** each folder with a `SOURCE.md` that names the
+  source and license. `SoundCredits.tsx` shows the credit a license asks for.
 - **Merging to `main` publishes the site.** Nothing new goes live, and no demo or
   preview pages are added, without a yes to that specific change.
 - **Shared code goes in `packages/`,** never copied between apps. `ui` stands

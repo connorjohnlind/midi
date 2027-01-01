@@ -8,6 +8,7 @@ import { OWN_CHANNELS } from "./device.ts";
 import { device, harmony } from "./services.ts";
 import { type TabName } from "./tab.ts";
 import { save, saved } from "./settings.ts";
+import { SoundCredits } from "./sound/SoundCredits.tsx";
 import { bass, setBass } from "./tabs/bass/bass.ts";
 import { chords, setOutput } from "./tabs/chords/chords.ts";
 import { changeDrums, drums } from "./tabs/drums/drums.ts";
@@ -73,6 +74,7 @@ export const ProjectSettings = () => {
               <ControllerSettings />
               <KeyboardSelect />
             </Group>
+            <SoundCredits />
           </section>
         </div>
       )}
@@ -129,12 +131,12 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 
 /** The Auto Channel a tab uses, which has to be the one in its box's own menu. */
 const AutoChannel = ({ name }: { name: TabName }) => {
-  const { picks } = useValue(device.state);
+  useValue(device.state);
   return (
     <ChannelSelect
       label="Auto Channel"
       value={device.autoOf(name)}
-      disabled={!picks[name]}
+      disabled={device.isOnSound(name)}
       onValueChange={(channel) => device.setAutoOf(name, channel)}
     />
   );
