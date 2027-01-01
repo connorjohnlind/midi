@@ -122,7 +122,7 @@ const Stray = ({ met, index }: { met: Meeting; index: number }) => {
   const stray = met.chords.find(({ isIn }) => !isIn);
   return (
     <div className="stray-row">
-      <span>{text || `${fullName(met.note)} is in its chord`}</span>
+      <span>{text}</span>
       {stray && (
         <>
           <Button type="button" variant="ghost" onClick={() => moveToChord(index)}>

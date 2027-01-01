@@ -56,10 +56,70 @@ What you can do in both:
 ### The pages
 
 - **Shape** is first. It holds 16 knobs and suggests nothing, for the open chord or for every chord.
-- **Write** lists ideas for this chord, the next one or the whole loop, each with what it does and why it works. They are rules applied to the notes at hand, not a collection of progressions, so any chord you shape by hand gets its own.
+- **Write** lists ideas for this chord, the next one or the whole loop, as small cards with the chord and one word. They are rules applied to the notes at hand, not a collection of progressions, so any chord you shape by hand gets its own.
 - **Pulse** says when chords are struck. The loop says which chord is due. Keeping the two apart is what makes chord rhythm a tool of its own.
 
 **Undo** goes back through every change. **A and B** hold two versions of the loop to compare while it plays. [The app's README](../apps/drum-pad/README.md#write-chords) lists every knob.
+
+### The ideas of Write
+
+A card shows the chord and one word. This is what each word means. Ideas that don't fit the chord are left out.
+
+| This chord | What it does |
+| --- | --- |
+| Darker, Brighter | The same chord, with its notes from a darker or brighter scale |
+| Happier, Sadder | The third moves a half step, and the mood turns |
+| Color | The same root with a cloudier or barer mix of notes on top |
+| Another chord in its place | Another root under the same top note, on the way between its neighbors |
+| Grounded, Lighter bass | The root in the bass, so it stands firmly, or another note of the chord, so it wants to move on |
+| Bass stays, Bass slips | The bass of the chord before, or one a half step outside the chord |
+| Higher on top, Lower on top | One note of the hand jumps over the others. The chord is the same |
+| Wider, Closer | The same notes with more or less air between them |
+| Up, Down | The whole shape slides and ignores the key |
+
+| Next chord | What it does |
+| --- | --- |
+| Double meaning | The hand stays still, and a new bass turns it into another chord |
+| Walking bass | The chord stays, and the bass walks to another of its notes |
+| Breathe | The root stays, and the notes above it open or close |
+| Hanging | The bass stays while the chord above it changes |
+| Same note, new light | The top note stays, and the chord under it changes what it means |
+| Undecided | No third, so it is neither dark nor bright |
+| Drift | Two main notes stay, so the change is hardly felt |
+| Step | The same kind of chord, a whole step away |
+| Open sky, Cloud over | A bright chord a whole step below a dark one, or a dark one a whole step above a bright one |
+| Leaning | It stands on its third, so the bass moves less than the chord |
+| Pull, Glow | The root moves by a fifth, the clearest pull, or by a fourth while dark and bright swap |
+| Late night | A thick chord a fourth up |
+| Dread, Shadow, Cold, Heavy, Fragile | A darker chord: on the note above home, a minor fourth, a minor fifth, the sixth step of the minor side, or one with a lowered fifth |
+| Falling, Rising | The bass or the top note takes one step. Repeat it to draw a line |
+| Drop, Climb, Jump, Sideslip | The whole hand moves by 2, 2, 3 or 1 half steps and ignores the key |
+| Change of light | The same root, but dark turns bright or bright turns dark |
+| Cinematic, Far away | The same kind of chord a third away, or as far as the root can go |
+| Back and forth, Heard before | The chord you came from, or one from earlier in the loop |
+| Home, Half home, Haunted home, Halfway home | The first chord, the same without its third, the same over a foreign bass, or a chord on the way to it |
+
+After two chords, the first row goes on from the move between them:
+
+| After two chords | What it does |
+| --- | --- |
+| Same move again | The root moves as it just did |
+| Keeps falling, Keeps rising | A note that moved by step takes its next step |
+| Stays again | A note both chords share holds once more |
+| Both at once | The hand of one over the bass of the other |
+| Made of both, All new notes | As many notes as possible from the two, or as few |
+| Changed return | The root of the first comes back, dark for bright |
+| Dodge | The ear expects a fall of a fifth, and it slips in beside that |
+| The pair, moved | The first chord again, slid, so the two become a pattern |
+
+| Whole loop | What it does |
+| --- | --- |
+| Stays | The top note or the bass holds while the chords change to fit it |
+| Falls, Rises | It takes one step of the scale for each chord |
+| Sinks, Creeps up | It takes a half step for each chord |
+| One later | The same circle, entered at the second chord |
+| Backwards | From last to first |
+| In between | A small step between every two chords. The loop stays as long |
 
 ## The engine
 

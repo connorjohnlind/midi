@@ -89,7 +89,7 @@ const Shape = () => {
   );
 };
 
-/** Things to do with the tune, each played by one tap and kept by another. */
+/** Things to do with the tune, each played by a tap, as often as you like, and kept by Keep. */
 const Ideas = () => {
   const { group, take, line, forAll } = useValue(tools);
   const { lines } = useValue(melodics.state);
@@ -104,7 +104,6 @@ const Ideas = () => {
   const most = isWide ? FIRST_WIDE : FIRST;
   const isShort = all.length > most;
   const press = (each: Idea) => {
-    if (idea === each) return keepIdea();
     tryIdea(each);
     if (!melodicsPlayer.on) melodicsPlayer.start();
   };
@@ -119,7 +118,7 @@ const Ideas = () => {
         fullWidth
       />
       <header>
-        <h2>{idea ? idea.name : "Tap to hear, again to keep"}</h2>
+        <h2>{idea ? idea.name : group === "line" ? "From this line" : "From these lines"}</h2>
         {idea ? (
           <>
             <Button type="button" onClick={keepIdea}>
@@ -144,22 +143,12 @@ const Ideas = () => {
       </header>
       <div className="moves-list scrolls">
         {(isShort && !isAll ? all.slice(0, most) : all).map((each) => (
-          <button key={each.id} type="button" aria-pressed={idea === each} onClick={() => press(each)}>
+          <button key={each.id} type="button" title={each.why} aria-pressed={idea === each} onClick={() => press(each)}>
             <strong>{each.name}</strong>
-            <small>{each.text}</small>
             <Preview lines={each.lines} before={before} />
           </button>
         ))}
       </div>
-      <p aria-live="polite">
-        {idea ? (
-          <>
-            {idea.why} {idea.from && <em>{idea.from}</em>}
-          </>
-        ) : (
-          "The bright notes are what changes. Others makes the same ideas in another way."
-        )}
-      </p>
     </section>
   );
 };
