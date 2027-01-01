@@ -625,8 +625,9 @@ button.lane-name {
       scrollbar-color: var(--border-hover) transparent;
     }
   }
-  /* It keeps its line while it is empty, so that a notice moves nothing. */
+  /* The last line of the page, kept while it is empty, so that a notice moves nothing and the rows are evenly spaced. */
   .notices {
+    order: 1;
     height: 16px;
     margin-block: -6px;
     overflow: hidden;
