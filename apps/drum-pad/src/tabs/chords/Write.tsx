@@ -22,7 +22,7 @@ const PARTS = [
 
 /**
  * The adventure, one chord at a time: a first chord, rows of ideas for where to go from it, and then the loop as a
- * whole. A tap plays an idea, as often as you like, and its Keep button goes on from there.
+ * whole. A tap plays an idea, as often as you like, and Keep, over the list, goes on from there.
  */
 export const Write = () => {
   const { loop, selected } = useValue(chords);
@@ -68,9 +68,14 @@ export const Write = () => {
       <header>
         <h2>{title}</h2>
         {tried ? (
-          <button type="button" onClick={() => tryLoop(null)}>
-            Cancel
-          </button>
+          <>
+            <button type="button" className="keep" onClick={keepIdea}>
+              Keep
+            </button>
+            <button type="button" className="cancel" onClick={() => tryLoop(null)}>
+              Cancel
+            </button>
+          </>
         ) : (
           <>
             <small>Tap to hear</small>
@@ -131,24 +136,17 @@ const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
 const Row = ({ idea, now, isTrying }: { idea: Idea; now: number[]; isTrying: boolean }) => {
   const { word, why, theme, name, at, voice, loop } = idea;
   return (
-    <div className="idea-place">
-      <button type="button" className="idea" aria-pressed={isTrying} onClick={() => tryIdea(idea)}>
-        <span>
-          <strong>{word}</strong>
-          <b>{name}</b>
-        </span>
-        <span>
-          <small>{why}</small>
-          {theme && <small className={theme === "Breaks it" ? "breaks" : ""}>{theme}</small>}
-        </span>
-        {voice === undefined ? <Keys from={now} to={loop[at].notes} /> : <Path loop={loop} voice={voice} />}
-      </button>
-      {isTrying && (
-        <button type="button" className="keep" onClick={keepIdea}>
-          Keep
-        </button>
-      )}
-    </div>
+    <button type="button" className="idea" aria-pressed={isTrying} onClick={() => tryIdea(idea)}>
+      <span>
+        <strong>{word}</strong>
+        <b>{name}</b>
+      </span>
+      <span>
+        <small>{why}</small>
+        {theme && <small className={theme === "Breaks it" ? "breaks" : ""}>{theme}</small>}
+      </span>
+      {voice === undefined ? <Keys from={now} to={loop[at].notes} /> : <Path loop={loop} voice={voice} />}
+    </button>
   );
 };
 

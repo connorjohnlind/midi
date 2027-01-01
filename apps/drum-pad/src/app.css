@@ -318,6 +318,21 @@ button.lane-name {
   font: 600 13px/16px var(--font-sans);
   cursor: pointer;
 }
+/* Taller than the line they stand on, without moving what is under it. */
+.ideas header :is(.keep, .cancel) {
+  height: 28px;
+  margin-block: -4px;
+  padding: 0 14px;
+  border: 1px solid var(--border-hover);
+  border-radius: 6px;
+  color: var(--text-primary);
+}
+.ideas header .keep {
+  margin-right: -8px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
 .idea-list {
   height: 440px;
 }
@@ -370,27 +385,8 @@ button.lane-name {
   border-color: var(--accent);
   background: var(--accent-bg);
 }
-/* Keep takes the place of the name, so the card keeps its shape. */
 .idea[aria-pressed="true"] b {
-  visibility: hidden;
-}
-.idea-place {
-  position: relative;
-  display: grid;
-  min-width: 0;
-}
-.idea-place .keep {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  height: 28px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--accent);
-  color: #fff;
-  font: 600 13px/1 var(--font-sans);
-  cursor: pointer;
+  color: var(--accent);
 }
 .idea .keyboard {
   --keyboard-height: 32px;
@@ -436,6 +432,14 @@ button.lane-name {
 @media (max-width: 799px) {
   .notices:empty {
     display: none;
+  }
+  .scrolls {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-hover) transparent;
+  }
+  /* Room for a title of two lines, so the list stays put when Keep and Cancel come in. */
+  .ideas header {
+    min-height: 42px;
   }
 }
 /* A list that scrolls inside its card. The bar lies in the card's own margin. */
