@@ -7,8 +7,8 @@ import { harmony } from "../../services.ts";
 import { chords, playedLoop, selectChord } from "../chords/chords.ts";
 import { degreesOf } from "../chords/degrees.ts";
 import { moveCursor, pressKey, setTools, tools } from "./actions.ts";
-import { arpOf } from "./arps.ts";
 import { melodics, soundingAt, soundsIn } from "./melodics.ts";
+import { poolOf } from "./pools.ts";
 
 const OCTAVE = 12;
 
@@ -41,12 +41,12 @@ export const ChordKeys = ({ step }: { step: number | null }) => {
   const { line, cursor, keys, chord: open } = useValue(tools);
   const { melody } = useValue(melodics.state).lines[line];
   const { low } = melody;
-  const isFeed = keys === "feed";
+  const isChoosing = keys === "choose";
   const due = step === null ? null : harmony.placeAt(step)?.index;
   const sounding = step === null ? null : soundingAt(line, step);
   const places = placesOf(loop);
   const total = places[places.length - 1].end;
-  const isWriting = !isFeed && step === null;
+  const isWriting = !isChoosing && step === null;
   const inLoop = mod(cursor, total);
   const press = (note: number, i: number) => {
     const { start, end } = places[i];
@@ -59,11 +59,13 @@ export const ChordKeys = ({ step }: { step: number | null }) => {
         const { scale, tones } = chordAt(loop, start);
         const degrees = degreesOf(chord.notes);
         const isNow = due === i;
-        const isOpen = isFeed ? Math.min(open, loop.length - 1) === i : isWriting && inLoop >= start && inLoop < end;
-        const arp = isFeed ? arpOf(melody, i) : notesIn(line, start, end);
+        const isOpen = isChoosing
+          ? Math.min(open, loop.length - 1) === i
+          : isWriting && inLoop >= start && inLoop < end;
+        const lit = isChoosing ? poolOf(melody, i) : notesIn(line, start, end);
         const marks: KeyMark[] = Array.from({ length: KEY_COUNT }, (_, key) => low + key).flatMap((note) => {
           const isTone = tones.includes(note % OCTAVE);
-          const isLit = arp.includes(note) || (isNow && note === sounding?.note);
+          const isLit = lit.includes(note) || (isNow && note === sounding?.note);
           if (!isTone && !isLit) return [];
           const isHeard = isNow && note === sounding?.note;
           return [{ note, className: isHeard ? "on full" : isLit ? "on" : "tone", label: degrees[note % OCTAVE] }];

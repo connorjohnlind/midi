@@ -3,6 +3,7 @@
  * listens to other lines. Pure functions: the same input always gives the same bar.
  */
 import type { Chord } from "./harmony.ts";
+import { pathOf } from "./path.ts";
 import { euclid, mix, random, STEPS } from "./rhythm.ts";
 import { mod, moveBy, nearest, onKeys, rubs, stepsBetween } from "./scale.ts";
 
@@ -24,6 +25,8 @@ export type PitchSource = {
   pitches: number[];
   /** Whether the notes have gone their own way since, and play as they are written. */
   isWritten?: boolean;
+  /** How many notes the melody had when they went their own way. */
+  turns?: number;
 };
 
 /** Steps are 16ths from the start of the melody, and pitches are MIDI notes. */
@@ -35,6 +38,8 @@ export type MelodyNote = {
   velocity?: number;
   /** Placed by hand: it always plays, at its own place and pitch. */
   pinned?: boolean;
+  /** Its turn in the source when it was written, so it keeps its place in the pattern as others come and go. */
+  turn?: number;
 };
 
 export type Melody = {
@@ -74,10 +79,10 @@ export type Melody = {
   /** Where its pitches come from, when they were drawn and not written. */
   source?: PitchSource;
   /**
-   * For each chord of the loop, by its place in it, the pitches its hits turn over while the chord is there, in order.
-   * They start over with the chord. A chord without any plays the melody's own.
+   * For each chord of the loop, by its place in it, the only pitches to play while it is there, lowest first. The source
+   * takes its path through them. A chord without any leaves the melody its own.
    */
-  arps?: number[][];
+  pools?: number[][];
   /** Repeats at its own length, from the start of the song. Without any, notes are as loud as they were written. */
   accents: boolean[];
 };
@@ -299,51 +304,23 @@ export function melodyBar(melody: Melody, bar: number, around: Around): MelodySo
   if (!hits.length) return [];
   const { notes, accents, hold = 0.5 } = melody;
   const after = nextHit(melody, bar + 1, around);
-  const sounds = hits.map((hit, i) => {
+  return hits.map((hit, i) => {
     const { step, index, change, isAdded } = hit;
     const gap = (hits[i + 1]?.step ?? after) - step;
+    const length = heldFor(Math.min(isAdded ? 1 : notes[index].length, gap), gap, hold);
+    const pool = poolAt(melody, step, around);
     const accent = accents.length > 0 && accents[step % accents.length];
     return {
       step,
-      length: heldFor(Math.min(isAdded ? 1 : notes[index].length, gap), gap, hold),
-      note: noteFor(melody, hit, around),
+      // The next chord has other notes, so one of these never rings into it.
+      length: pool && !isOwn(melody, hit) ? Math.min(length, pool.end - step) : length,
+      note: pool && !isOwn(melody, hit) ? pickFrom(pool.keys, melody, hit, around) : noteFor(melody, hit, around),
       accent,
       velocity: accents.length ? (accent ? ACCENTED : PLAIN) : (notes[index].velocity ?? AS_WRITTEN),
       index,
       isAdded,
       isStray: !!change,
     };
-  });
-  return withArps(melody, sounds, around);
-}
-
-/** Gives the sounds of a bar the pitches of the chord each falls on. One that was placed by hand keeps its own. */
-function withArps(melody: Melody, sounds: MelodySound[], around: Around): MelodySound[] {
-  const { arps, notes } = melody;
-  const { placeAt } = around;
-  if (!placeAt || !arps?.some(({ length }) => length)) return sounds;
-  const isOwn = ({ index, isAdded }: Pick<Hit, "index" | "isAdded">) => notes[index].pinned && !isAdded;
-  const turning = new Map<number, number[]>();
-  /** The steps of a bar that take the next pitch. */
-  const turnsIn = (bar: number) => {
-    const known =
-      turning.get(bar) ??
-      hitsIn(melody, bar, around)
-        .filter((hit) => !isOwn(hit))
-        .map(({ step }) => step);
-    turning.set(bar, known);
-    return known;
-  };
-  return sounds.map((sound) => {
-    const place = placeAt(sound.step);
-    const arp = place && arps[place.index];
-    if (!place || !arp?.length || isOwn(sound)) return sound;
-    const first = Math.max(0, place.start);
-    let turn = 0;
-    for (let bar = Math.floor(first / STEPS); bar * STEPS < sound.step; bar++)
-      turn += turnsIn(bar).filter((step) => step >= first && step < sound.step).length;
-    // The next chord starts its own, so a note never rings into it.
-    return { ...sound, note: arp[turn % arp.length], length: Math.min(sound.length, place.end - sound.step) };
   });
 }
 
@@ -375,10 +352,45 @@ export function pitchOnTurn({ notes, pitchLoop, source }: Melody, turn: number):
   return notes[turn % Math.min(pitchLoop ?? notes.length, notes.length)].pitch;
 }
 
-function noteFor(melody: Melody, { step, index, turn, change, isAdded, pitch }: Hit, { chordAt }: Around): number {
+/** Placed by hand, and not added to one that was. */
+const isOwn = ({ notes }: Melody, { index, isAdded }: Hit) => !!notes[index].pinned && !isAdded;
+
+/** The pitches of the chord at a step, when it has its own, and where that chord ends. */
+function poolAt({ pools }: Melody, step: number, { placeAt }: Around) {
+  const place = pools && placeAt?.(step);
+  const keys = place && pools[place.index];
+  return place && keys?.length ? { keys, end: place.end } : null;
+}
+
+/** Where a hit is in the pattern of the source, or null for a note that isn't from it. */
+function turnInSource({ notes, source }: Melody, { index, turn }: Hit): number | null {
+  if (!source?.isWritten) return source ? turn : null;
+  const { turn: first, pitch } = notes[index];
+  const { turns, each, pitches } = source;
+  // One that was moved since plays where it was put.
+  if (first === undefined || !turns || pitch !== pitches[Math.floor(first / each) % pitches.length]) return null;
+  return Math.floor(turn / notes.length) * turns + first;
+}
+
+/** What a hit plays out of a few pitches: its turn of the source's path through them, or the nearest to its own. */
+function pickFrom(keys: number[], melody: Melody, hit: Hit, around: Around): number {
+  const { source } = melody;
+  const { change, pitch } = hit;
+  const turn = turnInSource(melody, hit);
+  if (pitch !== undefined || change?.kind === "pitch" || !source || turn === null)
+    return nearestKey(keys, noteFor(melody, hit, around));
+  const path = pathOf(source, keys.length - 1);
+  const at = path[Math.floor(turn / source.each) % path.length];
+  return keys[mod(at + (change?.kind === "degrees" ? change.by : 0), keys.length)];
+}
+const nearestKey = (keys: number[], note: number) =>
+  keys.reduce((near, key) => (Math.abs(key - note) < Math.abs(near - note) ? key : near));
+
+function noteFor(melody: Melody, hit: Hit, { chordAt }: Around): number {
+  const { step, index, turn, change, pitch } = hit;
   const { notes, low, seed, leaps, color, harmony } = melody;
   const own = notes[index];
-  if (own.pinned && !isAdded) return own.pitch;
+  if (isOwn(melody, hit)) return own.pitch;
   const { root, tones, scale } = chordAt(step);
   const written = pitch ?? pitchOnTurn(melody, turn);
   let note = written;
@@ -456,7 +468,8 @@ export function keepFrom(melody: Melody, bar: number, around: Around, seed: numb
       const pinned = written[index].pinned && !isAdded;
       const { root, scale } = around.chordAt(step);
       // Following the chord comes after what is written, so it is taken out again here.
-      const pitch = harmony === "follow" && !pinned ? moveBy(note, -followBy(root, scale), scale) : note;
+      const isPicked = !!poolAt(melody, step, around);
+      const pitch = harmony === "follow" && !pinned && !isPicked ? moveBy(note, -followBy(root, scale), scale) : note;
       const loud = melody.accents.length ? {} : { velocity };
       return { at, length: Math.min(length, steps - at), pitch, ...loud, ...(pinned && { pinned }) };
     })

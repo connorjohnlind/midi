@@ -24,13 +24,12 @@ import {
   melodics,
   melodicsPlayer,
   melodicsTake,
-  randomSeed,
   soundsIn,
   trying,
   tryLines,
 } from "./melodics.ts";
 import { chords } from "../chords/chords.ts";
-import { arpOf, MOST_IN_ARP, setArp } from "./arps.ts";
+import { toggleKey } from "./pools.ts";
 import { type Idea, type IdeaGroup, ideasFor } from "./ideas.ts";
 
 export type MelodicsPage = "shape" | "keys" | "ideas";
@@ -38,7 +37,6 @@ export const LINE_NAMES = ["Line A", "Line B", "Line C", "Line D"];
 export const NEW_LENGTHS = [1, 2, 3, 4, 8, 16];
 const MOST_SEED = 2 ** 31;
 const HEARD_MS = 400;
-const OCTAVE = 12;
 /** The OXI E16 sends its presses as notes 0 to 16 on channel 1. */
 const HIGHEST_PRESS = 16;
 
@@ -58,8 +56,10 @@ export const tools = createValue({
   length: 2,
   /** The chord of the loop whose notes are open. */
   chord: 0,
-  /** What a key does: it gives the chord its next note, or writes a note where the song is. */
-  keys: "feed" as "feed" | "play",
+  /** What a key does: it chooses a note the line may play over the chord, or writes one where the song is. */
+  keys: "choose" as "choose" | "play",
+  /** Whether the quick choices of notes are for every chord, not only the open one. */
+  everyChord: false,
   /** The bar of the overview that stays open, or null to follow the song. */
   view: null as number | null,
 });
@@ -182,50 +182,16 @@ export function hear(id: LineId, note: number) {
   heard.hit({ channel, note, velocity: 100, time: performance.now() }, HEARD_MS);
 }
 
-const OTHER_HITS = 7;
-/** Another rhythm for the open line, with the same pitches. */
-export function otherRhythm() {
-  const { line } = tools.get();
-  const seed = randomSeed();
-  edit("", [line], (melody) => {
-    const from = written(melody);
-    const { notes } = withHits({ ...from, source: undefined, notes: [], seed }, OTHER_HITS);
-    return { ...from, seed, notes: notes.map((note, i) => ({ ...note, pitch: pitchOf(from, i) })) };
-  });
-}
-/** Gives the open line a hit every few steps, the same each round. */
-export const steadyRhythm = (every: number) =>
-  edit("", [tools.get().line], (melody) => {
-    const from = written(melody);
-    return {
-      ...from,
-      ...{ leash: 0, even: 0, density: 0.5, shift: 0 },
-      notes: Array.from({ length: Math.ceil(from.steps / every) }, (_, i) => ({
-        at: i * every,
-        length: Math.min(every, from.steps - i * every),
-        pitch: pitchOf(from, i),
-      })),
-    };
-  });
-const pitchOf = ({ notes, low }: Melody, i: number) => (notes.length ? notes[i % notes.length].pitch : low + OCTAVE);
-/** How many steps lie between the hits of a line, or null when that changes. */
-export function steadyOf({ notes, steps, leash, even, density }: Melody): number | null {
-  const every = notes[1]?.at;
-  if (!every || leash || even || density !== 0.5 || notes.length !== Math.ceil(steps / every)) return null;
-  return notes.every(({ at }, i) => at === i * every) ? every : null;
-}
-
 /** The chord whose notes are open. It is the last one when there are fewer now. */
 export const openChord = () => Math.min(tools.get().chord, chords.get().loop.length - 1);
-/** Adds a key to what the open line plays over a chord, or writes it as a note. */
+/** Chooses a key for the open line over a chord, or writes it as a note. */
 export function pressKey(note: number, chord = openChord()) {
   const { line, keys } = tools.get();
   setTools({ chord });
   if (keys === "play") return writeKey(note);
   const { melody } = melodics.state.get().lines[line];
-  if (!melody.notes.length) otherRhythm();
-  const arp = arpOf(melody, chord);
-  if (arp.length < MOST_IN_ARP) setArp(line, chord, [...arp, note]);
+  if (!melody.notes.length) throwDice();
+  toggleKey(line, chord, note);
   hear(line, note);
 }
 

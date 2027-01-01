@@ -40,6 +40,7 @@ import {
   tools,
 } from "./actions.ts";
 import { edit, melodics, melodicsPlayer, melodicsTake, past, soundsIn, trying, undo } from "./melodics.ts";
+import { isAllChosen } from "./pools.ts";
 
 const CORE_CHANNELS = [2, 3];
 const NOTE_CHANNELS = [7, 8];
@@ -144,7 +145,7 @@ const knobs = {
       set: (spread) => draw("spread", () => ({ spread })),
       start: START_SPREAD,
       hint: sourceOf(now()).spread ? "how far apart" : "one note",
-      isSilent: isOwn(),
+      isSilent: isOwn() || isAllChosen(now()),
     }),
   path: () =>
     sourceKnob({
@@ -191,6 +192,7 @@ const knobs = {
           return isDrawn(melody) ? withPitches(next, {}, harmony.chordAt(0)) : next;
         }),
       hint: now().color === MIDDLE ? "the scale" : now().color < MIDDLE ? "chord notes" : "open notes",
+      isSilent: isAllChosen(now()),
     }),
   leash: () => range("leash", "Chng", "Change", MIDDLE, now().leash ? "every round" : "repeats"),
   even: () => range("even", "Even", "Even", 0, now().even ? "spread out" : "as they fell"),
@@ -198,7 +200,7 @@ const knobs = {
   dice: (): SurfaceKnob => ({
     short: "Dice",
     label: "Dice",
-    hint: "turn for another",
+    hint: "draw again",
     read: () => {
       const at = sourceOf(now()).seed % DRAWS;
       return { text: String(at + 1), fill: at / DRAWS };
@@ -223,7 +225,7 @@ const knobs = {
             ...(melody.source && {
               source: { ...melody.source, pitches: melody.source.pitches.map((pitch) => pitch + by) },
             }),
-            ...(melody.arps && { arps: melody.arps.map((arp) => arp.map((pitch) => pitch + by)) }),
+            ...(melody.pools && { pools: melody.pools.map((pool) => pool.map((pitch) => pitch + by)) }),
           };
         }),
       text: (i) => String(i + 1),
@@ -287,13 +289,24 @@ const lineKnob = () =>
 /** Opens a line, or every line that plays with the number after the last one. */
 export const chooseLine = (line: number) => setTools(line === MOST_LINES ? { forAll: true } : { line, forAll: false });
 
+/** The knobs beside the keys: how the line goes through the notes that are chosen there, and its rhythm. */
+export const keysKnobs = (): SurfaceKnob[] => [
+  ...[knobs.notes(), knobs.path(), knobs.each(), { ...knobs.dice(), reset: undo }],
+  ...[knobs.hits(), knobs.even(), knobs.hold(), knobs.leash()],
+];
+
 /**
  * The 16 knobs of a line, a row each: its pitches, where they lie, its rhythm, and its touch. An E16 has the same, with
  * the line to open and what changes under a held knob.
  */
 export const shapeKnobs = (): SurfaceKnob[] => [
   ...[knobs.notes(), knobs.spread(), knobs.path(), knobs.each()],
-  ...[knobs.octave(), knobs.color(), choice("harmony", "Chrd", "Chords", HARMONY), { ...knobs.dice(), reset: undo }],
+  ...[
+    knobs.octave(),
+    knobs.color(),
+    { ...choice("harmony", "Chrd", "Chords", HARMONY), isSilent: isAllChosen(now()) },
+    { ...knobs.dice(), reset: undo },
+  ],
   ...[knobs.hits(), knobs.even(), knobs.length(), knobs.later()],
   ...[
     knobs.hold(),

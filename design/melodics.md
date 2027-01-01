@@ -90,7 +90,7 @@ A tap plays an idea, and another keeps it. The next one starts from the tune you
 
 ### Keys
 
-An arp for each chord. A piano roll places a note and its rhythm at once. Here the two are apart: every chord of the loop has its own pitches, up to eight in order, and they turn over the rhythm the line has. They start over when the chord does, so the same chord always opens on the same note. No knob moves them, and only the rhythm changes by itself. A chord without any plays the line's own melody, so you can take over one chord at a time.
+The generator of Shape, with the notes it may use chosen by ear. Every chord of the loop has its own keyboard, and the keys lit there are all the line may play while that chord is there. They have no order: Path, Notes, Each and Dice still make the pattern, and Hits and Even the rhythm, so the line stays generated and you decide its color chord by chord. A chord with none lit plays as on Shape, so you can take over one chord at a time.
 
 ## How a line changes
 

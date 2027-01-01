@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { homeChord, melodicsStart, newMelodySettings, STEPS } from "@connorjohnlind/midi";
+import { homeChord, melodicsStart, newMelodySettings, sourceOf, STEPS } from "@connorjohnlind/midi";
 import { controls, harmony } from "../src/services.ts";
 import { partsOf } from "../src/surface.ts";
 import { tab } from "../src/tab.ts";
@@ -14,12 +14,9 @@ import {
   moreIdeas,
   openBar,
   openPage,
-  otherRhythm,
   placeSound,
   pressKey,
   setTools,
-  steadyOf,
-  steadyRhythm,
   shownBar,
   tapSound,
   tapStep,
@@ -37,8 +34,7 @@ import {
   setNotes,
   undo as undoChords,
 } from "../src/tabs/chords/chords.ts";
-import { clearArps } from "../src/tabs/melodics/arps.ts";
-import { shapeKnobs } from "../src/tabs/melodics/controls.ts";
+import { keysKnobs, shapeKnobs } from "../src/tabs/melodics/controls.ts";
 import {
   dropIdea,
   edit,
@@ -50,6 +46,7 @@ import {
   trying,
   undo,
 } from "../src/tabs/melodics/melodics.ts";
+import { fillPools, poolOf, setPools } from "../src/tabs/melodics/pools.ts";
 import { readMelodics } from "../src/tabs/melodics/saved.ts";
 
 const BARS = Array.from({ length: 8 }, (_, bar) => bar);
@@ -187,50 +184,69 @@ const notesFrom = (start: number, end: number) =>
 const chordOf = (notes: number[], length = STEPS) => ({ notes, length, pins: notes.map(() => false) });
 const LOOP = [chordOf([36, 51, 60, 62, 70]), chordOf([30, 53, 61, 66, 70], 24), chordOf([37, 53, 61, 67, 72], 24)];
 
-test("every chord has its own arp, which starts over with the chord", () => {
+test("a line plays only the notes chosen over each chord, in the order the knobs give", () => {
   openLoop(LOOP);
-  setTools({ page: "keys", keys: "feed", chord: 0 });
-  steadyRhythm(4);
-  assert.equal(steadyOf(melodyOf()), 4);
+  setTools({ page: "keys", keys: "choose", chord: 0 });
   const own = notesFrom(40, 64);
-  for (const note of [60, 63, 67]) pressKey(note, 0);
-  for (const note of [66, 61]) pressKey(note, 1);
-  assert.deepEqual(notesFrom(0, 16), [60, 63, 67, 60]);
-  assert.deepEqual(notesFrom(16, 40), [66, 61, 66, 61, 66, 61]);
-  assert.deepEqual(notesFrom(40, 64), own, "a chord without an arp plays the melody");
-  assert.deepEqual(notesFrom(64, 80), [60, 63, 67, 60], "the next time around it starts over");
-  steadyRhythm(3);
-  assert.deepEqual(notesFrom(16, 24), [66, 61], "the first hit of a chord takes its first note");
-  otherRhythm();
-  assert.ok(notesFrom(0, 16).every((note) => [60, 63, 67].includes(note)));
-  change("", (melody) => ({ ...melody, leash: 1, color: 1, leaps: 1 }));
-  assert.ok(
-    notesFrom(1024, 1040).every((note) => [60, 63, 67].includes(note)),
-    "no knob moves its notes",
-  );
+  for (const key of [67, 60, 70]) pressKey(key, 0);
+  for (const key of [66, 61]) pressKey(key, 1);
+  const isIn = (start: number, end: number, pool: number[]) =>
+    [0, 64, 640, 1280].every((from) => notesFrom(from + start, from + end).every((note) => pool.includes(note)));
+  const isKept = () => isIn(0, 16, [60, 67, 70]) && isIn(16, 40, [61, 66]);
+  assert.deepEqual(poolOf(melodyOf(), 0), [60, 67, 70]);
+  assert.ok(isKept());
+  assert.deepEqual(notesFrom(40, 64), own, "a chord without any plays as before");
+  const [notes, path, , dice, hits, even, , leash] = keysKnobs();
+  leash.turn(-100);
+  hits.turn(100);
+  path.turn(-10);
+  notes.turn(3 - sourceOf(melodyOf()).count);
+  assert.equal(new Set(notesFrom(0, 3)).size, 3, "each comes before one comes again");
+  assert.deepEqual(notesFrom(0, 3), notesFrom(3, 6));
+  const before = heard();
+  for (const turn of [() => dice.turn(1), () => path.turn(5), () => hits.turn(-50), () => even.turn(9)]) {
+    turn();
+    assert.ok(isKept());
+  }
+  assert.notDeepEqual(heard(), before);
+  change("", (melody) => ({ ...melody, leash: 1, color: 1, harmony: "follow" }));
+  assert.ok(isKept(), "nothing leaves the notes that were chosen");
+  pressKey(67, 0);
+  assert.deepEqual(poolOf(melodyOf(), 0), [60, 70], "a second press takes one out");
 });
 
-test("an arp goes where its chord goes", () => {
+test("a note moved by hand leaves the others of the pattern as they were", () => {
   openLoop(LOOP);
-  setTools({ page: "keys", keys: "feed" });
-  clearArps(0);
-  steadyRhythm(4);
+  fillPools(0, [0, 1, 2], "tones");
+  change("", (melody) => ({ ...melody, leash: 0 }));
+  const before = heard();
+  const [first] = soundsIn(0, 0);
+  placeSound(0, "", first, { note: first.note + 1 });
+  const moved = heard().filter((sound, i) => sound !== before[i]);
+  assert.ok(moved.length && moved.every((sound) => Number(sound.split(" ")[0]) % melodyOf().steps === first.step));
+  setPools(0, [0, 1, 2], () => []);
+  assert.equal(melodyOf().pools, undefined);
+});
+
+test("the chosen notes go where their chord goes", () => {
+  openLoop(LOOP);
+  setTools({ page: "keys", keys: "choose" });
   LOOP.forEach((_, i) => pressKey(60 + i, i));
-  const arps = () => melodyOf().arps;
+  const pools = () => melodyOf().pools;
   selectChord(0);
   moveChord(1);
-  assert.deepEqual(arps(), [[61], [60], [62]]);
+  assert.deepEqual(pools(), [[61], [60], [62]]);
   addChord();
-  assert.deepEqual(arps(), [[61], [60], [60], [62]], "a copy takes its arp along");
+  assert.deepEqual(pools(), [[61], [60], [60], [62]], "a copy takes them along");
   removeChord();
   selectChord(0);
   removeChord();
-  assert.deepEqual(arps(), [[60], [62]]);
+  assert.deepEqual(pools(), [[60], [62]]);
   undoChords();
-  assert.deepEqual(arps(), [[61], [60], [62]], "and Undo brings it back");
+  assert.deepEqual(pools(), [[61], [60], [62]], "and Undo brings them back");
   selectChord(1);
   setNotes([36, 51, 60, 62, 69]);
-  assert.deepEqual(arps(), [[61], [60], [62]], "a changed chord keeps it");
+  assert.deepEqual(pools(), [[61], [60], [62]], "a changed chord keeps them");
   clearLines();
   pressKey(64, 0);
   assert.ok(notesFrom(0, 32).length > 2, "a line without notes gets a rhythm");
