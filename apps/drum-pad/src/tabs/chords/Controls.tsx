@@ -1,5 +1,6 @@
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import type { ComponentType } from "react";
+import { Half } from "../../Half.tsx";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
 import { ChannelTracks } from "../../Tracks.tsx";
@@ -21,7 +22,7 @@ export const Controls = () => {
   const { page } = useValue(tools);
   const Shown = SHOWN[page];
   return (
-    <section className="card half" aria-label="Controls">
+    <Half label="Controls">
       <Toggle
         options={PAGES}
         value={page}
@@ -32,7 +33,7 @@ export const Controls = () => {
       />
       <Shown />
       <Channels />
-    </section>
+    </Half>
   );
 };
 

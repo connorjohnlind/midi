@@ -233,10 +233,6 @@
 }
 /* On a phone they follow the name, over the steps, which keep the whole width. */
 @media (max-width: 799.98px) {
-  /* The page scrolls instead. */
-  .drum-lines {
-    overflow: visible;
-  }
   .drum-lines .lane {
     grid-template-columns: auto 1fr;
     gap: 6px 10px;

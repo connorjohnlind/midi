@@ -41,6 +41,10 @@ Every tab has the same parts in the same places. On a laptop they are two halves
 the second is under the first. The halves are as high as the window, so a page fits a 13-inch laptop
 without scrolling, and only long lists scroll, inside their half. Opening **Channels** makes the page longer.
 
+**On a phone, tap a half to use it.** Until then a finger on it scrolls the page and changes nothing. The one in use has a
+bright border, and a finger moves its knobs and notes or scrolls what is inside. Tap beside it or scroll the page to let it
+go. Each half fits the screen with the browser's bars in view, and its first and last rows stay while the rest scrolls.
+
 - **Left: what the tab plays.** It stays the same on every page, and you can always change it by hand.
 - **Right: pages of ways to work on it.** Going from one to another changes nothing you hear.
 

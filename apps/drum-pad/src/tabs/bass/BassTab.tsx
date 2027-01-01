@@ -2,6 +2,7 @@ import { STEPS } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { BarsSelect, Lane, MuteButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
+import { Half } from "../../Half.tsx";
 import { Places } from "../../KnobPanel.tsx";
 import { harmony } from "../../services.ts";
 import { StepGrid } from "../../StepGrid.tsx";
@@ -136,7 +137,7 @@ export const BassTab = () => {
         </>
       }
       controls={
-        <section className="card half" aria-label="Controls">
+        <Half label="Controls">
           <Toggle
             options={PAGES}
             value={shownPage}
@@ -149,7 +150,7 @@ export const BassTab = () => {
           {shownPage === "ideas" && <Ideas />}
           {shownPage === "shape" && <Shape />}
           <ChannelTracks name="bass" channel={channel} onChoose={(next) => setBass({ channel: next })} />
-        </section>
+        </Half>
       }
     >
       <div className="melody-canvas">

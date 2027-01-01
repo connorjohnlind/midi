@@ -99,6 +99,17 @@
     font-size: 10px;
   }
 }
+/* Smaller on a short phone, so that a page of 16 is in view at once. */
+@media (max-width: 799.98px) {
+  .knob-panel {
+    --knob-row: clamp(66px, 24.5svh - 72.5px, 92px);
+    --dial: clamp(34px, 24.5svh - 104.5px, 52px);
+  }
+  .knob-panel:not(:has(small:not(:empty))) {
+    --knob-row: clamp(60px, 24.5svh - 72.5px, 78px);
+    --dial: clamp(40px, 24.5svh - 92.5px, 52px);
+  }
+}
 /* The rows share the height there is. The knobs have one size on every page, which the fullest page has room for. */
 @media (min-width: 800px) {
   .knob-panel {

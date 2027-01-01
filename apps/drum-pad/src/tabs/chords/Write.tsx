@@ -40,7 +40,8 @@ export const Write = () => {
   );
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    list.current?.scrollTo(0, 0);
+    // On a phone the whole page of ideas scrolls.
+    for (const each of [list.current, list.current?.parentElement]) each?.scrollTo(0, 0);
   }, [groups]);
   const now = loop[selected].notes;
   const next = loop[selected + 1];

@@ -272,6 +272,10 @@
   gap: 8px;
 }
 @media (max-width: 799px) {
+  /* The whole card is in view at once. */
+  .melody-canvas {
+    --roll-height: clamp(150px, 100svh - 397px, 210px);
+  }
   .choose {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
