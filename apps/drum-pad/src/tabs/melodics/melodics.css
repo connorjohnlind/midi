@@ -204,10 +204,6 @@
   min-width: 0 !important;
   padding-inline: 4px !important;
 }
-.melody-page .knob-panel {
-  row-gap: 14px;
-  grid-template-rows: auto;
-}
 .melody-page > header {
   display: flex;
   align-items: center;
@@ -361,13 +357,6 @@
   background: color-mix(in srgb, var(--accent) 22%, #0a0a10);
 }
 @media (min-width: 800px) {
-  /* The knobs use the whole height of the card. */
-  .melody-page:has(> .knob-panel) {
-    grid-template-rows: 1fr;
-  }
-  .melody-page > .knob-panel {
-    align-content: space-evenly;
-  }
   .roll {
     --roll-height: 380px;
   }
@@ -386,16 +375,7 @@
   .moves-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  /* The ideas share the height of the card, and their drawings grow with them. */
-  .melody-page:has(> .moves-list) {
-    grid-template-rows: auto auto 1fr auto;
-  }
-  .moves-list button {
-    grid-template-rows: auto auto minmax(26px, 1fr);
-    max-height: 150px;
-  }
   .moves-list svg {
-    height: 0;
-    min-height: calc(100% - 4px);
+    height: 33px;
   }
 }

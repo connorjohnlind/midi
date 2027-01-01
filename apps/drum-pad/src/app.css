@@ -247,15 +247,11 @@ button.lane-name {
   display: grid;
   gap: 12px;
 }
+/* Everything keeps its own height and starts at the top. What is left over stays at the bottom. */
 .half {
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 12px;
-}
-/* The drawing keeps its own height, so no page beside it moves it. What is left over stays at the bottom. */
-.half:has(> .half-body) {
-  grid-template-rows: auto;
   align-content: start;
+  gap: 12px;
 }
 .half-head {
   display: grid;
@@ -402,7 +398,7 @@ button.lane-name {
 /* A titled part of a page of controls. */
 .groups {
   display: grid;
-  align-content: space-between;
+  align-content: start;
   gap: 12px;
 }
 /* What the project shares, under both halves. */
@@ -426,11 +422,8 @@ button.lane-name {
 }
 /* Two halves on a laptop. */
 @media (min-width: 800px) {
-  /* As tall as the drawing beside it. */
   .idea-list {
-    flex: 1 1 0;
-    height: auto;
-    min-height: 0;
+    height: 374px;
   }
   body {
     --lane-name: 64px;

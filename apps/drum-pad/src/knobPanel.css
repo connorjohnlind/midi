@@ -1,7 +1,7 @@
 /* Sixteen equal places, so nothing moves from one page or tab to the next. */
 .knob-panel {
   display: grid;
-  grid-template: repeat(4, minmax(var(--knob-row), 1fr)) / repeat(4, minmax(0, 1fr));
+  grid-template: repeat(4, var(--knob-row)) / repeat(4, minmax(0, 1fr));
   gap: 4px;
   --knob-row: 92px;
 }

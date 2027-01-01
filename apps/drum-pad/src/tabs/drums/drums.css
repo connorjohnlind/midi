@@ -1,3 +1,6 @@
+.drum-lines {
+  gap: 14px;
+}
 .drum-line {
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
@@ -278,20 +281,10 @@
   .drum-controls {
     min-height: 666px;
   }
-  /* A few lines have room between them, and many close up. */
-  .drum-lines:not(:has(> :nth-child(9))) > * {
-    align-content: center;
-    min-height: 44px;
+  .drum-lines {
+    gap: 20px;
   }
-  /* The knobs use the whole height of the card. */
-  .page > .knob-panel {
-    flex: 1;
-    align-content: space-evenly;
-  }
-  /* As tall as what is left beside the lines. */
   .pattern-list {
-    flex: 1 1 200px;
-    max-height: none;
-    min-height: 200px;
+    max-height: 232px;
   }
 }
