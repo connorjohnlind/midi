@@ -37,6 +37,7 @@ import {
   stepLength,
   togglePin,
   tryDoor,
+  followLine,
   setLength,
   scaleLoop,
   strikesNow,
@@ -56,6 +57,9 @@ import { saved } from "../src/settings.ts";
 import { core } from "../src/tabs/chords/controls.ts";
 import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
 import { addBetween, tools, tryLine } from "../src/tabs/chords/tools.ts";
+import { everyPart } from "../src/surface.ts";
+import "../src/tabs/drums/controls.ts";
+import "../src/tabs/melodics/controls.ts";
 
 // Most of these are about the loop as written, which only plays without a road.
 changeJourney({ shape: "stay" });
@@ -838,4 +842,19 @@ test("a loop that stays in its place strikes nothing again", () => {
   run(2);
   assert.deepEqual(ons(8, 9), [36, 55, 60, 63]);
   assert.equal(hanging(), 5);
+});
+
+test("the chords follow a line of the drums as it is now", () => {
+  openLoop([{ ...Cm, length: 16 }]);
+  const snare = () => everyPart().find(({ label }) => label === "Snare")!;
+  followLine(snare().id);
+  setPlayKnob("hits", 1);
+  const steps = Array.from({ length: 16 }, (_, step) => step);
+  const struck = () => steps.filter((step) => strikesNow(chords.get())(step));
+  const played = () => steps.filter((step) => snare().line!.velocityAt(step));
+  assert.ok(played().length);
+  assert.deepEqual(struck(), played());
+  snare().line!.setShift(1);
+  assert.deepEqual(struck(), played());
+  assert.ok(everyPart().every(({ line }) => line && line.velocityAt(0) >= 0));
 });

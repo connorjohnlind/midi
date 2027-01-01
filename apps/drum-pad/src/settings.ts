@@ -1,5 +1,6 @@
-import type { ControllerSetup, Journey, Key, MelodicsState } from "@connorjohnlind/midi";
+import type { ControllerSetup, Journey, Key } from "@connorjohnlind/midi";
 import type { SavedBeat } from "./tabs/drums/living/state.ts";
+import type { SavedMelodics } from "./tabs/melodics/saved.ts";
 
 const SETTINGS_KEY = "drum-pad";
 
@@ -32,7 +33,8 @@ export type Settings = Partial<{
   /** For each line of the drums. */
   drumMutes: boolean[];
   drumsTakeBars: number;
-  melodics: MelodicsState;
+  /** An earlier version saved another shape, which `readMelodics` reads too. */
+  melodics: SavedMelodics;
   melodicsTakeBars: number;
   /** The channel of a MIDI keyboard, or 0 for any on an input of its own. */
   keyboardChannel: number;

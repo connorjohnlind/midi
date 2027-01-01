@@ -124,6 +124,7 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
   const knobs = playKnobs(state);
   const loop = performLoop(playedLoop(state), knobs, home);
   const steps = loopSteps(loop);
+  const pulse = listening(state.pulse);
   const road = { ...journey.get(), distance: journey.get().distance * knobs.leash };
   // The players look back at the round before for a chord that still rings.
   const rounds = new Map<number, LoopChord[]>();
@@ -135,7 +136,6 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
   };
   return (step, moved = 0) => {
     const loopAt = (at: number) => loopIn(roundAt(at + pushOf(knobs) + moved, steps));
-    const pulse = { ...state.pulse, heard: heardLine(state.pulse.to)?.velocityAt };
     return {
       loop: loopAt(step),
       loopAt,
@@ -150,8 +150,16 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
     };
   };
 }
-/** The line the chords listen to, as it is now. */
-export const heardLine = (to: string | null) => (to ? everyPart().find(({ id }) => id === to)?.line : undefined);
+/** The rhythm with the line it takes its hits from, found at each step because a change can replace it. */
+const listening = ({ to, ...pulse }: ChordPulse): Pulse => ({
+  ...pulse,
+  heard: to
+    ? (step) =>
+        everyPart()
+          .find(({ id }) => id === to)
+          ?.line?.velocityAt(step) ?? 0
+    : undefined,
+});
 export const setPulse = (part: Partial<ChordPulse>) => change({ pulse: { ...chords.get().pulse, ...part } });
 /** Takes the rhythm from a line. With no hits yet, nothing of it would be heard. */
 export function followLine(to: string | null) {
@@ -162,7 +170,7 @@ export function followLine(to: string | null) {
 /** Whether the first voice is struck on a step of the song by its rhythm, not because its chord starts. */
 export function strikesNow({ play, pulse }: ChordsState) {
   const strike = createPulse(play);
-  const now = { ...pulse, heard: heardLine(pulse.to)?.velocityAt };
+  const now = listening(pulse);
   return (step: number) => strike(step, 0, now);
 }
 /** Strikes a step of every bar by hand, or leaves it out. Tapping back to what the rules do gives the step back to them. */

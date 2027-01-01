@@ -90,6 +90,9 @@
     flex: 1;
     align-content: space-evenly;
   }
+  .half-body:has(> .living-body) {
+    grid-template-rows: 1fr auto;
+  }
   .living-body {
     grid-template-rows: 1fr auto;
   }

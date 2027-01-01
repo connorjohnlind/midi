@@ -133,7 +133,7 @@ https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab
 | `steps=32` | Drums | The drums' length in 16ths, up to 64. Without it, as many whole bars as the hits need |
 | `BD=1,5:60` | Drums | One drum and its steps, counted from 1. `:60` is a velocity from 1 to 127, or 100 without it |
 | `chord=C2,G3,C4,Eb4,G4:16` | Chords | Five notes from low to high, the bass first, between E1 and E6, where C4 is middle C. `:16` is the length in 16ths, or 16 without it |
-| `lineA=1:A1:3,7:E2:2:80` | Melodies | The notes of line A: step, note, length in 16ths and velocity. Without the last two, 1 and 100. `lineB` is the other line |
+| `lineA=1:A1:3,7:E2:2:80` | Melodies | The notes of line A: step, note, length in 16ths and velocity. Without the last two, 1 and 100. `lineB` is the second |
 | `lineSteps=48` | Melodies | How long the lines loop, up to 128. Without it, 1, 2, 4 or 8 bars, the fewest that hold every start |
 
 - **`#song` takes any of the parts,** at least one. `#drums` and `#chords` take only their own.
@@ -145,47 +145,35 @@ https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab
   ends when the next one starts, if not before. They play as written, whatever the chords
   are. A line the link leaves out is muted.
 - **Knobs:** the Drums knobs start off, so a link's drums play as written until you turn one.
-  New beat and New row return to generated ones.
+  Every Melodics knob works on a link's melodies, which also start exactly as written.
 - **A link with a mistake opens nothing,** and the page says what is wrong with it.
 
 ## Melodics
 
-Two lines, A and B, each with its own row of notes, 16 knobs, channel and mute. Short
-loops of different lengths read the same few notes, so the line keeps changing without
-new notes. Every knob is explained in [`design/melodics.md`](../../design/melodics.md).
+Four lines, A to D, each with its own tune, channel and mute. C and D start muted. **All**
+beside them makes ideas and knobs work on every line that plays. The rules are in
+[`design/melodics.md`](../../design/melodics.md).
 
-- **New row** picks new notes, and **Back** returns to any of the last 16 rows.
-- **Drag a note** to change its pitch, and tap it to pin it, so Mutate leaves it alone.
-- **B plays A's notes,** under Channels, makes B read A's notes through its own rhythm.
-- **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
-  portamento on LEGATO ONLY.
+The drawing is one bar of the line on 25 keys, as it is heard:
 
-### Write your own notes
+- **Tap** an empty place to add a note, and a note to take it out. **Drag** a note to move it, or
+  its end to change its length. A note you place gets a small diamond and never moves by itself.
+- **A note drawn as an outline** was added by Density or a change. Tap it to make it yours.
+- **The rows of squares** show where all four lines play, so you can see how they fit. Tap a
+  name to open that line, and a square to add or take out a hit.
+- **New** plays another tune, **Keep** makes the round that plays the tune the next ones start
+  from, and **Undo** goes back up to 40 changes.
 
-**My notes**, on each line, plays up to 16 notes you write instead of the row. They start as a
-copy of a bar or two of what the line plays, and **Row** goes back to it. Your notes stay saved.
+Four pages work on the same lines, and opening another changes nothing you hear:
 
-- **Press a key** to write the chosen note, and it moves on to the next. Hold a note's knob
-  while you press a key to write that one and stay where you are.
-- **Write** has a knob for each note. Drag it to walk up or down the scale. A double tap makes it
-  a rest, or a note again.
-- **More** has the same knobs for how many 16ths each one lasts. Notes play one after another,
-  so the loop is as long as all of them together, up to 8 bars. A loop that isn't whole bars
-  drifts against the other parts.
-- **Core** has the knobs of the row that also work here. **Loops** sets how many of your notes
-  play before they start again: at 5 of 10, only the first five do, with the rests after them.
-  **Line up** starts them over at the next bar. Gate at 60 plays each length in full.
-  Above it, a note rings over the rests after it.
-- **Add** copies the chosen note after itself, **Delete** closes the gap, and **Pin** keeps Mutate
-  away from it. **Back** undoes the last 16 changes.
-- **The numbers on the keys** count from the root of the key.
-- **Chords move Line A** and **Line B,** under Channels, say what your notes do while the Chords tab plays. Off, they stay at the
-  pitch you wrote while the chords change under them. On, they are steps up and down from each
-  chord's root, so the whole line moves with it. Transpose, Register and Key move them either way.
-- **The keyboard is the 25 keys around the line's Register,** and every note stays on it. The keys
-  can write notes outside the scale too.
-- **A MIDI keyboard** connected to the phone or computer writes notes too, while My notes is open.
-  If it arrives through the box's port, choose its channel under **MIDI keyboard** under Channels.
+- **Ideas:** a tap plays one, another tap keeps it. **Notes** and **Rhythm** take your tune
+  somewhere new, **Lines** writes several lines from it, and **New** offers six tunes at a time.
+- **Knobs:** eight of them, to turn while it plays. **Change** sets how much is new each round, and
+  at 0 the line repeats. Back at its start, a knob leaves the tune as it was.
+- **Keys:** 25 keys write at the cursor, or where the song is with **Live** on. A MIDI keyboard
+  connected to the phone or computer writes too while this page is open. If it arrives through the
+  box's port, choose its channel under **MIDI keyboard** under Channels.
+- **All lines:** the length, start, density and evenness of every line of every tab together.
 
 ## Record into the box
 
@@ -244,12 +232,12 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | Channel | Knobs |
 | --- | --- |
 | 1 | Drums, Chaos: 1 to 8, in the page's order |
-| 2 | Melodics line A: 1 to 16, in the page's order |
+| 2 | Melodics line A: 1 to 16, as on [an E16](#show-the-knobs-on-an-oxi-e16) |
 | 3 | Melodics line B: 1 to 16 |
 | 4 | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
 | 5 | Chords, Write: 1 to 16 |
 | 6 | Mix: mutes, on every tab |
-| 7, 8 | Melodics, your notes on line A and on line B: turn to change the note, press for a rest or a note |
+| 7, 8 | Melodics, the notes of the bar on line A and on line B: turn to change the note, press to take it out |
 | 9, 10 | Melodics, the lengths of those notes, for line A and line B |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
@@ -258,7 +246,7 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
   sends its values back so the controller can follow. If it can't, a knob takes over once
   it reaches the page's value, so nothing jumps.
 - **Learn presses** sets up pressing the knobs: press each one in order. A press resets
-  its knob. Pressing Mutate on Melodics locks the row, and pressing it again lets it move. On
+  its knob. On
   the Write page a press does what a double tap does on the page.
 - **The Write page works best with steps,** because its knobs have no ends. With positions,
   every four are one step, and a knob stops at its own end.
@@ -301,11 +289,16 @@ first USB port.
 | 9 Kick and snare: the next pattern | 10 On top: the next pattern | 11 Genre of 9 | 12 Genre of 10 |
 | 13 Knobs on or off | 14 Keep bar | 15 New beat | 16 Undo |
 
-On Melodics, tap 5 for line A or 6 for line B. While a row plays, tap 9 for a new row and 10 to
-go back. While your own notes play, tap 1 to mute, 9 to return to the row and 10 to undo. Turn 3
-for Loops, or tap it to line them up. Polymeter is on 11. Writing has a knob for each note: turn
-for the note, tap for a rest or a note, hold and turn for its length, and hold to pin it. **More**
-has the lengths. The first turn starts your notes from what the row plays.
+On Melodics, turn 1 to hear one idea after another from the group that is open, and tap it to keep
+the one that plays. Writing has a knob for each note of the bar: turn for the note, tap to take it
+out, hold and turn for its length, and hold to pin it.
+
+| Melodics | | | |
+| --- | --- | --- | --- |
+| 1 Idea, tap to keep | 2 New tune | 3 Leaps | 4 Color, second: what happens when the chord changes |
+| 5 Octave | 6 Density, second: what it listens to | 7 Even | 8 Length |
+| 9 Later | 10 Note loop | 11 Accents | 12 Give way to full drums |
+| 13 Change, second: notes, rhythm or both | 14 Undo | 15 Line A to D, or all | 16 Mute |
 
 - **Not tried on a real E16 yet.** It was built from OXI's protocol and tested against a
   simulated one. If the E16 doesn't answer, its plain scene goes on working as above.

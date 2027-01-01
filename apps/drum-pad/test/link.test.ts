@@ -6,8 +6,7 @@ import { keep, opened, openLink, putBack } from "../src/opened.ts";
 import { bpm, swing } from "../src/services.ts";
 import { chords, chordsPlayer, undo } from "../src/tabs/chords/chords.ts";
 import { living, setKnob as setDrumKnob } from "../src/tabs/drums/living/state.ts";
-import { melodics, startRow, takeBars } from "../src/tabs/melodics/melodics.ts";
-import { setKnob } from "../src/tabs/melodics/controls.ts";
+import { edit, melodics, soundsIn, takeBars } from "../src/tabs/melodics/melodics.ts";
 import { drumsPlayer } from "../src/tabs/drums/drums.ts";
 import { barsOf, lineFor } from "../src/tabs/drums/pattern.ts";
 
@@ -204,33 +203,40 @@ test("a song leaves every part alone until you keep it, and Keep saves them all"
       bpm.get(),
       swing.get(),
     ]);
-  setKnob(0, "density", 0.8);
+  const leaps = (value: number) => edit("", [0], (melody) => ({ ...melody, leaps: value }));
+  leaps(0.8);
   const before = now();
   takeBars.set(1);
   before[0] = 1;
   openLink(SONG_LINK);
   assert.equal(takeBars.get(), 4);
   assert.deepEqual(
-    melodics.state.get().lines.map(({ muted, written }) => [muted, Boolean(written)]),
-    [
-      [false, true],
-      [true, false],
-    ],
+    melodics.state.get().lines.map(({ muted }) => muted),
+    [false, true, true, true],
   );
-  setKnob(0, "density", 0.1);
-  assert.equal(melodics.state.get().lines[0].knobs.density, 0.5);
-  setKnob(0, "drop", 0.4);
+  // Every round plays as it is written.
+  for (const round of [0, 4]) {
+    assert.deepEqual(
+      [0, 2].flatMap((bar) =>
+        soundsIn(0, round + bar).map(({ step, note, length, velocity }) => [step % 64, note, length, velocity]),
+      ),
+      [
+        [0, 33, 3, 110],
+        [6, 40, 1, 100],
+        [32, 43, 1, 100],
+      ],
+    );
+  }
+  leaps(0.1);
   putBack();
   assert.deepEqual(now(), before);
 
   openLink(SONG_LINK);
-  setKnob(0, "drop", 0.4);
+  leaps(0.4);
   keep();
   const kept = now();
   openLink("#song?BD=1&chord=C2,G3,C4,Eb4,G4&lineB=1:C4");
   putBack();
   assert.deepEqual(now(), kept);
-  assert.equal(melodics.state.get().lines[0].knobs.drop, 0.4);
-  startRow(0);
-  assert.equal(melodics.state.get().lines[0].written, null);
+  assert.equal(melodics.state.get().lines[0].melody.leaps, 0.4);
 });

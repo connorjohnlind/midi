@@ -1,96 +1,249 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { type KnobId, stepsIn } from "@connorjohnlind/midi";
-import { controls } from "../src/services.ts";
-import { setKnob } from "../src/tabs/melodics/controls.ts";
-import { melodics, startRow } from "../src/tabs/melodics/melodics.ts";
+import { beforeEach, test } from "node:test";
+import { homeChord, melodicsStart, newMelodySettings, STEPS } from "@connorjohnlind/midi";
+import { changeJourney } from "../src/journey.ts";
+import { controls, harmony } from "../src/services.ts";
+import { everyPart } from "../src/surface.ts";
+import { tab } from "../src/tab.ts";
 import {
-  addNote,
-  choose,
-  chosen,
-  clearNotes,
-  goBack,
-  hold,
+  change,
+  chosenLines,
+  clearLines,
+  ideasNow,
   keyboardChannel,
-  openLine,
-  removeNote,
-  slotNow,
-  toggleRest,
-  turnLength,
-  turnNote,
+  nextTune,
+  openPage,
+  placeSound,
+  setTools,
+  tapSound,
+  tapStep,
+  tools,
+  tryIdea,
   writeKey,
-} from "../src/tabs/melodics/phrase.ts";
+} from "../src/tabs/melodics/actions.ts";
+import { dials } from "../src/tabs/melodics/controls.ts";
+import { dropIdea, edit, keepBar, keepIdea, melodics, soundsIn, trying, undo } from "../src/tabs/melodics/melodics.ts";
+import { readMelodics } from "../src/tabs/melodics/saved.ts";
 
-const names = (count: number) => Array.from({ length: count }, (_, i) => slotNow(0, i).name);
+const BARS = Array.from({ length: 8 }, (_, bar) => bar);
+/** What a line plays in 8 bars. */
+const heard = (id = 0) =>
+  BARS.flatMap((bar) => soundsIn(id, bar)).map(({ step, note, length }) => `${step} ${note} ${length}`);
+const melodyOf = (id = 0) => melodics.state.get().lines[id].melody;
 
-test("turning a note knob first copies the row, then changes only that note", () => {
-  startRow(0);
-  assert.equal(melodics.slotsOf(0), null);
-  turnNote(0, 1, 0);
-  const copied = names(16);
-  assert.equal(melodics.sourceOf(0), "phrase");
-  assert.ok(stepsIn(melodics.slotsOf(0)!) >= 16);
-  turnNote(0, 2, 1);
-  assert.deepEqual(
-    names(16).filter((_, i) => i !== 2),
-    copied.filter((_, i) => i !== 2),
-  );
-  assert.equal(chosen.get()[0], 2);
+beforeEach(() => {
+  changeJourney({ shape: "stay" });
+  dropIdea();
+  melodics.state.set(melodicsStart(homeChord(harmony.key.get())));
+  setTools({ page: "ideas", group: "notes", line: 0, forAll: false, cursor: 0, length: 2, live: false });
 });
 
-test("keys write one note after another, and a held knob takes the key without moving on", () => {
-  clearNotes(0);
-  for (const note of [48, 51, 55]) writeKey(0, note);
-  assert.deepEqual(names(4), ["C3", "E♭3", "G3", "empty"]);
-  assert.equal(chosen.get()[0], 3);
-  hold(0);
-  writeKey(0, 49);
-  hold(null);
-  assert.deepEqual([names(4), chosen.get()[0]], [["D♭3", "E♭3", "G3", "empty"], 3]);
+test("an idea plays at once, the next one starts from the same tune, and Cancel brings it back", () => {
+  const before = heard();
+  const [first, second] = ideasNow();
+  tryIdea(first);
+  const tried = heard();
+  assert.notDeepEqual(tried, before);
+  tryIdea(second);
+  tryIdea(first);
+  assert.deepEqual(heard(), tried);
+  dropIdea();
+  assert.deepEqual(heard(), before);
+});
+
+test("opening another page changes nothing that is heard, and Undo still goes back", () => {
+  const before = heard();
+  tryIdea(ideasNow()[0]);
+  const tried = heard();
+  for (const page of ["knobs", "keys", "lines", "ideas"] as const) {
+    openPage({ page });
+    assert.deepEqual(heard(), tried, page);
+  }
+  assert.equal(trying.get(), null);
+  undo();
+  assert.deepEqual(heard(), before);
+});
+
+test("every idea offered changes what is heard, in every group", () => {
+  const read = () => melodics.state.get().lines.map(({ muted }, id) => (muted ? null : heard(id)));
+  const before = read();
+  for (const group of ["notes", "rhythm", "lines", "new"] as const) {
+    openPage({ group });
+    const ideas = ideasNow();
+    assert.ok(ideas.length >= 4, group);
+    for (const idea of ideas) {
+      tryIdea(idea);
+      if (idea.name !== "Rarely repeats") assert.notDeepEqual(read(), before, idea.name);
+      dropIdea();
+    }
+  }
+});
+
+test("a dial back at its start leaves the tune as it was, and New tune turned back finds it again", () => {
+  nextTune();
+  const before = heard();
+  for (const at of [1, 2, 4, 7]) {
+    const { turn, reset, label } = dials()[at];
+    turn(-50);
+    assert.notDeepEqual(heard(), before, label);
+    reset!();
+    assert.deepEqual(heard(), before, label);
+  }
+  nextTune(3);
+  assert.notDeepEqual(heard(), before);
+  nextTune(-3);
+  assert.deepEqual(heard(), before);
+});
+
+test("a note placed by hand is heard every round, through knobs, ideas and roads", () => {
+  setTools({ page: "keys", cursor: 5 });
+  writeKey(61);
+  assert.equal(tools.get().cursor, 7);
+  const isThere = (why: string) => {
+    for (const bar of [0, 2, 4, 6]) {
+      const note = soundsIn(0, bar).find(({ step }) => step === bar * STEPS + 5)?.note;
+      assert.equal(note, 61, `${why}, bar ${bar}`);
+    }
+  };
+  isThere("as written");
+  change("", (melody) => ({ ...melody, leash: 1, leaps: 1, color: 0, density: 0.1, even: 1 }));
+  isThere("with knobs");
+  changeJourney({ shape: "leave", distance: 1 });
+  isThere("on a road");
+  changeJourney({ shape: "stay" });
+  nextTune();
+  isThere("in a new tune");
+  openPage({ page: "ideas", group: "notes" });
+  for (const idea of ideasNow()) {
+    tryIdea(idea);
+    isThere(idea.name);
+    dropIdea();
+  }
+});
+
+test("Keep makes the round that plays the tune the next ones start from", () => {
+  change("", (melody) => ({ ...melody, leash: 1 }));
+  const inRound = (round: number) =>
+    [0, 1].flatMap((bar) => soundsIn(0, round * 2 + bar)).map(({ step, note }) => [step % 32, note]);
+  const round = inRound(2);
+  assert.notDeepEqual(round, inRound(0));
+  keepBar(5, [0]);
+  assert.deepEqual(inRound(0), round);
+});
+
+test("a tap adds a note, takes one out, or makes one yours that a round added", () => {
+  clearLines();
+  tapStep(0, 4);
+  tapStep(0, 20);
+  assert.deepEqual(
+    melodyOf().notes.map(({ at, pinned }) => [at, pinned]),
+    [
+      [4, true],
+      [20, true],
+    ],
+  );
+  const [sound] = soundsIn(0, 0);
+  placeSound(0, "", sound, { step: 6, note: sound.note + 2 });
+  assert.equal(melodyOf().notes[0].at, 6);
+  tapStep(0, 6);
+  assert.deepEqual(
+    melodyOf().notes.map(({ at }) => at),
+    [20],
+  );
+  edit("", [0], (melody) => ({ ...melody, density: 0.7 }));
+  const added = soundsIn(0, 0).find(({ isAdded }) => isAdded)!;
+  tapSound(0, added);
+  assert.ok(melodyOf().notes.some(({ at, pitch, pinned }) => at === added.step && pitch === added.note && pinned));
 });
 
 test("one turn of many steps is undone at once, and every other change by itself", () => {
-  const before = names(4);
-  for (let i = 0; i < 5; i++) turnNote(0, 1, 1);
-  turnLength(0, 1, 3);
-  assert.equal(slotNow(0, 1).length, 5);
-  goBack(0);
-  assert.equal(slotNow(0, 1).length, 2);
-  goBack(0);
-  assert.deepEqual(names(4), before);
-  toggleRest(0, 1);
-  assert.equal(slotNow(0, 1).name, "rest");
-  toggleRest(0, 1);
-  assert.deepEqual(names(4), before);
-  choose(0, 0);
-  addNote(0);
-  assert.deepEqual([names(4), chosen.get()[0]], [["D♭3", "D♭3", "E♭3", "G3"], 1]);
-  removeNote(0);
-  assert.deepEqual(names(4), before);
+  const { leaps } = melodyOf();
+  const leapsDial = () => dials()[1];
+  for (let i = 0; i < 5; i++) leapsDial().turn(1);
+  clearLines();
+  undo();
+  assert.ok(melodyOf().leaps > leaps && melodyOf().notes.length);
+  undo();
+  assert.equal(melodyOf().leaps, leaps);
 });
 
-test("only the knobs that work on your notes change, and New row brings the row back", () => {
-  const knob = (id: KnobId) => melodics.state.get().lines[0].knobs[id];
-  const density = knob("density");
-  setKnob(0, "density", 0.9);
-  setKnob(0, "gate", 0.9);
-  assert.deepEqual([knob("density"), knob("gate")], [density, 0.9]);
-  startRow(0);
-  assert.equal(melodics.sourceOf(0), "row");
-  assert.deepEqual(names(1), ["D♭3"]);
+test("All changes every line that plays, and no line that is muted", () => {
+  setTools({ forAll: true });
+  assert.deepEqual(chosenLines(), [0, 1]);
+  nextTune();
+  change("", (melody) => ({ ...melody, density: 0.2 }));
+  assert.deepEqual(
+    melodics.state.get().lines.map(({ melody }) => melody.density),
+    [0.2, 0.2, 0.5, 0.5],
+  );
 });
 
-test("a MIDI keyboard writes only while the notes are open, on its channel, and never takes an E16's presses", () => {
+test("each line can be shaped with the lines of other parts, and tells when it repeats", () => {
+  const lineOf = () => everyPart().find(({ label }) => label === "Line A")!.line!;
+  change("", (melody) => ({ ...melody, leash: 0 }));
+  assert.equal(lineOf().repeats(), 32);
+  lineOf().setCycle(12);
+  assert.deepEqual([lineOf().cycle, lineOf().repeats()], [12, null]);
+  change("", (melody) => ({ ...melody, accents: [], harmony: "stay" }));
+  assert.equal(lineOf().repeats(), 12);
+  const hits = () => Array.from({ length: 12 }, (_, step) => +!!lineOf().velocityAt(step));
+  const before = hits();
+  lineOf().setShift(1);
+  assert.deepEqual(hits(), [before.at(-1), ...before.slice(0, -1)]);
+  change("", (melody) => ({ ...melody, leash: 1 }));
+  assert.equal(lineOf().repeats(), null);
+});
+
+test("a MIDI keyboard writes only while the keys are open, on its channel, and never takes an E16's presses", () => {
   const send = (...data: number[]) => controls.some((take) => take("keys", new Uint8Array(data)));
-  clearNotes(0);
-  melodics.usePhrase(0, true);
+  tab.set("melodics");
+  clearLines();
   keyboardChannel.set(1);
-  openLine.set(null);
-  assert.equal(send(0x90, 48, 100), false);
-  openLine.set(0);
-  assert.equal(send(0x90, 72, 100), true);
-  assert.equal(send(0x90, 72, 0), false);
-  assert.equal(send(0x91, 50, 100), false);
+  assert.equal(send(0x90, 60, 100), false);
+  openPage({ page: "keys" });
+  assert.equal(send(0x90, 60, 100), true);
+  assert.equal(send(0x90, 60, 0), false);
+  assert.equal(send(0x91, 62, 100), false);
   assert.equal(send(0x90, 16, 100), false);
-  assert.deepEqual(names(2), ["C4", "empty"]);
+  assert.deepEqual(
+    melodyOf().notes.map(({ pitch }) => pitch),
+    [60],
+  );
+});
+
+test("notes from an earlier version stay, on their channels, and its generated rows give way to new tunes", () => {
+  const key = harmony.key.get();
+  const { root } = homeChord(key);
+  const knobs = { register: 0.5 };
+  const slot = { degree: 0, alter: 0, on: true, length: 4 };
+  const { lines } = readMelodics(
+    {
+      lines: [
+        { channel: 5, muted: true, knobs, phrase: { slots: [slot, { ...slot, on: false }, slot], isOn: true } },
+        { channel: 6, muted: false, knobs, phrase: { slots: [slot], isOn: false } },
+      ],
+    },
+    key,
+  );
+  assert.equal(lines.length, 4);
+  const [{ channel, muted, melody }, row] = lines;
+  assert.deepEqual([channel, muted, melody.steps, melody.leash], [5, true, 12, 0]);
+  assert.deepEqual(
+    melody.notes.map(({ at, pitch, pinned }) => [at, pitch % 12, pinned]),
+    [
+      [0, root, true],
+      [8, root, true],
+    ],
+  );
+  assert.deepEqual([row.channel, row.melody.leash], [6, newMelodySettings().leash]);
+  assert.ok(row.melody.notes.length > 1);
+});
+
+test("a tried idea is not lost when it is kept and another is tried", () => {
+  tryIdea(ideasNow()[0]);
+  const tried = heard();
+  keepIdea();
+  tryIdea(ideasNow()[1]);
+  dropIdea();
+  assert.deepEqual(heard(), tried);
 });
