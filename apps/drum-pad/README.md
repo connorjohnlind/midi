@@ -451,7 +451,7 @@ Nothing is looked up. The page works the ideas out from the notes you have, by t
 
 | Knob of Pulse | What it does |
 | ------------- | ------------ |
-| Hits, Cycle   | How many strikes, and the steps before they start over |
+| Hits, Loop    | How many strikes, and the steps before they start over |
 | Even, Shift   | How evenly they are spread, and how many steps later they start |
 | Change        | How much is new each bar |
 | Apart         | Splits the voices between the strikes |
