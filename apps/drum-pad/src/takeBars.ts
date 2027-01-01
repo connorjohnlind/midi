@@ -2,7 +2,7 @@ import { createValue, mod, type Play, STEPS } from "@connorjohnlind/midi";
 import { save, saved, type Settings } from "./settings.ts";
 
 /** The numbers of bars a take can last, up to the longest pattern of an Elektron box. */
-export const TAKE_BARS = [1, 2, 4, 8];
+export const TAKE_BARS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /** How long a take is, saved under `key`. */
 export function createTakeBars(key: "drumsTakeBars" | "melodicsTakeBars" | "bassTakeBars") {

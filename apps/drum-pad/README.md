@@ -276,7 +276,7 @@ Then, whenever a part is ready:
   the chords.
 - **Drums:** a take is what the lines would play at that place in the song, with every
   change as it falls. The box then repeats exactly that.
-- **Melody and Drums:** the menu beside Record sets the bars. Mute a line to leave it out.
+- **Drums, Bass and Melody:** Bars, beside Record, sets how long the take is, from 1 to 8. Mute a line to leave it out.
 - **If the box restarts or the page is hidden** during a take, it waits and starts over.
 
 ## Play it from a knob controller
@@ -384,7 +384,7 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
   Undo. B starts as a copy of A.
 - **Chord length:** drag the selected chord's right edge, or turn Length. It can be any
   number of 16ths up to 64.
-- **Loop length:** the menu beside Record, in bars of 16 steps. Set it to match the box's
+- **Loop length:** Bars, beside Record, in bars of 16 steps, from 1 to 8 or 16. Set it to match the box's
   pattern; it never changes by itself. **Fit chords** makes the loop exactly as long as its
   chords, so 7 and 11 steps loop every 18. In bars, the last chord holds to the end, and chords past the
   end are dimmed and aren't played. A loop from a link opens at the whole bars that hold its
