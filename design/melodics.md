@@ -2,7 +2,7 @@
 
 The **Melodics** tab finds melodies and lets them change. It plays up to four lines, which hear each other, the drums and the chords. The app has three tabs: Drums, Melodics and [Chords](chords.md).
 
-The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `melody.ts` plays one line, `melodyMoves.ts` changes one, `melodyTogether.ts` changes several, and `melodics.ts` holds the four.
+The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `melody.ts` plays one line, `melodySource.ts` generates one, `melodyMoves.ts` changes one, `melodyTogether.ts` changes several, and `melodics.ts` holds the four.
 
 ## Goal
 
@@ -19,9 +19,32 @@ They share the same lines. Opening another page changes nothing you hear, and Un
 
 | Page | What it is for |
 | --- | --- |
-| **Ideas** | Find a tune, or take the one you have somewhere new |
-| **Knobs** | Turn a tune into another while it plays |
+| **Shape** | Generate a line and turn it into another while it plays |
 | **Keys** | Give a line your own notes |
+| **Ideas** | Take the line you have somewhere new |
+
+### Shape
+
+A line is a few pitches that turn over a rhythm of another length, as on a modular sequencer. One seed draws both, so a turn of Dice gives another line with the same settings, and turning back finds the one before. No tune is stored. The rules are in `melodySource.ts`.
+
+| Knob | At its start | Turned |
+| --- | --- | --- |
+| Notes | Drawn | How many pitches there are before they come again, up to 16 |
+| Spread | Drawn | From one pitch to all 25 keys |
+| Path | Drawn | Up, down, both, jumps, step by step, or anywhere |
+| Each | 1 | How many hits stay on a pitch |
+| Octave | | Moves the 25 keys and the line |
+| Color | The scale | Into the chord, or to the open notes around it |
+| Chords | Soften clashes | Never move, only chord notes, or go with the chords |
+| Dice | | Another draw |
+| Hits | Drawn | Adds hits, or takes them from the weakest places first |
+| Even | As drawn | Spreads the hits out |
+| Length | | How long the line is before it starts over |
+| Later | On time | Starts it some steps later |
+| Hold | As written | Shorter, or held up to the next note |
+| Accents | | How many loud hits, spread over their own loop |
+| Change | Half | How much is new each round. At 0 it repeats |
+| Listens | Its own rhythm | Between the hits of the other lines |
 
 ### Ideas
 
@@ -35,7 +58,7 @@ A tap plays an idea, and another keeps it. The next one starts from the tune you
 | Keep coming back | Every second note is the same low one |
 | Same start, new end | The second half starts the same and walks home |
 | Move the phrase | The second half is the first, two steps lower |
-| Only three notes | Every pitch goes to the nearest of three |
+| Only a few notes | Every pitch goes to the nearest of them |
 | Walk down home | It ends in steps down to the home note |
 | Roll the chord | The chord's notes in order |
 | Never move, Go with the chords, Outline the chords, Soften the clashes | What happens when the chord changes |
@@ -43,10 +66,10 @@ A tap plays an idea, and another keeps it. The next one starts from the tune you
 | Rhythm | What it does |
 | --- | --- |
 | Around the drums, With the drums | Hits keep off kick and snare, or land on them |
-| Three notes turning | Three pitches over a rhythm they never line up with |
-| Every three steps | Rolls across the beat |
+| A few notes turning | A few pitches over a rhythm they never line up with |
+| Odd steps | Rolls across the beat |
 | Lean over the bar | Notes hold into the next chord |
-| Long, long, short | 3, 3 and 2 steps |
+| Long and short | Such as 3, 3 and 2 steps |
 | Breathe | Silence at the end |
 | Give way, Play on | Thins out in bars where the drums are full, or doesn't |
 | Rarely repeats | Pitches and accents loop at their own lengths |
@@ -63,36 +86,11 @@ A tap plays an idea, and another keeps it. The next one starts from the tune you
 | Step aside | Every line keeps its tune and starts where it meets the fewest hits of the others |
 | 3 on 4, Drift, Odd | Every line keeps its tune and loops at its own length |
 
-**New** offers a tune of each of nine kinds, because tunes of one kind soon sound alike: a walk by step, long notes, a cell that turns out of step with its rhythm, falling lines, question and answer, two heights, a pulse, bursts and wide leaps.
-
 **Others** makes every idea again in another way: another anchor, another distance, another odd step. The first version of each is the plainest. Ideas add up, since each one you keep is where the next starts.
 
 ### Keys
 
 A piano roll places a note and its rhythm at once. Here the two are apart: you choose up to eight pitches in order, and they turn over the rhythm the line has. They stay yours, so from then on only the rhythm changes by itself.
-
-### Knobs
-
-| Knob | At its start | Turned |
-| --- | --- | --- |
-| New tune | | Another tune. Turning back finds the one before |
-| Leaps | As written | Pitches closer together, or further apart |
-| Color | As written | Into the chord, or to the notes around it that don't rub |
-| Octave | | Moves the 25 keys and the tune |
-| Density | As written | Takes notes from the weakest places first, or adds them on the strongest |
-| Note loop | All notes | Only the first few pitches, over the same rhythm |
-| Order | As written | From last to first, there and back, every third one, or drawn anew |
-| Hold | As written | Shorter, or held up to the next note |
-| Chords | Soften clashes | Never move, only chord notes, or go with the chords |
-| Even | As written | Spreads the hits out |
-| Length | | How long the line is before it starts over |
-| Later | On time | Starts it some steps later |
-| Accents | | How many loud hits, spread over their own loop |
-| Listens | Its own rhythm | Between the hits of the other lines |
-| What changes | Both | Only the notes, or only the rhythm |
-| Change | Half | How much is new each round. At 0 it repeats |
-
-Every knob but New tune and Octave lies on top of the tune: back at its start, the tune is as it was.
 
 ## How a line changes
 
@@ -130,7 +128,7 @@ The rules follow what was counted in 139 sections of 100 songs by Boards of Cana
 
 ## With 16 knobs
 
-An OXI E16 has the eight knobs above, plus trying ideas, the line's length, start, evenness and accents. [The app's README](../apps/drum-pad/README.md#play-it-from-a-knob-controller) lists them.
+An OXI E16 has the knobs of Shape, in the same places. [The app's README](../apps/drum-pad/README.md#play-it-from-a-knob-controller) says what else it does.
 
 ## Still to find out
 
@@ -141,5 +139,6 @@ An OXI E16 has the eight knobs above, plus trying ideas, the line's length, star
 
 - [Autechre on rules, gradual change and steering by ear, Sound on Sound](https://www.soundonsound.com/people/autechre)
 - [Marbles manual: locking loops and removing notes from a scale](https://pichenette.readthedocs.io/en/latest/modules/marbles/manual/)
+- [Turing Machine: a loop that locks or drifts, Sound on Sound](https://www.soundonsound.com/reviews/music-thing-modular-turing-machine-mkii)
 - [Loops of different lengths, Ableton](https://makingmusic.ableton.com/asynchronous-or-polyrhythmic-loops)
 - [Phase shifting](https://musictheory.pugetsound.edu/mt21c/PhaseShifting.html)
