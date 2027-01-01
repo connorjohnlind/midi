@@ -413,11 +413,11 @@ export function stepLinger(voice: number, by: number) {
 }
 
 /** Returns false when a pinned note isn't in the chord. */
-export function setChord(root: number, typeId: string): boolean {
+export function setChord(root: number, typeId: string, by?: string): boolean {
   const { loop, selected } = chords.get();
   const notes = voice(root, typeId, loop[selected].notes, { pinned: loop[selected] });
   if (!notes) return false;
-  remember();
+  remember(by);
   edit({ notes });
   hear([selected]);
   return true;

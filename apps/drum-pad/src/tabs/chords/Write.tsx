@@ -1,13 +1,14 @@
-import { createValue, describeMove, type LoopChord, nameOf } from "@connorjohnlind/midi";
+import { describeMove, type LoopChord, nameOf } from "@connorjohnlind/midi";
 import { Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard } from "../../Keyboard.tsx";
 import { harmony } from "../../services.ts";
 import { chords, startOver, tryLoop } from "./chords.ts";
+import { setScope, showPage } from "./controls.ts";
 import { chordIdeas, type Idea, loopIdeas, nextIdeas, startIdeas } from "./ideas.ts";
 import { LoopSpeed } from "./LoopLength.tsx";
 import { isShown, windowFor } from "./keys.ts";
-import { keepIdea, tools, tryIdea } from "./tools.ts";
+import { keepIdea, setTools, tools, tryIdea } from "./tools.ts";
 
 const randomSeed = () => 1 + Math.floor(Math.random() * 2 ** 30);
 const HARMONY_LOW = 48;
@@ -19,9 +20,6 @@ const PARTS = [
   { value: "loop", label: "Whole loop" },
 ];
 
-/** The part that is open. It stays when you look at another page. */
-const open = createValue("change");
-
 /**
  * The adventure, one chord at a time: a first chord, rows of ideas for where to go from it, and then the loop as a
  * whole. One tap plays an idea, and another keeps it and goes on from there.
@@ -29,8 +27,7 @@ const open = createValue("change");
 export const Write = () => {
   const { loop, selected } = useValue(chords);
   const key = useValue(harmony.key);
-  const { idea: trying } = useValue(tools);
-  const part = useValue(open);
+  const { idea: trying, part } = useValue(tools);
   const [seed, setSeed] = useState(0);
   const groups = useMemo(
     () =>
@@ -62,7 +59,7 @@ export const Write = () => {
         value={part}
         onValueChange={(value) => {
           tryLoop(null);
-          open.set(value);
+          setTools({ part: value as typeof part });
         }}
         ariaLabel="What to change"
         uniformWidth
@@ -80,7 +77,14 @@ export const Write = () => {
             </button>
           </>
         ) : (
-          <small>Tap to hear</small>
+          <>
+            <small>Tap to hear</small>
+            {part !== "loop" && (
+              <button type="button" onClick={() => shapeThis()}>
+                Shape {nameOf(now)}
+              </button>
+            )}
+          </>
         )}
       </header>
       {shown.length > 1 && (
@@ -121,6 +125,11 @@ export const Write = () => {
     </div>
   );
 };
+
+function shapeThis() {
+  setScope("chord");
+  showPage("shape");
+}
 
 const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
 

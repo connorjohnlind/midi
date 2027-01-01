@@ -5,27 +5,26 @@ import { Places } from "../../KnobPanel.tsx";
 import { harmony } from "../../services.ts";
 import { knobsChanged } from "../../surface.ts";
 import { ideasNow, type MelodicsPage, moreIdeas, openPage, tools, tryIdea } from "./actions.ts";
-import { dials } from "./controls.ts";
+import { shapeKnobs } from "./controls.ts";
 import type { Idea, IdeaGroup } from "./ideas.ts";
 import { Keys } from "./Keys.tsx";
 import { dropIdea, keepIdea, melodics, melodicsPlayer, trying } from "./melodics.ts";
 import { Preview } from "./Preview.tsx";
 
 const PAGES: { value: MelodicsPage; label: string }[] = [
-  { value: "ideas", label: "Ideas" },
-  { value: "knobs", label: "Knobs" },
+  { value: "shape", label: "Shape" },
   { value: "keys", label: "Keys" },
+  { value: "ideas", label: "Ideas" },
 ];
 const GROUPS: { value: IdeaGroup; label: string }[] = [
-  { value: "new", label: "New" },
-  { value: "notes", label: "Notes" },
-  { value: "rhythm", label: "Rhythm" },
-  { value: "lines", label: "Lines" },
+  { value: "line", label: "This line" },
+  { value: "lines", label: "Lines together" },
 ];
-/** How many ideas a phone shows before the rest. */
+/** How many ideas are shown before the rest, on a phone and on a wide screen. */
 const FIRST = 6;
+const FIRST_WIDE = 15;
 
-/** Three ways to work on the same lines: pick an idea, turn knobs, or give a line your own notes. */
+/** Three ways to work on the same lines: 16 knobs that say nothing, your own notes, or ideas to change what is there. */
 export const Controls = () => {
   const { page } = useValue(tools);
   const Shown = SHOWN[page];
@@ -44,21 +43,21 @@ export const Controls = () => {
   );
 };
 
-/** Every dial of a tune, to turn while it plays. */
-const Knobs = () => {
+/** A line from nothing: all it can be, under 16 knobs, to turn while it plays. */
+const Shape = () => {
   useValue(knobsChanged);
   useValue(tools);
   useValue(melodics.state);
   return (
     <div className="melody-page">
-      <Places name="melody" knobs={dials()} />
+      <Places name="melody" knobs={shapeKnobs()} />
     </div>
   );
 };
 
 /** Things to do with the tune, each played by one tap and kept by another. */
 const Ideas = () => {
-  const { group, seed, take, line, forAll } = useValue(tools);
+  const { group, take, line, forAll } = useValue(tools);
   const { lines } = useValue(melodics.state);
   const now = useValue(trying);
   const key = useValue(harmony.key);
@@ -66,9 +65,10 @@ const Ideas = () => {
   const [isAll, setIsAll] = useState(false);
   // Drawn after the knob that moves, so it never waits for them.
   const before = useDeferredValue(now?.before ?? lines);
-  const all = useMemo(ideasNow, [group, seed, take, line, forAll, before, key]);
+  const all = useMemo(ideasNow, [group, take, line, forAll, before, key]);
   const idea = now && all.find(({ id }) => id === now.id);
-  const isShort = !isWide && all.length > FIRST;
+  const most = isWide ? FIRST_WIDE : FIRST;
+  const isShort = all.length > most;
   const press = (each: Idea) => {
     if (idea === each) return keepIdea();
     tryIdea(each);
@@ -109,7 +109,7 @@ const Ideas = () => {
         )}
       </header>
       <div className="moves-list">
-        {(isShort && !isAll ? all.slice(0, FIRST) : all).map((each) => (
+        {(isShort && !isAll ? all.slice(0, most) : all).map((each) => (
           <button key={each.id} type="button" aria-pressed={idea === each} onClick={() => press(each)}>
             <strong>{each.name}</strong>
             <small>{each.text}</small>
@@ -130,4 +130,4 @@ const Ideas = () => {
   );
 };
 
-const SHOWN: Record<MelodicsPage, ComponentType> = { ideas: Ideas, knobs: Knobs, keys: Keys };
+const SHOWN: Record<MelodicsPage, ComponentType> = { shape: Shape, keys: Keys, ideas: Ideas };

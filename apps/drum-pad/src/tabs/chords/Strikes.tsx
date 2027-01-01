@@ -1,15 +1,14 @@
 import { STEPS } from "@connorjohnlind/midi";
-import { Button, type StepLevel, useValue } from "@connorjohnlind/ui";
+import { type StepLevel, useValue } from "@connorjohnlind/ui";
 import { Lane } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { StepGrid } from "../../StepGrid.tsx";
 import { chords, chordsPlayer, strikesNow, tapStrike } from "./chords.ts";
-import { anotherPulse } from "./controls.ts";
 
 const LOUD = 95;
 
-/** The bar that the rhythm of the chords makes, to change by hand, and another one like it. */
-export const Pulse = () => {
+/** The bar that the rhythm of the chords makes, to change by hand. */
+export const Strikes = () => {
   const state = useValue(chords);
   const { hand } = state.pulse;
   const step = useSongStep(useIsOn(chordsPlayer));
@@ -31,9 +30,6 @@ export const Pulse = () => {
           onTap={(i) => tapStrike(from + i)}
         />
       </Lane>
-      <Button type="button" variant="ghost" onClick={() => anotherPulse(1)}>
-        Another rhythm
-      </Button>
     </div>
   );
 };

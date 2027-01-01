@@ -1,5 +1,4 @@
 import {
-  type Chord,
   CYCLE_SETS,
   type Key,
   type Line,
@@ -8,18 +7,14 @@ import {
   type MelodyMove,
   moveMelody,
   moveTogether,
-  newTuneOf,
   resizeMelody,
   shiftMelody,
   slowMelody,
   speedMelody,
-  STEPS,
   type TogetherMove,
-  TUNE_KINDS,
-  type TuneKind,
   way,
   weave,
-  withPins,
+  written,
 } from "@connorjohnlind/midi";
 import { harmony } from "../../services.ts";
 import { melodics } from "./melodics.ts";
@@ -36,8 +31,8 @@ export type Idea = {
   lines: Line[];
 };
 type Words = Omit<Idea, "id" | "lines">;
-/** What an idea changes: the notes, the rhythm, several lines at once, or everything. */
-export type IdeaGroup = "notes" | "rhythm" | "lines" | "new";
+/** What an idea changes: the open line, or how several go together. */
+export type IdeaGroup = "line" | "lines";
 
 const NOTES: Partial<Record<MelodyMove, Words>> = {
   ownHabits: {
@@ -163,7 +158,7 @@ const SETTINGS: Setting[] = [
       melody.notes.length < 4
         ? null
         : {
-            ...melody,
+            ...written(melody),
             pitchLoop: Math.min(way(over, [7, 5, 6, 3]), melody.notes.length - 1),
             accents: Array.from({ length: way(over, [9, 7, 11, 13, 5], 1) }, (_, i) => i % 3 === 0),
           },
@@ -258,14 +253,7 @@ const othersOf = (lines: Line[], id: LineId) => {
  * What could come next, worked out from the lines by fixed rules. Every `take` makes the same ideas in another way, and
  * one that would change nothing is left out.
  */
-export function ideasFor(
-  group: IdeaGroup,
-  lines: Line[],
-  id: LineId,
-  ids: LineId[],
-  key: Key,
-  { seed, take }: { seed: number; take: number },
-): Idea[] {
+export function ideasFor(group: IdeaGroup, lines: Line[], id: LineId, ids: LineId[], key: Key, take: number): Idea[] {
   const over = { chordAt: harmony.chordAt, home: key.root, take };
   const each = (make: (melody: Melody, i: number) => Melody | null) => {
     const made = lines.map((line, i) => {
@@ -283,10 +271,8 @@ export function ideasFor(
   const settings = (list: Setting[]) =>
     list.map(({ make, ...about }) => ({ ...about, id: about.name, lines: each((melody) => make(melody, over)) }));
 
-  if (group === "new") return newTunes(lines, ids, over.chordAt(0), seed);
   const found = {
-    notes: () => [...moves(NOTES), ...settings(CHORDS)],
-    rhythm: () => [...moves(RHYTHMS), ...settings(SETTINGS), ...settings(CHANGES)],
+    line: () => [...moves(NOTES), ...moves(RHYTHMS), ...settings(SETTINGS), ...settings(CHORDS), ...settings(CHANGES)],
     lines: () => {
       const others = othersOf(lines, id);
       const ids = [id, ...others];
@@ -329,65 +315,4 @@ export function ideasFor(
   return found.flatMap(({ lines: made, ...idea }) => (made ? [{ ...idea, lines: made }] : []));
 }
 
-/** Another tune for a line, of another kind with each seed. Its settings and the notes placed by hand stay. */
-export function newTune(melody: Melody, seed: number, chord: Chord, kind = around(TUNE_KINDS, seed)): Melody {
-  const steps = Math.max(STEPS, melody.steps);
-  const { notes } = newTuneOf(kind, seed, chord, melody.low, steps);
-  return withPins(melody, { ...melody, notes, steps, shift: 0, pitchLoop: null, order: "written", seed });
-}
 const around = <T>(list: readonly T[], at: number) => list[at % list.length];
-
-const TUNES: Record<TuneKind, Words> = {
-  walk: {
-    name: "Walk",
-    text: "Small steps, one leap",
-    why: "It moves by step like a voice, and the second half answers the first.",
-  },
-  long: {
-    name: "Long notes",
-    text: "One or two to a bar",
-    why: "Each note rings long enough to change its meaning when the chord does.",
-  },
-  cell: {
-    name: "Turning cell",
-    text: "3 to 7 notes, out of step",
-    why: "The notes and the rhythm have other lengths, so they meet in a new place every time.",
-  },
-  falling: {
-    name: "Falling",
-    text: "Down by step, again",
-    why: "Each line comes down from another height, like a sigh.",
-  },
-  answer: {
-    name: "Question, answer",
-    text: "High, then low",
-    why: "A phrase, a pause and a reply from below. The pause does as much as the notes.",
-  },
-  heights: {
-    name: "Two heights",
-    text: "A low note under a line",
-    why: "One line sounds like two, since the ear follows the low note and the high ones apart.",
-  },
-  pulse: {
-    name: "Pulse",
-    text: "One note, now and then two",
-    why: "It works like a rhythm. A single other note becomes an event.",
-  },
-  bursts: {
-    name: "Bursts",
-    text: "Quick notes, then silence",
-    why: "Short runs leave room for the drums between them.",
-  },
-  wide: { name: "Wide leaps", text: "Far up, far down", why: "Every move is a leap, so it never settles into a song." },
-};
-/** One new tune of each kind over the same chords. How each line listens, changes and follows stays as it was set. */
-const newTunes = (lines: Line[], ids: LineId[], chord: Chord, seed: number): Idea[] =>
-  TUNE_KINDS.map((kind) => ({
-    ...TUNES[kind],
-    id: `new ${kind} ${seed}`,
-    lines: lines.map((line, i) =>
-      ids.includes(i) ? { ...line, melody: newTune(line.melody, seed + i * LINE_SEEDS, chord, kind) } : line,
-    ),
-  }));
-/** Keeps the tunes that two lines get at once apart. */
-const LINE_SEEDS = 7;

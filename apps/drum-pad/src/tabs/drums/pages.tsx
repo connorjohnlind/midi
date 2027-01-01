@@ -32,8 +32,8 @@ import {
   toggleLoop,
 } from "./state.ts";
 
-/** Everything about the open track. */
-const LinePage = () => {
+/** Everything about the open track, under 16 knobs that suggest nothing. */
+const ShapePage = () => {
   useValue(knobsChanged);
   const { parts, chosen } = useValue(kit);
   const isMoving = useValue(moving);
@@ -243,14 +243,14 @@ const Figures = ({ rows }: { rows: number[][] }): ReactNode => (
 );
 
 const PAGES = {
-  Line: LinePage,
+  Shape: ShapePage,
   Chaos: ChaosPage,
   React: ReactPage,
   Patterns: PatternsPage,
 };
 type PageName = keyof typeof PAGES;
 /** The page that is open. It stays when you look at another tab. */
-const page = createValue<PageName>("Line");
+const page = createValue<PageName>("Shape");
 
 /** The right card: ways to paint on the lines at the left. Going from one to another changes nothing. */
 export const DrumPages = () => {

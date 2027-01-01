@@ -7,13 +7,14 @@ import {
   type Melody,
   melodyBar,
   melodyNoteAt,
-  newMelody,
   newMelodySettings,
   ownHitsIn,
+  PATHS,
   putNote,
   withPins,
 } from "../src/engine/melody.ts";
 import { MELODY_MOVES, moveMelody } from "../src/engine/melodyMoves.ts";
+import { newMelody, withHits, withSeed, written } from "../src/engine/melodySource.ts";
 import {
   moveTogether,
   resizeMelody,
@@ -244,22 +245,57 @@ test("a kept bar plays the same once it is home", () => {
     }
 });
 
-test("new melodies move mostly by step, and their second half starts like the first", () => {
-  let small = 0;
-  let large = 0;
-  let all = 0;
-  for (const seed of SEEDS) {
-    const { notes } = newMelody(seed, HOME, LOW);
-    assert.equal(notes[0].pitch, notes.find(({ at }) => at === notes[0].at + 16)?.pitch);
-    notes.slice(1).forEach(({ pitch }, i) => {
-      const by = Math.abs(pitch - notes[i].pitch);
-      all++;
-      if (by <= 2) small++;
-      if (by >= 6) large++;
-    });
-  }
-  assert.ok(small / all > 0.35, `${small / all}`);
-  assert.ok(large / all < 0.25, `${large / all}`);
+test("every setting of a source is heard, and the two ends of each are far apart", () => {
+  const made = (settings: Parameters<typeof newMelody>[4], part: Partial<Melody> = {}) => {
+    const line = { ...newMelody(5, HOME, LOW, 16, settings), leash: 0, harmony: "stay" as const, ...part };
+    return melodyBar(line, 0, AROUND).map(({ note }) => note);
+  };
+  assert.equal(new Set(made({ hits: 12, count: 8, spread: 0, path: "dice" })).size, 1);
+  const wide = made({ hits: 16, count: 16, spread: 1, path: "rise" });
+  assert.ok(Math.max(...wide) - Math.min(...wide) >= 22);
+  const up = made({ hits: 8, count: 4, spread: 0.5, path: "rise" });
+  const turns = up.slice(0, 4).filter((note, i) => note > up[(i + 1) % 4]).length;
+  assert.equal(turns, 1, "it only goes back down once");
+  assert.deepEqual(up.slice(0, 4), up.slice(4));
+  const twice = made({ hits: 8, count: 4, each: 2, spread: 0.5, path: "rise" });
+  assert.deepEqual(
+    twice,
+    up.slice(0, 4).flatMap((note) => [note, note]),
+  );
+  const drift = { ...newMelody(5, HOME, LOW, 16, { hits: 4, count: 3, path: "rise" }), leash: 0 };
+  assert.notDeepEqual(
+    melodyBar(drift, 0, AROUND).map(({ note }) => note),
+    melodyBar(drift, 1, AROUND).map(({ note }) => note),
+  );
+});
+
+test("drawn lines stay on their keys and in the scale, and notes by hand stay with them", () => {
+  for (const seed of SEEDS)
+    for (const path of PATHS) {
+      const line = newMelody(seed, HOME, LOW, 16 + (seed % 9), {
+        hits: seed,
+        count: 1 + (seed % 16),
+        spread: seed / 39,
+        path,
+      });
+      for (const { pitch } of line.notes)
+        assert.ok(pitch >= LOW && pitch <= LOW + KEYS_ABOVE && scale.includes(pitch % 12), `${seed} ${path} ${pitch}`);
+      const own = putNote(written(line), { at: 6, length: 2, pitch: 61, pinned: true });
+      const again = withHits(withSeed(own, seed + 1, HOME), 3);
+      assert.equal(again.notes.find(({ at }) => at === 6)?.pitch, 61);
+      assert.equal(again.notes.length, 3);
+    }
+});
+
+test("Hits turned up and back finds the same hits, and a written line sounds as it did", () => {
+  const line = newMelody(3, HOME, LOW, 32, { hits: 9 });
+  assert.deepEqual(
+    withHits(withHits(line, 20), 9).notes.map(({ at, pitch }) => [at, pitch]),
+    line.notes.map(({ at, pitch }) => [at, pitch]),
+  );
+  const still = { ...line, leash: 0 };
+  assert.deepEqual(heard(written(still), AROUND, 2), heard(still, AROUND, 2));
+  assert.equal(withHits(line, 0).notes.length, 0);
 });
 
 test("moves change the phrase, and stay on its keys", () => {

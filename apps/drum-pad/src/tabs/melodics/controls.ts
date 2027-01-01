@@ -1,21 +1,26 @@
 import {
-  buttonKnob,
   euclid,
   type LineId,
   LONGEST_CYCLE,
   type Melody,
   mod,
   MOST_LINES,
-  muteKnob,
+  MOST_EACH,
+  MOST_HITS_A_LOOP,
+  MOST_PITCHES,
   type Part,
-  PITCH_ORDERS,
-  type PitchOrder,
+  PATHS,
+  type PitchSource,
   rangeKnob,
   resizeMelody,
   shiftMelody,
+  sourceOf,
+  type SourceSettings,
   STEPS,
   stepKnob,
   type SurfaceKnob,
+  withHits,
+  withPitches,
   type WovenLine,
 } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
@@ -25,30 +30,16 @@ import { registerSurface } from "../../surface.ts";
 import {
   change,
   chosenLines,
-  ideasNow,
   LINE_NAMES,
-  nextTune,
   placeSound,
   setTools,
   shownBar,
   tapSound,
+  throwDice,
   togglePin,
   tools,
-  tryIdea,
 } from "./actions.ts";
-import {
-  canUndo,
-  dropIdea,
-  edit,
-  keepIdea,
-  melodics,
-  melodicsPlayer,
-  melodicsTake,
-  past,
-  soundsIn,
-  trying,
-  undo,
-} from "./melodics.ts";
+import { edit, melodics, melodicsPlayer, melodicsTake, past, soundsIn, trying, undo } from "./melodics.ts";
 
 const CORE_CHANNELS = [2, 3];
 const NOTE_CHANNELS = [7, 8];
@@ -56,8 +47,9 @@ const LENGTH_CHANNELS = [9, 10];
 const NOTE_KNOBS = 16;
 const MIDDLE = 0.5;
 const OCTAVE = 12;
-/** How many tunes one turn of the dial shows. */
-const TUNES = 100;
+/** How many draws one turn of the dial shows. */
+const DRAWS = 100;
+const START_SPREAD = 0.4;
 const LOWS = [24, 36, 48, 60, 72];
 /** How many bars show whether a line repeats. */
 const REPEAT_BARS = 16;
@@ -78,19 +70,20 @@ const CHANGES: { value: Melody["changes"]; label: string; hint: string }[] = [
   { value: "both", label: "all", hint: "notes and rhythm" },
 ];
 
-const ORDERS: Record<PitchOrder, { label: string; hint: string }> = {
-  written: { label: "as is", hint: "as written" },
-  back: { label: "back", hint: "last one first" },
-  turning: { label: "turn", hint: "there and back" },
-  jumps: { label: "jump", hint: "every third one" },
-  drawn: { label: "dice", hint: "never the same" },
+const PATH_WORDS: Record<PitchSource["path"], { label: string; hint: string }> = {
+  rise: { label: "up", hint: "low to high" },
+  fall: { label: "down", hint: "high to low" },
+  turn: { label: "turn", hint: "up and down" },
+  jumps: { label: "jump", hint: "low, high, low" },
+  walk: { label: "walk", hint: "step by step" },
+  dice: { label: "dice", hint: "anywhere" },
 };
 
 const now = () => melodics.state.get().lines[chosenLines()[0]].melody;
 const aroundMiddle = (value: number, less: string, more: string) =>
   value === MIDDLE ? "as it is" : value < MIDDLE ? less : more;
 
-type RangeId = "even" | "leaps" | "color" | "density" | "leash";
+type RangeId = "even" | "leash";
 const range = (id: RangeId, short: string, label: string, start: number, hint: string): SurfaceKnob =>
   rangeKnob({
     short,
@@ -100,6 +93,15 @@ const range = (id: RangeId, short: string, label: string, start: number, hint: s
     get: () => now()[id],
     set: (value) => change(id, (melody) => ({ ...melody, [id]: value })),
   });
+/** Whether the open line plays what was drawn for it, and nothing else since. */
+const isDrawn = ({ source }: Melody) => !!source && !source.isWritten;
+const isOwn = () => !isDrawn(now());
+/** Draws the pitches of every chosen line again. */
+const draw = (kind: string, make: (melody: Melody) => Partial<SourceSettings>) =>
+  change(kind, (melody) => withPitches(melody, make(melody), harmony.chordAt(0)));
+type SourceKnob = Omit<Parameters<typeof stepKnob>[0], "set"> & { make: (value: number) => Partial<SourceSettings> };
+const sourceKnob = ({ make, ...knob }: SourceKnob) =>
+  stepKnob({ ...knob, isSilent: isOwn(), set: (value) => draw(knob.label, () => make(value)) });
 const lengths = (steps: number) =>
   steps % STEPS ? `${steps} steps` : `${steps / STEPS} ${steps === STEPS ? "bar" : "bars"}`;
 /** A knob that turns through a list of choices. */
@@ -123,11 +125,87 @@ function choice<Id extends "listen" | "harmony" | "changes">(
 }
 
 const knobs = {
-  leaps: () => range("leaps", "Leap", "Leaps", MIDDLE, aroundMiddle(now().leaps, "closer", "wider")),
-  color: () => range("color", "Colr", "Color", MIDDLE, aroundMiddle(now().color, "chord notes", "open notes")),
-  density: () => range("density", "Dens", "Density", MIDDLE, aroundMiddle(now().density, "fewer", "more")),
+  /** The pitches, as few or as many as wanted. */
+  notes: () =>
+    sourceKnob({
+      short: "Note",
+      label: "Notes",
+      min: 1,
+      max: MOST_PITCHES,
+      get: () => sourceOf(now()).count,
+      make: (count) => ({ count }),
+      hint: "then again",
+    }),
+  spread: () =>
+    rangeKnob({
+      short: "Sprd",
+      label: "Spread",
+      get: () => sourceOf(now()).spread,
+      set: (spread) => draw("spread", () => ({ spread })),
+      start: START_SPREAD,
+      hint: sourceOf(now()).spread ? "how far apart" : "one note",
+      isSilent: isOwn(),
+    }),
+  path: () =>
+    sourceKnob({
+      short: "Path",
+      label: "Path",
+      min: 0,
+      max: PATHS.length - 1,
+      get: () => PATHS.indexOf(sourceOf(now()).path),
+      make: (at) => ({ path: PATHS[at] }),
+      text: (at) => PATH_WORDS[PATHS[at]].label,
+      hint: PATH_WORDS[sourceOf(now()).path].hint,
+    }),
+  each: () =>
+    sourceKnob({
+      short: "Each",
+      label: "Each",
+      min: 1,
+      max: MOST_EACH,
+      get: () => sourceOf(now()).each,
+      make: (each) => ({ each }),
+      hint: sourceOf(now()).each === 1 ? "plays once" : "times in a row",
+    }),
+  hits: () => {
+    const { steps } = now();
+    return stepKnob({
+      short: "Hits",
+      label: "Hits",
+      min: 0,
+      max: Math.min(MOST_HITS_A_LOOP, steps),
+      get: () => now().notes.filter(({ at }) => at < steps).length,
+      set: (count) => change("hits", (melody) => ({ ...withHits(melody, count), density: MIDDLE })),
+      hint: `in ${lengths(steps)}`,
+    });
+  },
+  color: () =>
+    rangeKnob({
+      short: "Colr",
+      label: "Color",
+      start: MIDDLE,
+      get: () => now().color,
+      set: (color) =>
+        change("color", (melody) => {
+          const next = { ...melody, color };
+          return isDrawn(melody) ? withPitches(next, {}, harmony.chordAt(0)) : next;
+        }),
+      hint: now().color === MIDDLE ? "the scale" : now().color < MIDDLE ? "chord notes" : "open notes",
+    }),
   leash: () => range("leash", "Chng", "Change", MIDDLE, now().leash ? "every round" : "repeats"),
-  even: () => range("even", "Even", "Even", 0, now().even ? "spread out" : "as written"),
+  even: () => range("even", "Even", "Even", 0, now().even ? "spread out" : "as they fell"),
+  /** Draws it all again with the same settings. Turning back finds what was there before. */
+  dice: (): SurfaceKnob => ({
+    short: "Dice",
+    label: "Dice",
+    hint: "turn for another",
+    read: () => {
+      const at = sourceOf(now()).seed % DRAWS;
+      return { text: String(at + 1), fill: at / DRAWS };
+    },
+    turn: throwDice,
+    tap: () => throwDice(),
+  }),
   octave: () =>
     stepKnob({
       short: "Oct",
@@ -142,6 +220,9 @@ const knobs = {
             ...melody,
             low: LOWS[next],
             notes: melody.notes.map((note) => ({ ...note, pitch: note.pitch + by })),
+            ...(melody.source && {
+              source: { ...melody.source, pitches: melody.source.pitches.map((pitch) => pitch + by) },
+            }),
           };
         }),
       text: (i) => String(i + 1),
@@ -168,27 +249,6 @@ const knobs = {
       set: (next) => change("shift", (melody) => shiftMelody(melody, next - mod(melody.shift, melody.steps))),
       hint: now().shift ? "steps" : "on time",
     }),
-  /** Turns through new tunes, one after another. Turning back finds the one before. */
-  tune: (): SurfaceKnob => ({
-    short: "Tune",
-    label: "New tune",
-    hint: "turn for another",
-    read: () => ({ text: String((now().seed % TUNES) + 1), fill: (now().seed % TUNES) / TUNES }),
-    turn: nextTune,
-  }),
-  loop: () => {
-    const all = now().notes.filter(({ at }) => at < now().steps).length;
-    return stepKnob({
-      short: "Loop",
-      label: "Note loop",
-      min: Math.min(1, all),
-      max: all,
-      start: all,
-      get: () => Math.min(all, now().pitchLoop ?? all),
-      set: (next) => change("loop", (melody) => ({ ...melody, pitchLoop: next >= all ? null : next })),
-      hint: now().pitchLoop ? `of ${all} notes` : "all notes",
-    });
-  },
   hold: () =>
     rangeKnob({
       short: "Hold",
@@ -198,20 +258,6 @@ const knobs = {
       set: (hold) => change("hold", (melody) => ({ ...melody, hold })),
       hint: aroundMiddle(now().hold ?? MIDDLE, "shorter", "longer"),
     }),
-  order: () => {
-    const at = () => PITCH_ORDERS.indexOf(now().order ?? "written");
-    return stepKnob({
-      short: "Ordr",
-      label: "Order",
-      min: 0,
-      max: PITCH_ORDERS.length - 1,
-      start: 0,
-      get: at,
-      set: (next) => change("order", (melody) => ({ ...melody, order: PITCH_ORDERS[next] })),
-      text: (i) => ORDERS[PITCH_ORDERS[i]].label,
-      hint: ORDERS[PITCH_ORDERS[at()]].hint,
-    });
-  },
   accents: () => {
     const { accents } = now();
     const steps = accents.length || STEPS;
@@ -227,38 +273,6 @@ const knobs = {
   },
 };
 
-const backKnob = () =>
-  buttonKnob({
-    short: "Undo",
-    label: "Undo",
-    isOff: !canUndo(),
-    press() {
-      undo();
-      return "Undo";
-    },
-  });
-/** Turns through the ideas of the open page, and a tap keeps the one that plays. */
-const ideaKnob = (): SurfaceKnob => {
-  const ideas = ideasNow();
-  const at = () => ideas.findIndex(({ id }) => id === trying.get()?.id);
-  return {
-    short: "Idea",
-    label: "Idea",
-    hint: at() < 0 ? "turn to try" : "tap to keep",
-    read: () => ({ text: ideas[at()]?.name ?? "none", fill: (at() + 1) / Math.max(1, ideas.length) }),
-    turn(steps) {
-      const next = Math.max(-1, Math.min(ideas.length - 1, at() + steps));
-      if (next < 0) dropIdea();
-      else if (next !== at()) tryIdea(ideas[next]);
-    },
-    tap() {
-      const name = ideas[at()]?.name;
-      keepIdea();
-      return name && `Kept ${name}`;
-    },
-    reset: dropIdea,
-  };
-};
 const lineKnob = () =>
   stepKnob({
     short: "Line",
@@ -272,34 +286,19 @@ const lineKnob = () =>
 /** Opens a line, or every line that plays with the number after the last one. */
 export const chooseLine = (line: number) => setTools(line === MOST_LINES ? { forAll: true } : { line, forAll: false });
 
-const coreKnobs = (): SurfaceKnob[] => [
-  ideaKnob(),
-  knobs.tune(),
-  knobs.leaps(),
-  { ...knobs.color(), second: choice("harmony", "Chrd", "Chords", HARMONY) },
-  knobs.octave(),
-  { ...knobs.density(), second: choice("listen", "Lstn", "Listens", LISTEN) },
-  knobs.even(),
-  { ...knobs.length(), second: knobs.hold() },
-  knobs.later(),
-  { ...knobs.loop(), second: knobs.order() },
-  knobs.accents(),
-  choice("changes", "What", "What changes", CHANGES),
-  knobs.leash(),
-  backKnob(),
-  lineKnob(),
-  muteKnob(partOf(tools.get().line)),
-];
-/** The dials of the Knobs page, a row each: the notes, the way through them, the rhythm, and how it lives. */
-export const dials = () => [
-  ...[knobs.tune(), knobs.leaps(), knobs.color(), knobs.octave()],
-  ...[knobs.loop(), knobs.order(), knobs.hold(), choice("harmony", "Chrd", "Chords", HARMONY)],
-  ...[knobs.density(), knobs.even(), knobs.length(), knobs.later()],
+/**
+ * The 16 knobs of a line, a row each: its pitches, where they lie, its rhythm, and its touch. An E16 has the same, with
+ * the line to open and what changes under a held knob.
+ */
+export const shapeKnobs = (): SurfaceKnob[] => [
+  ...[knobs.notes(), knobs.spread(), knobs.path(), knobs.each()],
+  ...[knobs.octave(), knobs.color(), choice("harmony", "Chrd", "Chords", HARMONY), { ...knobs.dice(), reset: undo }],
+  ...[knobs.hits(), knobs.even(), knobs.length(), knobs.later()],
   ...[
+    knobs.hold(),
     knobs.accents(),
-    choice("listen", "Lstn", "Listens", LISTEN),
-    choice("changes", "What", "What changes", CHANGES),
-    knobs.leash(),
+    { ...knobs.leash(), second: choice("changes", "What", "What changes", CHANGES) },
+    { ...choice("listen", "Lstn", "Listens", LISTEN), second: lineKnob() },
   ],
 ];
 
@@ -374,7 +373,7 @@ const partOf = (id: LineId): Part => ({
 });
 
 registerSurface("melodics", {
-  core: coreKnobs,
+  core: shapeKnobs,
   write: () => Array.from({ length: NOTE_KNOBS }, (_, i) => noteKnob(tools.get().line, i)),
   parts: () => LINE_NAMES.map((_, id) => partOf(id)),
   player: melodicsPlayer,
@@ -391,8 +390,8 @@ for (const [line, channel] of CORE_CHANNELS.entries()) {
   setControllerPage(
     channel,
     Array.from({ length: NOTE_KNOBS }, (_, i) => ({
-      turn: (steps) => withLine(line, () => coreKnobs()[i].turn(steps)),
-      press: () => withLine(line, () => void (coreKnobs()[i].tap ?? coreKnobs()[i].reset)?.()),
+      turn: (steps) => withLine(line, () => shapeKnobs()[i].turn(steps)),
+      press: () => withLine(line, () => void (shapeKnobs()[i].tap ?? shapeKnobs()[i].reset)?.()),
     })),
     [],
   );

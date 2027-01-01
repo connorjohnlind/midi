@@ -8,7 +8,11 @@ import {
   Notes,
   putNote,
   removeNote,
+  sourceOf,
   STEPS,
+  withHits,
+  withSeed,
+  written,
 } from "@connorjohnlind/midi";
 import { controllerName } from "../../controller.ts";
 import { controls, device, harmony, transport } from "../../services.ts";
@@ -26,9 +30,9 @@ import {
   trying,
   tryLines,
 } from "./melodics.ts";
-import { type Idea, type IdeaGroup, ideasFor, newTune } from "./ideas.ts";
+import { type Idea, type IdeaGroup, ideasFor } from "./ideas.ts";
 
-export type MelodicsPage = "ideas" | "knobs" | "keys";
+export type MelodicsPage = "shape" | "keys" | "ideas";
 export const LINE_NAMES = ["Line A", "Line B", "Line C", "Line D"];
 export const NEW_LENGTHS = [1, 2, 3, 4, 8, 16];
 const MOST_SEED = 2 ** 31;
@@ -39,11 +43,9 @@ const HIGHEST_PRESS = 16;
 
 /** How the page is set. The screen and an E16 share it. */
 export const tools = createValue({
-  page: "ideas" as MelodicsPage,
+  page: "shape" as MelodicsPage,
   /** Which ideas are offered. */
-  group: "new" as IdeaGroup,
-  /** Which new tunes are offered. */
-  seed: randomSeed(),
+  group: "line" as IdeaGroup,
   /** Which version of each idea is offered, from 0, the plainest. */
   take: 0,
   line: 0 as LineId,
@@ -80,15 +82,15 @@ export const ideasNow = (): Idea[] =>
     tools.get().line,
     chosenLines(),
     harmony.key.get(),
-    tools.get(),
+    tools.get().take,
   );
 export const tryIdea = ({ id, lines }: Idea) => tryLines(id, lines);
 /** Other versions of the ideas that are open. */
 export function moreIdeas() {
-  const { group, take } = tools.get();
+  const { take } = tools.get();
   // What was tried goes, since its version is no longer on the page.
   dropIdea();
-  setTools(group === "new" ? { seed: randomSeed() } : { take: take + 1 });
+  setTools({ take: take + 1 });
 }
 /** Opens another way to work. What plays now, a tried idea too, goes along as the start. */
 export function openPage(part: { page?: MelodicsPage; group?: IdeaGroup }) {
@@ -128,15 +130,17 @@ export function placeSound(
 ) {
   const { step = sound.step, note = sound.note, length = sound.length } = to;
   edit(kind, [id], (melody) =>
-    putNote(without(melody, sound), { at: mod(step, melody.steps), length, pitch: note, pinned: true }),
+    putNote(without(written(melody), sound), { at: mod(step, melody.steps), length, pitch: note, pinned: true }),
   );
 }
 export const putAt = (id: LineId, step: number, note: number, length: number, kind = "") =>
-  edit(kind, [id], (melody) => putNote(melody, { at: mod(step, melody.steps), length, pitch: note, pinned: true }));
+  edit(kind, [id], (melody) =>
+    putNote(written(melody), { at: mod(step, melody.steps), length, pitch: note, pinned: true }),
+  );
 /** Takes a note out. One the rules added becomes yours instead, since they would add it again. */
 export function tapSound(id: LineId, sound: MelodySound) {
   if (sound.isAdded) return placeSound(id, "", sound);
-  edit("", [id], (melody) => without(melody, sound));
+  edit("", [id], (melody) => without(written(melody), sound));
 }
 /** Puts a hit on an empty step, on the note before it, or takes a hit out. */
 export function tapStep(id: LineId, step: number) {
@@ -155,9 +159,16 @@ export const togglePin = (id: LineId, sound: MelodySound) => {
   }));
 };
 
-/** Plays another tune in place of each chosen line. */
-export const nextTune = (by = 1) =>
-  change("tune", (melody) => newTune(melody, mod(melody.seed + by, MOST_SEED), harmony.chordAt(0)));
+/** Draws other pitches and hits for each chosen line, with the settings it has. A line without any gets a few. */
+export const throwDice = (by = 1) =>
+  change("dice", (melody) =>
+    withSeed(
+      melody.notes.length ? melody : withHits(melody, FIRST_HITS),
+      mod(sourceOf(melody).seed + by, MOST_SEED),
+      harmony.chordAt(0),
+    ),
+  );
+const FIRST_HITS = 5;
 export const clearLines = () => change("", (melody) => ({ ...melody, notes: [] }));
 
 /** Plays a note once, unless the line is playing already. */
@@ -169,8 +180,8 @@ export function hear(id: LineId, note: number) {
 }
 
 /** The pitches the open line turns over, in order, when they were given to it. */
-export function fedPitches({ notes, pitchLoop, harmony, order }: Melody): number[] {
-  if (harmony !== "stay" || !pitchLoop || order !== "written") return [];
+export function fedPitches({ notes, pitchLoop, harmony, source }: Melody): number[] {
+  if (harmony !== "stay" || !pitchLoop || source) return [];
   return notes.slice(0, pitchLoop).map(({ pitch }) => pitch);
 }
 /** How many pitches the open line has room for: one for each note of its rhythm. */
@@ -180,13 +191,14 @@ export const feed = (pitches: number[]) =>
   edit("feed", [tools.get().line], (melody) =>
     pitches.length ? feedPitches(melody, pitches) : { ...melody, pitchLoop: null },
   );
-/** Another rhythm for the same pitches: some hits to a bar, as evenly as they go. */
+const OTHER_HITS = 7;
+/** Another rhythm for the same pitches. */
 export function otherRhythm() {
   const { line } = tools.get();
   const { melody } = melodics.state.get().lines[line];
   const fed = fedPitches(melody);
   const seed = randomSeed();
-  const { notes } = newTune({ ...melody, notes: [] }, seed, harmony.chordAt(0));
+  const { notes } = withHits({ ...melody, source: undefined, notes: [], seed }, Math.max(OTHER_HITS, fed.length));
   const pitches = fed.length ? fed : melody.notes.map(({ pitch }) => pitch).slice(0, MOST_FED);
   if (pitches.length) edit("", [line], () => feedPitches({ ...melody, notes, seed }, pitches));
 }

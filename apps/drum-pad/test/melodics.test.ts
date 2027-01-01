@@ -13,7 +13,6 @@ import {
   ideasNow,
   keyboardChannel,
   moreIdeas,
-  nextTune,
   openBar,
   openPage,
   otherRhythm,
@@ -23,11 +22,12 @@ import {
   shownBar,
   tapSound,
   tapStep,
+  throwDice,
   tools,
   tryIdea,
   writeKey,
 } from "../src/tabs/melodics/actions.ts";
-import { dials } from "../src/tabs/melodics/controls.ts";
+import { shapeKnobs } from "../src/tabs/melodics/controls.ts";
 import {
   dropIdea,
   edit,
@@ -51,8 +51,8 @@ beforeEach(() => {
   dropIdea();
   melodics.state.set(melodicsStart(homeChord(harmony.key.get())));
   setTools({
-    page: "ideas",
-    group: "notes",
+    page: "shape",
+    group: "line",
     line: 0,
     forAll: false,
     cursor: 0,
@@ -80,7 +80,7 @@ test("opening another page changes nothing that is heard, and Undo still goes ba
   const before = heard();
   tryIdea(ideasNow()[0]);
   const tried = heard();
-  for (const page of ["knobs", "keys", "ideas"] as const) {
+  for (const page of ["shape", "keys", "ideas"] as const) {
     openPage({ page });
     assert.deepEqual(heard(), tried, page);
   }
@@ -92,7 +92,7 @@ test("opening another page changes nothing that is heard, and Undo still goes ba
 test("every idea offered changes what is heard, in every group", () => {
   const read = () => melodics.state.get().lines.map(({ muted }, id) => (muted ? null : heard(id)));
   const before = read();
-  for (const group of ["notes", "rhythm", "lines", "new"] as const) {
+  for (const group of ["line", "lines"] as const) {
     openPage({ group });
     const ideas = ideasNow();
     assert.ok(ideas.length >= 4, group);
@@ -104,20 +104,19 @@ test("every idea offered changes what is heard, in every group", () => {
   }
 });
 
-test("a dial back at its start leaves the tune as it was, and New tune turned back finds it again", () => {
-  nextTune();
+test("a dial back at its start leaves the tune as it was, and the dice turned back finds it again", () => {
+  throwDice();
   const before = heard();
-  for (const at of [1, 2, 4, 5, 6, 8, 15]) {
-    const { turn, reset, label } = dials()[at];
-    // Order has its start at one end.
-    turn(label === "Order" ? 1 : -50);
+  for (const name of ["Spread", "Color", "Hold", "Change"]) {
+    const { turn, reset, label } = shapeKnobs().find(({ label }) => label === name)!;
+    turn(-50);
     assert.notDeepEqual(heard(), before, label);
     reset!();
     assert.deepEqual(heard(), before, label);
   }
-  nextTune(3);
+  throwDice(3);
   assert.notDeepEqual(heard(), before);
-  nextTune(-3);
+  throwDice(-3);
   assert.deepEqual(heard(), before);
 });
 
@@ -134,10 +133,11 @@ test("a note placed by hand is heard every round, through knobs, ideas and roads
   isThere("as written");
   change("", (melody) => ({ ...melody, leash: 1, leaps: 1, color: 0, density: 0.1, even: 1 }));
   isThere("with knobs");
-  nextTune();
+  throwDice();
   isThere("in a new tune");
-  openPage({ page: "ideas", group: "notes" });
-  for (const idea of ideasNow()) {
+  openPage({ page: "ideas", group: "line" });
+  // At another speed, every note moves.
+  for (const idea of ideasNow().filter(({ name }) => !name.startsWith("Twice"))) {
     tryIdea(idea);
     isThere(idea.name);
     dropIdea();
@@ -145,16 +145,16 @@ test("a note placed by hand is heard every round, through knobs, ideas and roads
 });
 
 test("every dial changes the tune, and Others makes the same ideas in another way", () => {
-  nextTune();
+  throwDice();
   const read = () => JSON.stringify(melodyOf());
-  assert.equal(dials().length, 16);
-  for (const at of dials().keys()) {
+  assert.equal(shapeKnobs().length, 16);
+  for (const at of shapeKnobs().keys()) {
     const before = read();
-    dials()[at].turn(1);
-    if (read() === before) dials()[at].turn(-1);
-    assert.notEqual(read(), before, dials()[at].label);
+    shapeKnobs()[at].turn(1);
+    if (read() === before) shapeKnobs()[at].turn(-1);
+    assert.notEqual(read(), before, shapeKnobs()[at].label);
   }
-  for (const group of ["notes", "rhythm", "lines", "new"] as const) {
+  for (const group of ["line", "lines"] as const) {
     openPage({ group });
     const first = ideasNow();
     const sounds = new Set<string>();
@@ -222,20 +222,19 @@ test("a tap adds a note, takes one out, or makes one yours that a round added", 
 });
 
 test("one turn of many steps is undone at once, and every other change by itself", () => {
-  const { leaps } = melodyOf();
-  const leapsDial = () => dials()[1];
-  for (let i = 0; i < 5; i++) leapsDial().turn(1);
+  const { color } = melodyOf();
+  for (let i = 0; i < 5; i++) shapeKnobs()[5].turn(1);
   clearLines();
   undo();
-  assert.ok(melodyOf().leaps > leaps && melodyOf().notes.length);
+  assert.ok(melodyOf().color > color && melodyOf().notes.length);
   undo();
-  assert.equal(melodyOf().leaps, leaps);
+  assert.equal(melodyOf().color, color);
 });
 
 test("All changes every line that plays, and no line that is muted", () => {
   setTools({ forAll: true });
   assert.deepEqual(chosenLines(), [0, 1]);
-  nextTune();
+  throwDice();
   change("", (melody) => ({ ...melody, density: 0.2 }));
   assert.deepEqual(
     melodics.state.get().lines.map(({ melody }) => melody.density),
@@ -246,10 +245,10 @@ test("All changes every line that plays, and no line that is muted", () => {
 test("each line can be shaped with the others, and tells when it repeats", () => {
   const lineOf = () => partsOf("melodics").find(({ label }) => label === "Line A")!.line!;
   change("", (melody) => ({ ...melody, leash: 0 }));
-  assert.equal(lineOf().repeats(), 32);
+  assert.equal(lineOf().repeats(), null, "its 7 pitches meet its 11 hits much later");
   lineOf().setCycle(12);
   assert.deepEqual([lineOf().cycle, lineOf().repeats()], [12, null]);
-  change("", (melody) => ({ ...melody, accents: [], harmony: "stay" }));
+  change("", (melody) => ({ ...melody, accents: [], harmony: "stay", source: undefined }));
   assert.equal(lineOf().repeats(), 12);
   const hits = () => Array.from({ length: 12 }, (_, step) => +!!lineOf().velocityAt(step));
   const before = hits();

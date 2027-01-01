@@ -6,6 +6,7 @@ import {
   identify,
   type LoopChord,
   moveVoice,
+  nameOf,
   PLAY_START,
   type PlayKnobs,
   Transport,
@@ -13,6 +14,7 @@ import {
 import {
   addChord,
   chords,
+  heardLoop,
   hearing,
   changeNotes,
   chordsPlayer,
@@ -52,7 +54,7 @@ import { shiftWindow, voiceFor, windowFor } from "../src/tabs/chords/keys.ts";
 import { createChordPlay, createChordTakePlay, type Performance, soundingAt } from "../src/tabs/chords/player.ts";
 import { harmony, transport } from "../src/services.ts";
 import { saved } from "../src/settings.ts";
-import { core } from "../src/tabs/chords/controls.ts";
+import { pulseKnobs, setScope, shapeKnobs } from "../src/tabs/chords/controls.ts";
 import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
 import { addBetween, tools, tryLine } from "../src/tabs/chords/tools.ts";
 import "../src/tabs/drums/controls.ts";
@@ -601,9 +603,33 @@ test("knobs that are gone leave no trace", () => {
   assert.deepEqual(chords.get().play, { ...PLAY_START, color: 0.75 });
 });
 
+test("Shape changes the open chord or all of them from the same places, and the next chord starts as a copy", () => {
+  openLoop([Cm, E]);
+  const knob = (short: string) => shapeKnobs().find((each) => each?.short === short)!;
+  setScope("chord");
+  assert.equal(shapeKnobs().filter(Boolean).length, 16);
+  knob("Root").turn(5);
+  assert.deepEqual([nameOf(chords.get().loop[0].notes), chords.get().loop[1]], ["Fm", E]);
+  const places = () => shapeKnobs().map((each) => each?.label);
+  const own = places();
+  knob("New").tap!();
+  assert.deepEqual([chords.get().loop.length, chords.get().selected], [3, 1]);
+  assert.deepEqual(chords.get().loop[1].notes, chords.get().loop[0].notes);
+  setScope("loop");
+  places().forEach((label, i) => {
+    if (label && ["Color", "Shade", "Register", "Spread", "Linger", "Strum"].includes(label))
+      assert.equal(own[i], label);
+  });
+  knob("Rgst").turn(1);
+  const heard = heardLoop();
+  setScope("chord");
+  assert.deepEqual(chords.get().loop, heard, "what is heard is written before one chord is changed");
+});
+
 test("on an E16 one click is one step, and taps mute, undo and keep", () => {
   openLoop([Cm, E]);
-  const knob = (short: string) => core().find((each) => each?.short === short)!;
+  setScope("loop");
+  const knob = (short: string) => [...pulseKnobs(), ...shapeKnobs()].find((each) => each?.short === short)!;
   knob("Hits").turn(5);
   knob("Loop").turn(-3);
   knob("Push").turn(3);
@@ -611,16 +637,16 @@ test("on an E16 one click is one step, and taps mute, undo and keep", () => {
     ["Hits", "Loop", "Push"].map((short) => knob(short).read().text),
     ["5", "13", "+3"],
   );
-  assert.equal(knob("Hits").tap!(), "Chords muted");
+  assert.equal(knob("Mute").tap!(), "Chords muted");
   assert.equal(chords.get().muted, true);
-  knob("Hits").tap!();
-  assert.equal(knob("Keep").tap!(), "No changes");
+  knob("Mute").tap!();
+  assert.equal(knob("Keep").isOff, true);
   knob("Rgst").turn(1);
-  assert.equal(knob("Keep").tap!(), "Kept");
+  knob("Keep").tap!();
   assert.notDeepEqual(chords.get().loop, [Cm, E]);
   knob("Undo").tap!();
   assert.deepEqual(chords.get().loop, [Cm, E]);
-  for (const each of core()) {
+  for (const each of [...pulseKnobs(), ...shapeKnobs()]) {
     if (!each) continue;
     for (const { short, read } of each.second ? [each, each.second] : [each]) {
       assert.ok(short.length <= 4);

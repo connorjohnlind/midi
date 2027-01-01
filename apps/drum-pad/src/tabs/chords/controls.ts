@@ -1,8 +1,11 @@
 import {
+  buttonKnob,
   cycleKnob,
   cycleOf,
   shiftOf,
+  MAX_CHORDS,
   MOST_HITS,
+  muteKnob,
   PLAY_START,
   type PlayKnobId,
   rangeKnob,
@@ -11,6 +14,7 @@ import {
 import { setControllerPage } from "../../controller.ts";
 import { goToPage, knobPage, registerSurface } from "../../surface.ts";
 import {
+  addChord,
   chords,
   chordsPlayer,
   chordsTake,
@@ -26,7 +30,7 @@ import {
   undo,
   undoable,
 } from "./chords.ts";
-import { nameOfKnob, PLAY_KNOBS, playText, WRITE_KNOBS } from "./knobs.ts";
+import { CHORD_KNOBS, nameOfKnob, PLAY_KNOBS, playText, WRITE_KNOBS } from "./knobs.ts";
 import { CHORDS_PAGES, type ChordsPage, setTools, tools } from "./tools.ts";
 
 const PLAY_CHANNEL = 4;
@@ -63,6 +67,7 @@ const SHORT: Record<string, string> = {
   spread: "Sprd",
   linger: "Lngr",
   register: "Rgst",
+  root: "Root",
   shade: "Shad",
   drift: "Drft",
   voices: "Vces",
@@ -111,75 +116,126 @@ export function anotherPulse(by: 1 | -1) {
   if (!play.hits) setPlayKnob("hits", 0.35);
 }
 
-function toggleMute() {
-  const { muted } = chords.get();
-  setMuted(!muted);
-  return `Chords ${muted ? "on" : "muted"}`;
-}
+const undoKnob = (): SurfaceKnob => ({
+  short: "Undo",
+  label: "Undo",
+  isButton: true,
+  isOff: !lastChange(),
+  read: () => ({ text: "", fill: lastChange() ? 1 : 0 }),
+  turn: (steps) => void (steps < 0 && undo()),
+  tap() {
+    const before = lastChange();
+    undo();
+    return before ? "Undone" : "No changes";
+  },
+});
 
-/** The knobs of the first page on an E16's screen. */
-export const core = (): (SurfaceKnob | null)[] => [
-  play("hits", { tap: toggleMute }),
-  play("cycle"),
-  play("apart"),
-  play("change"),
-  play("ring"),
-  play("echo"),
-  play("strum", { second: play("linger") }),
-  play("push", { second: play("shift") }),
-  play("color", { second: play("shade") }),
-  {
-    short: "Undo",
-    label: "Undo",
-    isButton: true,
-    isOff: !lastChange(),
-    read: () => ({ text: "", fill: lastChange() ? 1 : 0 }),
-    turn: (steps) => void (steps < 0 && undo()),
-    tap() {
-      const before = lastChange();
-      undo();
-      return before ? "Undone" : "No changes";
-    },
-  },
-  play("register", { second: play("spread") }),
-  play("voices", { second: play("drift", { hint: chords.get().split ? "" : "voices apart" }) }),
-  play("even"),
-  {
-    short: "Othr",
-    label: "Another",
-    isButton: true,
-    read: () => ({ text: String(chords.get().pulse.seed), fill: 0 }),
-    turn: (steps) => anotherPulse(steps < 0 ? -1 : 1),
-    tap: () => (anotherPulse(1), "Another rhythm"),
-  },
-  null,
-  null,
-  {
-    short: "Keep",
-    label: "Keep",
-    isButton: true,
-    isOff: !isKeepable(chords.get()),
-    read: () => ({ text: "", fill: isKeepable(chords.get()) ? 1 : 0 }),
-    turn() {},
-    tap() {
-      const before = isKeepable(chords.get());
-      keepPlay();
-      return before ? "Kept" : "No changes";
-    },
-  },
+/** A knob of the open chord. */
+function own(id: string, hint = ""): SurfaceKnob {
+  const state = chords.get();
+  const { label, read, turn, press, voice } = CHORD_KNOBS[id];
+  return {
+    short: SHORT[id],
+    label,
+    hint,
+    read: () => read(shownLoop(chords.get())[chords.get().selected]),
+    turn,
+    tap: () => void press(),
+    isChosen: voice !== undefined && voice === state.voice,
+    isPinned: voice !== undefined && shownLoop(state)[state.selected].pins[voice],
+  };
+}
+const canAdd = () => chords.get().loop.length < MAX_CHORDS;
+/**
+ * The 16 knobs of Shape: for the open chord its voices, what it is, how it lies and its place in the loop. For every
+ * chord the same places do the same to all of them, and the ones that only make sense for one are empty.
+ */
+export const shapeKnobs = (): (SurfaceKnob | null)[] =>
+  tools.get().scope === "chord"
+    ? [
+        ...[own("voice1"), own("voice2"), own("voice3"), own("voice4")],
+        ...[own("voice0"), own("root", "nearest notes"), own("color", "bare to rich"), own("shade", "dark to bright")],
+        ...[
+          own("register", "turns it over"),
+          own("spread", "close to wide"),
+          own("shift", "all of it"),
+          own("linger", "arrives late"),
+        ],
+        ...[
+          own("length", "beats"),
+          play("strum", { hint: "every chord" }),
+          own("chord", "open"),
+          buttonKnob({ short: "New", label: "Add chord", hint: "from this one", isOff: !canAdd(), press: addChord }),
+        ],
+      ]
+    : [
+        ...[
+          play("voices", { hint: "how many" }),
+          play("drift", { hint: chords.get().split ? "out of tune" : "voices apart" }),
+          null,
+          null,
+        ],
+        ...[null, null, play("color", { hint: "bare to rich" }), play("shade", { hint: "dark to bright" })],
+        ...[
+          play("register", { hint: "turns it over" }),
+          play("spread", { hint: "close to wide" }),
+          null,
+          play("linger", { hint: "arrives late" }),
+        ],
+        ...[
+          null,
+          play("strum", { hint: "one by one" }),
+          null,
+          buttonKnob({
+            short: "Keep",
+            label: "Keep",
+            hint: "write it down",
+            isOff: !isKeepable(chords.get()),
+            press: keepPlay,
+          }),
+        ],
+      ];
+const diceKnob = (): SurfaceKnob => ({
+  short: "Dice",
+  label: "Dice",
+  hint: "turn for another",
+  read: () => ({ text: String(chords.get().pulse.seed), fill: (chords.get().pulse.seed % 100) / 100 }),
+  turn: (steps) => anotherPulse(steps < 0 ? -1 : 1),
+  tap: () => (anotherPulse(1), "Another rhythm"),
+});
+/** The 16 places of Pulse: when the chords are struck, how the strikes sound, and how they meet the beat. */
+export const pulseKnobs = (): (SurfaceKnob | null)[] => [
+  ...[
+    play("hits", { hint: "in a bar" }),
+    play("cycle", { hint: "steps" }),
+    play("even", { hint: "spread out" }),
+    play("shift", { hint: "steps later" }),
+  ],
+  ...[
+    play("change", { hint: "every bar" }),
+    play("apart", { hint: "voices split" }),
+    play("ring", { hint: "how long" }),
+    play("echo", { hint: "repeats" }),
+  ],
+  ...[play("push", { hint: "before the beat" }), diceKnob(), null, null],
+  ...[null, null, muteKnob({ short: "Mute", label: "Chords", muted: chords.get().muted, setMuted }), undoKnob()],
 ];
 
-/** The pages of the screen, with the page of an E16 that has the same work. */
-const SURFACE_PAGES = { write: "write", pulse: "core", shape: "more" } as const;
+/** The pages of the screen, with the page of an E16 that has the same work. Ideas need the screen. */
+const SURFACE_PAGES = { shape: "core", write: "core", pulse: "write" } as const;
 
-/** Opens a page. The next chord is found from what is heard, so Write starts by writing it into the loop. */
+/** Opens a page. A chord is changed from what is heard, so it is written into the loop first. */
 function open(page: ChordsPage) {
-  if (page === "write") keepPlay();
+  if (page === "write" || tools.get().scope === "chord") keepPlay();
   setTools({ page });
 }
 export function showPage(page: ChordsPage) {
   open(page);
   goToPage(SURFACE_PAGES[page]);
+}
+export function setScope(scope: "chord" | "loop") {
+  if (scope === "chord") keepPlay();
+  setTools({ scope });
 }
 let shownInstrument = knobPage.get().instrument;
 // Turning the page on an E16 turns it here. Coming from another tab, each stays on its own.
@@ -187,25 +243,14 @@ knobPage.onChange(({ instrument, page }) => {
   const before = shownInstrument;
   shownInstrument = instrument;
   if (instrument !== "chords" || before !== instrument) return;
+  if (SURFACE_PAGES[tools.get().page] === page) return;
   const found = CHORDS_PAGES.find((each) => SURFACE_PAGES[each] === page);
-  if (found && found !== tools.get().page) open(found);
+  if (found) open(found);
 });
 
 registerSurface("chords", {
-  core,
-  write() {
-    const state = chords.get();
-    const chord = shownLoop(state)[state.selected];
-    return WRITE_KNOBS.map(({ id, label, read, turn, press, voice }) => ({
-      short: SHORT[id],
-      label,
-      read: () => read(chord),
-      turn,
-      tap: () => void press(),
-      isChosen: voice === state.voice,
-      isPinned: voice !== undefined && chord.pins[voice],
-    }));
-  },
+  core: shapeKnobs,
+  write: pulseKnobs,
   parts() {
     const state = chords.get();
     const { play, muted } = state;

@@ -80,7 +80,7 @@ test("without accents, notes are as loud as they were written", () => {
   ];
   const { ordered } = play(16, (melodics) => {
     const { melody } = melodics.state.get().lines[0];
-    melodics.change(0, { melody: { ...melody, notes, steps: 16, accents: [], harmony: "stay" } });
+    melodics.change(0, { melody: { ...melody, source: undefined, notes, steps: 16, accents: [], harmony: "stay" } });
     melodics.change(1, { muted: true });
   });
   assert.deepEqual(

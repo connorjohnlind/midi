@@ -4,6 +4,7 @@
  * placed by hand where they are.
  */
 import { type Around, type Melody, type MelodyNote, MOST_MELODY_STEPS, withPins } from "./melody.ts";
+import { written } from "./melodySource.ts";
 import { random, STEPS } from "./rhythm.ts";
 import { gcd, KEYS_ABOVE, mod, moveBy, nearest, onKeys, rubs, stepsBetween } from "./scale.ts";
 
@@ -251,8 +252,9 @@ export type MelodyMove = keyof typeof MOVES;
 export const MELODY_MOVES = Object.keys(MOVES) as MelodyMove[];
 
 /** Makes one move. Returns null when it would change nothing. */
-export function moveMelody(melody: Melody, move: MelodyMove, over: MoveOver): Melody | null {
-  if (!melody.notes.length) return null;
+export function moveMelody(from: Melody, move: MelodyMove, over: MoveOver): Melody | null {
+  if (!from.notes.length) return null;
+  const melody = written(from);
   const make: Move = MOVES[move];
   const made = make(melody, over);
   const next = made && withPins(melody, made);

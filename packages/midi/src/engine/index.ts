@@ -6,6 +6,7 @@ export * from "./harmony.ts";
 export * from "./melodics.ts";
 export * from "./melody.ts";
 export * from "./melodyMoves.ts";
+export * from "./melodySource.ts";
 export * from "./melodyTogether.ts";
 export * from "./notes.ts";
 export * from "./pulse.ts";

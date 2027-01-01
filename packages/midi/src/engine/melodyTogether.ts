@@ -1,5 +1,6 @@
 /** Changes to several lines at once, all made from one of them. Each line keeps its own 25 keys. */
 import { type Melody, type MelodyNote, MOST_MELODY_STEPS, withPins } from "./melody.ts";
+import { written } from "./melodySource.ts";
 import { type MoveOver, way } from "./melodyMoves.ts";
 import { mod, moveBy, nearest, onKeys } from "./scale.ts";
 
@@ -128,7 +129,7 @@ export function moveTogether(
   move: TogetherMove,
   over: MoveOver,
 ): Melody[] | null {
-  const from = melodies[id];
+  const from = written(melodies[id]);
   if (!others.length || !from.notes.length) return null;
   const make: Together = TOGETHER[move];
   const made = [...melodies];

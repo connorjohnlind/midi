@@ -6,12 +6,24 @@ import {
   identify,
   line,
   MAX_CHORDS,
+  mod,
   scalesFor,
   shades,
   shift,
   turnTo,
 } from "@connorjohnlind/midi";
-import { changeLoop, changeNotes, chords, hear, keepTrying, selectChord, setBars, tryDoor, tryLoop } from "./chords.ts";
+import {
+  changeLoop,
+  changeNotes,
+  chords,
+  hear,
+  keepTrying,
+  selectChord,
+  setBars,
+  setChord,
+  tryDoor,
+  tryLoop,
+} from "./chords.ts";
 import type { Idea } from "./ideas.ts";
 
 /** How doors are grouped, by how many notes the two plain chords share. */
@@ -27,13 +39,17 @@ export const WALKS = [
 ];
 
 /** The pages of controls, in the order of the bar. */
-export const CHORDS_PAGES = ["write", "pulse", "shape"] as const;
+export const CHORDS_PAGES = ["shape", "write", "pulse"] as const;
 export type ChordsPage = (typeof CHORDS_PAGES)[number];
 
 /** How the tools are set. The knobs and the screen share it. */
 export const tools = createValue({
-  /** What is worked on: the chords, their rhythm, or the mood of the loop. */
-  page: "write" as ChordsPage,
+  /** What is worked on: a chord with 16 knobs, ideas for it and the next one, or the rhythm. */
+  page: "shape" as ChordsPage,
+  /** What Shape changes: the open chord, or all of them. */
+  scope: "chord" as "chord" | "loop",
+  /** What Write has ideas for. */
+  part: "change" as "change" | "next" | "loop",
   /** Its place in `REACHES`. */
   reach: 2,
   /** The line being tried, by its place in `WALKS`. */
@@ -150,6 +166,13 @@ export function turnLine(by: number) {
 export function turnChord(by: number) {
   const { selected, loop } = chords.get();
   selectChord(Math.max(0, Math.min(loop.length - 1, selected + by)));
+}
+
+/** Puts the same kind of chord on another root, with every voice going to the nearest note. */
+export function turnRoot(by: number) {
+  const { root, type } = identify(selectedChord().notes);
+  if (!type) return turnShift(by);
+  setChord(mod(root + by, 12), type.id, "root");
 }
 
 export const hearSelected = () => hear([chords.get().selected]);

@@ -1,12 +1,11 @@
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import type { ComponentType } from "react";
-import { Group } from "../../Group.tsx";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
-import { chords, isKeepable, keepPlay, undoable } from "./chords.ts";
-import { play, showPage } from "./controls.ts";
-import { Pulse } from "./Pulse.tsx";
-import { CHORDS_PAGES, type ChordsPage, tools } from "./tools.ts";
+import { chords, undoable } from "./chords.ts";
+import { pulseKnobs, setScope, shapeKnobs, showPage } from "./controls.ts";
+import { Strikes } from "./Strikes.tsx";
+import { CHORDS_PAGES, type ChordsPage, setTools, tools } from "./tools.ts";
 import { Write } from "./Write.tsx";
 
 const PAGES = CHORDS_PAGES.map((value) => ({
@@ -14,7 +13,7 @@ const PAGES = CHORDS_PAGES.map((value) => ({
   label: value[0].toUpperCase() + value.slice(1),
 }));
 
-/** Three ways to work on the same loop: finding chords, setting them in motion, and shaping them all. */
+/** Three ways to work on the same loop: 16 knobs on its chords, ideas for where to go, and their rhythm. */
 export const Controls = () => {
   const { page } = useValue(tools);
   const Shown = SHOWN[page];
@@ -44,29 +43,45 @@ const PulsePage = () => {
   useKnobs();
   return (
     <div className="groups">
-      <Pulse />
-      <Places isLarge name="strikes" knobs={(["hits", "cycle", "apart", "change"] as const).map((id) => play(id))} />
-      <Places isLarge name="sound" knobs={(["even", "ring", "echo", "push"] as const).map((id) => play(id))} />
+      <Strikes />
+      <Places name="pulse" knobs={pulseKnobs()} />
     </div>
   );
 };
 
-/** Changes heard at once and written down only with Keep. */
+const SCOPES = [
+  { value: "chord", label: "This chord" },
+  { value: "loop", label: "Every chord" },
+];
+/** A chord under 16 knobs, with nothing suggested. The next one starts as a copy, or as an idea of Write. */
 const Shape = () => {
   useKnobs();
+  const { scope } = useValue(tools);
   return (
     <div className="groups">
-      <Group title="The notes of every chord">
-        <Places isLarge name="notes" knobs={[play("color"), play("shade"), play("register"), play("spread")]} />
-      </Group>
-      <Group title="How the voices move">
-        <Places isLarge name="voices" knobs={[play("voices"), play("linger"), play("drift"), play("strum")]} />
-      </Group>
-      <Button type="button" disabled={!isKeepable(chords.get())} onClick={keepPlay}>
-        Keep in the loop
-      </Button>
+      <Toggle
+        options={SCOPES}
+        value={scope}
+        onValueChange={(next) => setScope(next as "chord" | "loop")}
+        ariaLabel="What the knobs change"
+        uniformWidth
+        fullWidth
+      />
+      <Places name={`shape ${scope}`} knobs={shapeKnobs()} />
+      <div className="page-row">
+        <Button type="button" variant="ghost" onClick={() => suggest("change")}>
+          Ideas for this chord
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => suggest("next")}>
+          Ideas for the next
+        </Button>
+      </div>
     </div>
   );
 };
+function suggest(part: "change" | "next") {
+  setTools({ part });
+  showPage("write");
+}
 
 const SHOWN: Record<ChordsPage, ComponentType> = { write: Write, pulse: PulsePage, shape: Shape };

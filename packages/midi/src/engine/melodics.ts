@@ -1,4 +1,5 @@
-import { type Around, type Melody, melodyBar, type MelodySound, newMelody, ownHitsIn } from "./melody.ts";
+import { type Around, type Melody, melodyBar, type MelodySound, ownHitsIn } from "./melody.ts";
+import { newMelody, type SourceSettings } from "./melodySource.ts";
 import type { Chord } from "./harmony.ts";
 import type { Notes, SoundingNote } from "./notes.ts";
 import { STEPS } from "./rhythm.ts";
@@ -23,19 +24,22 @@ export const MOST_LINES = 4;
 /** What the lines can hear besides each other. */
 export type MelodicsAround = Pick<Around, "chordAt">;
 
-const LOWS = [48, 36, 60, 48];
-const FIRST_SEEDS = [14, 28, 41, 57];
+/** Where the four lines start: one that walks, a low one that holds the chords, and two that wait. */
+const FIRST: (Partial<SourceSettings> &
+  Pick<Melody, "seed" | "low" | "steps"> & { hits: number; harmony?: Melody["harmony"] })[] = [
+  { seed: 14, low: 48, steps: 2 * STEPS, hits: 11, count: 7, spread: 0.45 },
+  { seed: 28, low: 24, steps: STEPS, hits: 3, count: 2, spread: 0.3, harmony: "follow" },
+  { seed: 41, low: 60, steps: 12, hits: 5, count: 3, spread: 0.5, path: "rise" },
+  { seed: 57, low: 48, steps: 2 * STEPS, hits: 4, count: 4, spread: 0.6, path: "dice" },
+];
 const FIRST_CHANNEL = 2;
 /** Free when each voice of the chords has a channel of its own, from 4 to 8. */
 const PAST_CHORDS = 9;
 
-/** Four new lines over a chord: a melody, a bass that follows the chords, and two that wait. */
-export const melodicsStart = (chord: Pick<Chord, "root" | "scale">, seeds = FIRST_SEEDS): MelodicsState => ({
-  lines: LOWS.map((low, i) => ({
-    melody: {
-      ...newMelody(seeds[i], chord, low, i === 1 ? STEPS : 2 * STEPS),
-      ...(i === 1 && { harmony: "follow" as const }),
-    },
+/** Four new lines over a chord. */
+export const melodicsStart = (chord: Pick<Chord, "root" | "scale" | "tones">): MelodicsState => ({
+  lines: FIRST.map(({ seed, low, steps, harmony = "fit", ...settings }, i) => ({
+    melody: { ...newMelody(seed, chord, low, steps, settings), harmony },
     channel: i < 2 ? FIRST_CHANNEL + i : PAST_CHORDS + i - 2,
     muted: i > 1,
   })),

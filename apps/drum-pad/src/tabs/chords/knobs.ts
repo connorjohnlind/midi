@@ -43,6 +43,7 @@ import {
   turnChord,
   turnDoor,
   turnLine,
+  turnRoot,
   turnShade,
   turnShift,
   WALKS,
@@ -214,6 +215,21 @@ export const WRITE_KNOBS: WriteKnob[] = [
     turn: stepLength,
   }),
 ];
+
+const ROOT = knob({
+  id: "root",
+  label: "Root",
+  read({ notes }) {
+    const { root } = identify(notes);
+    return { text: noteName(root + 60, notes, true).replace(/\d+$/, ""), fill: root / 11 };
+  },
+  turn: turnRoot,
+});
+/** Every knob that changes the open chord, by its id. */
+export const CHORD_KNOBS: Record<string, WriteKnob> = {
+  root: ROOT,
+  ...Object.fromEntries(WRITE_KNOBS.map((each) => [each.id, each])),
+};
 
 /** The Play knobs in the order a controller's scene has them. */
 export const PLAY_KNOBS: PlayKnobId[] = [

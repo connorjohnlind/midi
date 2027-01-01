@@ -57,8 +57,13 @@ type Registered = Partial<Instrument> &
     sources: { onChange: (handler: () => void) => void }[];
   };
 
+const players: Partial<Record<TabName, Player>> = {};
+/** What plays each tab, to hear one over the others. */
+export const playerOf = (name: TabName) => players[name];
+
 /** Describes an instrument's knobs once, for the E16's screen and the Mix page. Call it again to replace them. */
 export function registerSurface(name: TabName, { player, take, sources, ...instrument }: Registered) {
+  players[name] = player;
   instruments[name] = {
     ...empty(name),
     play: () => (player.on ? player.stop() : player.start()),

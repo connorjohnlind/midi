@@ -1,8 +1,12 @@
 import type { Player, Take } from "@connorjohnlind/midi";
+import { Button, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { PlayButton } from "./components.tsx";
 import { KnobPanel } from "./KnobPanel.tsx";
 import { TakeNotice } from "./Notice.tsx";
+import { useIsOn } from "./hooks.ts";
+import { playerOf } from "./surface.ts";
+import { tab, TAB_OPTIONS } from "./tab.ts";
 import { TakeButton } from "./TakeButton.tsx";
 
 type TabPageProps = {
@@ -22,6 +26,27 @@ type TabPageProps = {
   children: ReactNode;
 };
 
+/** Plays the other tabs along, so that a part is heard where it belongs. */
+const Others = () => {
+  const open = useValue(tab);
+  return (
+    <div className="others" role="group" aria-label="Play along">
+      <span aria-hidden="true">With</span>
+      {TAB_OPTIONS.filter(({ value }) => value !== open).map(({ value, label }) => (
+        <Other key={value} player={playerOf(value)!} label={label} />
+      ))}
+    </div>
+  );
+};
+const Other = ({ player, label }: { player: Player; label: string }) => {
+  const isOn = useIsOn(player);
+  return (
+    <Button type="button" variant="ghost" aria-pressed={isOn} onClick={() => (isOn ? player.stop() : player.start())}>
+      {label}
+    </Button>
+  );
+};
+
 /** The one layout of every tab: the drawing on the left, and the 16 knobs in a card of the same size on the right. */
 export const TabPage = ({ player, take, length, lengthMenu, head, foot, controls, children }: TabPageProps) => (
   <>
@@ -29,6 +54,7 @@ export const TabPage = ({ player, take, length, lengthMenu, head, foot, controls
       <PlayButton player={player} />
       <TakeButton take={take} length={length} />
       {lengthMenu}
+      <Others />
     </div>
     <TakeNotice player={player} take={take} length={length} />
     <div className="halves">

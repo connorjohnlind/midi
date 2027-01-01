@@ -7,7 +7,7 @@ import { harmony } from "../../services.ts";
 import { StepGrid } from "../../StepGrid.tsx";
 import { TabPage } from "../../TabPage.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
-import { barsInView, chosenLines, clearLines, LINE_NAMES, nextTune, shownBar, tapStep, tools } from "./actions.ts";
+import { barsInView, chosenLines, clearLines, LINE_NAMES, throwDice, shownBar, tapStep, tools } from "./actions.ts";
 import { Controls } from "./Controls.tsx";
 import { chooseLine } from "./controls.ts";
 import {
@@ -74,11 +74,11 @@ export const MelodicsTab = () => {
           <Button
             type="button"
             onClick={() => {
-              nextTune();
+              throwDice();
               if (!melodicsPlayer.on) melodicsPlayer.start();
             }}
           >
-            New
+            Dice
           </Button>
           <Button
             type="button"
