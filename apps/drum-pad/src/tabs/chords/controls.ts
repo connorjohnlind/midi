@@ -66,7 +66,6 @@ const SHORT: Record<string, string> = {
   shade: "Shad",
   drift: "Drft",
   voices: "Vces",
-  leash: "Road",
   voice0: "Bass",
   voice1: "Vc 1",
   voice2: "Vc 2",
@@ -144,7 +143,7 @@ export const core = (): (SurfaceKnob | null)[] => [
   },
   play("register", { second: play("spread") }),
   play("voices", { second: play("drift", { hint: chords.get().split ? "" : "voices apart" }) }),
-  play("leash", { second: play("even") }),
+  play("even"),
   {
     short: "Othr",
     label: "Another",
@@ -171,7 +170,7 @@ export const core = (): (SurfaceKnob | null)[] => [
 ];
 
 /** The pages of the screen, with the page of an E16 that has the same work. */
-const SURFACE_PAGES = { write: "write", pulse: "core", shape: "more", mix: "mix" } as const;
+const SURFACE_PAGES = { write: "write", pulse: "core", shape: "more" } as const;
 
 export function showPage(page: ChordsPage) {
   setTools({ page });

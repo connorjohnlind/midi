@@ -24,8 +24,7 @@ export type PlayKnobId =
   | "register"
   | "shade"
   | "drift"
-  | "voices"
-  | "leash";
+  | "voices";
 /** Every knob runs from 0 to 1. */
 export type PlayKnobs = Record<PlayKnobId, number>;
 
@@ -48,7 +47,6 @@ export const PLAY_START: PlayKnobs = {
   shade: 0.5,
   drift: 0,
   voices: 1,
-  leash: 1,
 };
 
 /** The most Push moves the chords, in 16ths. */

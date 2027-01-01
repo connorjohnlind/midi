@@ -27,12 +27,12 @@ export const WALKS = [
 ];
 
 /** The pages of controls, in the order of the bar. */
-export const CHORDS_PAGES = ["write", "pulse", "shape", "mix"] as const;
+export const CHORDS_PAGES = ["write", "pulse", "shape"] as const;
 export type ChordsPage = (typeof CHORDS_PAGES)[number];
 
 /** How the tools are set. The knobs and the screen share it. */
 export const tools = createValue({
-  /** What is worked on: the chords, their rhythm, the mood of the loop, or every line. */
+  /** What is worked on: the chords, their rhythm, or the mood of the loop. */
   page: "write" as ChordsPage,
   /** Its place in `REACHES`. */
   reach: 2,

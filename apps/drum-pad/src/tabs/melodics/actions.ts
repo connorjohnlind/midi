@@ -10,7 +10,6 @@ import {
   STEPS,
 } from "@connorjohnlind/midi";
 import { controllerName } from "../../controller.ts";
-import { heldBar } from "../../journey.ts";
 import { controls, device, harmony, transport } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 import { tab } from "../../tab.ts";
@@ -84,11 +83,9 @@ export function openPage(part: { page?: MelodicsPage; group?: IdeaGroup }) {
   setTools(part);
 }
 
-/** The bar that is shown: the one that repeats, the one the keys write in, or the one that plays. */
+/** The bar that is shown: the one the keys write in, or the one that plays. */
 export function shownBar(step: number | null) {
   const { page, live, cursor } = tools.get();
-  const held = heldBar.get();
-  if (held !== null) return held;
   if (page === "keys" && !live) return Math.floor(cursor / STEPS);
   return step === null ? 0 : Math.floor(step / STEPS);
 }
@@ -153,8 +150,7 @@ export function writeKey(note: number) {
   const { line, live, cursor, length } = tools.get();
   const now = live ? stepNow() : null;
   if (now !== null) {
-    const held = heldBar.get();
-    putAt(line, held === null ? now : held * STEPS + mod(now, STEPS), note, length, "live");
+    putAt(line, now, note, length, "live");
     return;
   }
   putAt(line, cursor, note, length);

@@ -1,7 +1,7 @@
 import type { Player, Sync, Take } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { useIsOn, useSync } from "./hooks.ts";
-import { everyPart } from "./surface.ts";
+import { partsOf } from "./surface.ts";
 import { tab } from "./tab.ts";
 import { connection, device, transport } from "./services.ts";
 
@@ -39,8 +39,8 @@ export const TakeNotice = ({ player, take, length }: { player: Player; take: Tak
 
 /** The track lengths that make a box play the lines' own loops, where they are shorter than the take. */
 function lengthsToSet(length: number) {
-  const lengths = everyPart().flatMap(({ tab: of, label, muted, line }) => {
-    const steps = of === tab.get() && !muted ? line?.repeats() : null;
+  const lengths = partsOf(tab.get()).flatMap(({ label, muted, line }) => {
+    const steps = !muted ? line?.repeats() : null;
     return steps && length % steps ? [`${label} ${steps}`] : [];
   });
   return lengths.length ? `Set these track lengths on the box: ${lengths.join(", ")}.` : "";

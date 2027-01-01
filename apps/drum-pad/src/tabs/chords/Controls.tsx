@@ -2,7 +2,6 @@ import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import type { ComponentType } from "react";
 import { Group } from "../../Group.tsx";
 import { Places } from "../../KnobPanel.tsx";
-import { LinesPage } from "../../LinesPage.tsx";
 import { knobsChanged } from "../../surface.ts";
 import { chords, isKeepable, keepPlay, undoable } from "./chords.ts";
 import { play, showPage } from "./controls.ts";
@@ -12,10 +11,10 @@ import { Write } from "./Write.tsx";
 
 const PAGES = CHORDS_PAGES.map((value) => ({
   value,
-  label: value === "mix" ? "All lines" : value[0].toUpperCase() + value.slice(1),
+  label: value[0].toUpperCase() + value.slice(1),
 }));
 
-/** Four ways to work on the same loop: finding chords, setting them in motion, shaping them all, and weaving every part. */
+/** Three ways to work on the same loop: finding chords, setting them in motion, and shaping them all. */
 export const Controls = () => {
   const { page } = useValue(tools);
   const Shown = SHOWN[page];
@@ -47,7 +46,7 @@ const PulsePage = () => {
     <div className="groups">
       <Pulse />
       <Places isLarge name="strikes" knobs={(["hits", "cycle", "apart", "change"] as const).map((id) => play(id))} />
-      <Places isLarge name="sound" knobs={(["ring", "echo", "strum", "push"] as const).map((id) => play(id))} />
+      <Places isLarge name="sound" knobs={(["even", "ring", "echo", "push"] as const).map((id) => play(id))} />
     </div>
   );
 };
@@ -61,7 +60,7 @@ const Shape = () => {
         <Places isLarge name="notes" knobs={[play("color"), play("shade"), play("register"), play("spread")]} />
       </Group>
       <Group title="How the voices move">
-        <Places isLarge name="voices" knobs={[play("voices"), play("linger"), play("drift"), play("leash")]} />
+        <Places isLarge name="voices" knobs={[play("voices"), play("linger"), play("drift"), play("strum")]} />
       </Group>
       <Button type="button" disabled={!isKeepable(chords.get())} onClick={keepPlay}>
         Keep in the loop
@@ -70,4 +69,4 @@ const Shape = () => {
   );
 };
 
-const SHOWN: Record<ChordsPage, ComponentType> = { write: Write, pulse: PulsePage, shape: Shape, mix: LinesPage };
+const SHOWN: Record<ChordsPage, ComponentType> = { write: Write, pulse: PulsePage, shape: Shape };

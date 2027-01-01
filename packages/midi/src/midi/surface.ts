@@ -65,7 +65,7 @@ export type Part = {
   muted: boolean;
   setMuted: (muted: boolean) => void;
   color?: Rgb;
-  /** What lets it be shaped together with lines of other parts. */
+  /** What lets it be shaped together with other lines. */
   line?: WovenLine;
 };
 

@@ -2,13 +2,11 @@ import { type LineId, MOST_LINES, STEPS } from "@connorjohnlind/midi";
 import { Button, type StepLevel, Toggle, useValue } from "@connorjohnlind/ui";
 import { BarsSelect, Lane, MuteButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
-import { barOf, heldBar, journey } from "../../journey.ts";
 import { harmony } from "../../services.ts";
-import { isPlaying, playAll } from "../../surface.ts";
+
 import { StepGrid } from "../../StepGrid.tsx";
 import { TabPage } from "../../TabPage.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
-import { drums } from "../drums/drums.ts";
 import { chosenLines, clearLines, LINE_NAMES, nextTune, shownBar, tapStep, tools } from "./actions.ts";
 import { Controls } from "./Controls.tsx";
 import { chooseLine } from "./controls.ts";
@@ -37,11 +35,8 @@ export const MelodicsTab = () => {
   const { line, forAll } = useValue(tools);
   const { lines } = useValue(melodics.state);
   useValue(harmony.key);
-  useValue(drums);
   useValue(trying);
   useValue(past);
-  useValue(heldBar);
-  useValue(journey);
   const isOn = useIsOn(melodicsPlayer);
   const { phase } = useValue(melodicsTake.state);
   const step = useSongStep(isOn || phase === "recording");
@@ -58,7 +53,7 @@ export const MelodicsTab = () => {
       head={
         <>
           <p className="bar-now">
-            Bar {barOf(bar * STEPS) + 1}
+            Bar {(bar % Math.ceil(lines[line].melody.steps / STEPS)) + 1}
             <small>{harmony.chordAt(bar * STEPS).name}</small>
           </p>
           <Toggle
@@ -78,7 +73,7 @@ export const MelodicsTab = () => {
             type="button"
             onClick={() => {
               nextTune();
-              if (!isPlaying()) playAll();
+              if (!melodicsPlayer.on) melodicsPlayer.start();
             }}
           >
             New

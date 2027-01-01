@@ -1,7 +1,6 @@
 import type { Player, Sync } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { type RefObject, useLayoutEffect, useEffect, useState, useSyncExternalStore } from "react";
-import { placeOf } from "./journey.ts";
 import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
 
@@ -22,8 +21,7 @@ export const useSongStep = (wanted: boolean, every = 1): number | null => {
     let frame = 0;
     const draw = () => {
       const now = wanted ? transport.stepAt(performance.now()) : null;
-      const place = now === null ? null : placeOf(now);
-      setStep(place === null ? null : place - (place % every));
+      setStep(now === null ? null : now - (now % every));
       frame = requestAnimationFrame(draw);
     };
     draw();

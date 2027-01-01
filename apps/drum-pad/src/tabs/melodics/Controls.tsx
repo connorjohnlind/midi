@@ -1,16 +1,15 @@
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { type ComponentType, useDeferredValue, useMemo, useState } from "react";
 import { useIsWide } from "../../hooks.ts";
-import { journey } from "../../journey.ts";
 import { Places } from "../../KnobPanel.tsx";
 import { LinesPage } from "../../LinesPage.tsx";
 import { harmony } from "../../services.ts";
-import { isPlaying, knobsChanged, playAll } from "../../surface.ts";
+import { knobsChanged } from "../../surface.ts";
 import { ideasNow, type MelodicsPage, moreTunes, openPage, tools, tryIdea } from "./actions.ts";
 import { dials } from "./controls.ts";
 import type { Idea, IdeaGroup } from "./ideas.ts";
 import { Keys } from "./Keys.tsx";
-import { dropIdea, keepIdea, melodics, trying } from "./melodics.ts";
+import { dropIdea, keepIdea, melodics, melodicsPlayer, trying } from "./melodics.ts";
 import { Preview } from "./Preview.tsx";
 
 const PAGES: { value: MelodicsPage; label: string }[] = [
@@ -65,18 +64,17 @@ const Ideas = () => {
   const { lines } = useValue(melodics.state);
   const now = useValue(trying);
   const key = useValue(harmony.key);
-  const road = useValue(journey);
   const isWide = useIsWide();
   const [isAll, setIsAll] = useState(false);
   // Drawn after the knob that moves, so it never waits for them.
   const before = useDeferredValue(now?.before ?? lines);
-  const all = useMemo(ideasNow, [group, seed, line, forAll, before, key, road]);
+  const all = useMemo(ideasNow, [group, seed, line, forAll, before, key]);
   const idea = now && all.find(({ id }) => id === now.id);
   const isShort = !isWide && all.length > FIRST;
   const press = (each: Idea) => {
     if (idea === each) return keepIdea();
     tryIdea(each);
-    if (!isPlaying()) playAll();
+    if (!melodicsPlayer.on) melodicsPlayer.start();
   };
   return (
     <section className="melody-page" aria-label="Ideas">

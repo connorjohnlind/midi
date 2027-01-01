@@ -8,7 +8,7 @@ const HOME = homeChord({ root: 9, mode: "minor" });
 
 /** Plays steps at one tick per millisecond and returns the messages, sorted by time. */
 function play(steps = 256, setup = (_: Melodics) => {}) {
-  const melodics = createMelodics({ chordAt: () => HOME, strayAt: (bar) => (bar % 8) / 7 }, melodicsStart(HOME));
+  const melodics = createMelodics({ chordAt: () => HOME }, melodicsStart(HOME));
   setup(melodics);
   const sent: { data: number[]; time: number }[] = [];
   const notes = new Notes(
@@ -63,7 +63,7 @@ test("lines that leave room for each other never start together", () => {
   for (let bar = 0; bar < 8; bar++) {
     const own = (id: number) => melodics.barOf(id, bar).map(({ step }) => step);
     const plain = createMelodics(
-      { chordAt: () => HOME, strayAt: (at) => (at % 8) / 7 },
+      { chordAt: () => HOME },
       {
         lines: melodics.state.get().lines.map((line) => ({ ...line, melody: { ...line.melody, listen: "free" } })),
       },

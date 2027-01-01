@@ -2,23 +2,17 @@ import {
   createMelodics,
   createTake,
   createValue,
-  isAway,
   keepFrom,
   type Line,
   type LineId,
   type Melody,
   type MelodySound,
   STEPS,
-  strayAt,
   type WrittenLine,
 } from "@connorjohnlind/midi";
-import { inHold, inTake, journey, takeLength } from "../../journey.ts";
 import { harmony, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
-import { createTakeBars } from "../../takeBars.ts";
-import { drums } from "../drums/drums.ts";
-import { living } from "../drums/living/state.ts";
-import { drumHitAt, drumsBusyAt } from "./drumsHeard.ts";
+import { createTakeBars, fromTheTop } from "../../takeBars.ts";
 import { melodyFrom, readMelodics } from "./saved.ts";
 
 const MOST_PAST = 40;
@@ -28,9 +22,6 @@ const SAME_CHANGE_MS = 900;
 export const melodics = createMelodics(
   {
     chordAt: harmony.chordAt,
-    strayAt: (bar) => (isAway(journey.get()) ? strayAt(journey.get(), bar) : null),
-    hitAt: drumHitAt,
-    busyAt: drumsBusyAt,
   },
   readMelodics(saved.melodics, harmony.key.get()),
 );
@@ -118,12 +109,12 @@ export function putBackLines() {
 
 export const takeBars = createTakeBars("melodicsTakeBars");
 /** How long a take is, in steps. */
-export const takeSteps = () => takeLength(takeBars.get() * STEPS);
+export const takeSteps = () => takeBars.get() * STEPS;
 
 // What a bar holds stays the same until one of these changes, or the chords do.
 let version = 0;
 const known = new Map<string, MelodySound[]>();
-for (const value of [melodics.state, journey, drums, living, harmony.key])
+for (const value of [melodics.state, harmony.key])
   value.onChange(() => {
     version++;
     known.clear();
@@ -146,19 +137,6 @@ export function soundingAt(id: LineId, step: number): MelodySound | null {
   return before && step < before.step + before.length ? before : null;
 }
 
-/** Every note of a bar of the song on the lines that play, by pitch, for the map. */
-export function melodicMarks(bar: number) {
-  const sounds = linesNow().flatMap(({ muted }, id) => (muted ? [] : soundsIn(id, bar)));
-  const notes = sounds.map(({ note }) => note);
-  const low = Math.min(...notes);
-  const span = Math.max(1, Math.max(...notes) - low);
-  return sounds.map(({ step, note, velocity }) => ({
-    step: step % STEPS,
-    height: (note - low) / span,
-    level: velocity / 127,
-  }));
-}
-
 /** Makes what lines play around a bar of the song the tune they start from, every line unless told which. */
 export function keepBar(bar: number, ids: LineId[] = linesNow().map((_, id) => id)) {
   const lines = linesNow();
@@ -170,8 +148,8 @@ export const melodicsTake = createTake(transport, {
   length: takeSteps,
   begin: () => {
     melodicsPlayer.stop();
-    return inTake(melodics.play, takeSteps());
+    return fromTheTop(melodics.play, takeSteps());
   },
 });
-export const melodicsPlayer = transport.add(inHold(melodics.play));
+export const melodicsPlayer = transport.add(melodics.play);
 melodicsPlayer.onChange(() => melodicsPlayer.on && melodicsTake.cancel());

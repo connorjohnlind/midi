@@ -4,7 +4,7 @@ import { STEPS } from "./rhythm.ts";
 
 /** One line of any part, as something that can be shaped together with others. */
 export type WovenLine = {
-  /** How loud it plays on a step of the song, from 0 to 127, before it listens to other parts. */
+  /** How loud it plays on a step of the song, from 0 to 127, before it listens to other lines. */
   velocityAt: (step: number) => number;
   /** How many steps pass before it starts over. */
   cycle: number;

@@ -147,33 +147,7 @@ const TOGETHER: Record<TogetherMove, Words> = {
 };
 
 type Setting = Words & { make: (melody: Melody) => Melody | null };
-const LISTENING: Setting[] = [
-  {
-    name: "Around the drums",
-    text: "Plays where they rest",
-    why: "It never lands on a kick or a snare, so the two sound like one pattern. When the drums change, it moves.",
-    make: (melody) => ({ ...melody, listen: "around" }),
-  },
-  {
-    name: "With the drums",
-    text: "Lands on kick and snare",
-    why: "Every note gets the weight of a drum.",
-    make: (melody) => ({ ...melody, listen: "with" }),
-  },
-];
 const SETTINGS: Setting[] = [
-  {
-    name: "Give way",
-    text: "Thins when drums fill",
-    why: "The parts take turns: the drums get room, and the tune speaks after them.",
-    make: (melody) => ({ ...melody, give: 1 }),
-  },
-  {
-    name: "Play on",
-    text: "However full the drums",
-    why: "It keeps going when the drums fill up, so the two pile on top of each other.",
-    make: (melody) => ({ ...melody, give: 0 }),
-  },
   {
     name: "Rarely repeats",
     text: "Odd loops of notes",
@@ -293,7 +267,7 @@ export function ideasFor(group: IdeaGroup, lines: Line[], id: LineId, ids: LineI
   if (group === "new") return newTunes(lines, ids, over.chordAt(0), seed);
   const found = {
     notes: () => [...moves(NOTES), ...settings(CHORDS)],
-    rhythm: () => [...settings(LISTENING), ...moves(RHYTHMS), ...settings(SETTINGS), ...settings(CHANGES)],
+    rhythm: () => [...moves(RHYTHMS), ...settings(SETTINGS), ...settings(CHANGES)],
     lines: () => {
       const others = othersOf(lines, id);
       return (Object.entries(TOGETHER) as [TogetherMove, Words][]).map(([move, about]) => {

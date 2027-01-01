@@ -1,4 +1,4 @@
-import type { ControllerSetup, Journey, Key } from "@connorjohnlind/midi";
+import type { ControllerSetup, Key } from "@connorjohnlind/midi";
 import type { SavedBeat } from "./tabs/drums/living/state.ts";
 import type { OldDrums } from "./tabs/drums/oldSet.ts";
 import type { SavedMelodics } from "./tabs/melodics/saved.ts";
@@ -28,7 +28,6 @@ export type Settings = OldDrums &
     key: Key;
     /** Saved by an earlier version. */
     macros: { swing: number };
-    journey: Journey;
     channel: string;
     notes: string;
     beat: SavedBeat;

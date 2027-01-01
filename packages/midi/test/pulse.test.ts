@@ -4,7 +4,7 @@ import { createPulse, cycleKnob, PLAY_START, type PlayKnobs, VOICES } from "../s
 
 const rhythm = (part: Partial<PlayKnobs>, voice = 0, seed = 1, steps = 128) => {
   const strike = createPulse({ ...PLAY_START, ...part });
-  return Array.from({ length: steps }, (_, step) => strike(step, voice, { seed, hand: {}, how: "with" }));
+  return Array.from({ length: steps }, (_, step) => strike(step, voice, { seed, hand: {} }));
 };
 const hits = (velocities: number[]) => velocities.flatMap((velocity, step) => (velocity ? [step] : []));
 

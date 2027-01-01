@@ -15,7 +15,6 @@ import {
   type WovenLine,
 } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
-import { journey } from "../../journey.ts";
 import { registerSurface } from "../../surface.ts";
 import { drums, drumsPlayer, drumsTake, setMuted } from "./drums.ts";
 import {
@@ -24,6 +23,7 @@ import {
   living,
   newBeat,
   pick,
+  ROUND_BARS,
   setKnob,
   setRing,
   toggleKnobs,
@@ -80,10 +80,9 @@ const genreKnob = (half: Half, short: string, label: string) =>
     text: (genre) => GENRES[genre].name,
   });
 
-/** A line as All lines shapes it, together with the lines of the other parts. */
+/** A line as All lines shapes it. */
 function lineOf(i: number): WovenLine {
   const { beat, first } = living.get();
-  const { bars } = journey.get();
   return {
     velocityAt: (step) => homeAt(beat, i, step),
     cycle: beat.lengths[i],
@@ -94,7 +93,7 @@ function lineOf(i: number): WovenLine {
     setEven: (even) => setRing(i, { even }),
     shift: beat.turns[i],
     setShift: (turn) => setRing(i, { turn }),
-    repeats: () => lineRepeats(beat, i, first, bars),
+    repeats: () => lineRepeats(beat, i, first, ROUND_BARS),
   };
 }
 

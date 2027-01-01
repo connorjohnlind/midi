@@ -232,11 +232,11 @@ export const PLAY_KNOBS: PlayKnobId[] = [
   "voices",
   "linger",
   "drift",
-  "leash",
+  "even",
 ];
 
 /** The ones whose name isn't their id. */
-const NAMES: Partial<Record<PlayKnobId, string>> = { cycle: "Loop", leash: "Road" };
+const NAMES: Partial<Record<PlayKnobId, string>> = { cycle: "Loop" };
 export const nameOfKnob = (id: PlayKnobId) => NAMES[id] ?? id[0].toUpperCase() + id.slice(1);
 const steps = (count: number) => (count > 0 ? `+${count}` : String(count).replace("-", "−"));
 

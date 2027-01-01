@@ -4,7 +4,6 @@
  */
 import { VOICES } from "./chords.ts";
 import type { PlayKnobs } from "./chordMotion.ts";
-import { followedAt, type Follow } from "./follow.ts";
 import { mix, random, STEPS } from "./rhythm.ts";
 
 /** Everything about the rhythm that isn't a knob. */
@@ -13,9 +12,6 @@ export type Pulse = {
   seed: number;
   /** Steps of the bar that are always struck, or never, whatever else is set. */
   hand: Record<number, boolean>;
-  how: Follow["how"];
-  /** How loud the line it listens to plays at a step. Without one the rhythm is its own. */
-  heard?: (step: number) => number;
 };
 
 const CYCLES = [2, 32];
@@ -32,7 +28,7 @@ const ECHO_KEEPS = 0.62;
 const HOME_ROUNDS = 4;
 /** Above this, a voice only takes its new note when its own rhythm strikes it. */
 const WAITS_FROM = 0.5;
-const [PLACE, CHANGE, LEVEL, OWN, SHARE] = [91, 92, 93, 94, 95];
+const [PLACE, CHANGE, LEVEL, OWN] = [91, 92, 93, 94];
 
 /** How many steps pass before the rhythm starts over. */
 export const cycleOf = ({ cycle }: PlayKnobs) => Math.round(mix(CYCLES[0], CYCLES[1], cycle));
@@ -43,8 +39,7 @@ export const shiftOf = (knobs: PlayKnobs) => Math.round(knobs.shift * (cycleOf(k
 export const hitsOf = ({ hits }: PlayKnobs) => Math.round(hits * MOST_HITS);
 
 /** Whether a voice keeps its old note, after the chord has changed, until its own rhythm strikes it. */
-export const waits = (voice: number, knobs: PlayKnobs, pulse?: Pulse) =>
-  voice > 0 && hitsOf(knobs) > 0 && knobs.apart >= WAITS_FROM && !pulse?.heard;
+export const waits = (voice: number, knobs: PlayKnobs) => voice > 0 && hitsOf(knobs) > 0 && knobs.apart >= WAITS_FROM;
 
 /** How hard each step of one time round is struck. */
 function patternOf(voice: number, round: number, knobs: PlayKnobs, seed: number): number[] {
@@ -83,10 +78,6 @@ export function createPulse(knobs: PlayKnobs): (step: number, voice: number, pul
     if (byHand !== undefined) return byHand ? HAND : 0;
     if (!hitsOf(knobs)) return 0;
     const seed = pulse?.seed ?? 1;
-    if (pulse?.heard) {
-      const velocity = followedAt(step, pulse.heard, { how: pulse.how, amount: knobs.hits });
-      return voice && random(seed, SHARE, step % STEPS, voice) < knobs.apart * 0.7 ? 0 : velocity;
-    }
     const at = step - shift;
     if (at < 0) return 0;
     const steps = Math.max(2, cycleOf(knobs) - Math.round(knobs.apart * SHORTER[voice]));

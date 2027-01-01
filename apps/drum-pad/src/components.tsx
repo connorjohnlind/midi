@@ -1,6 +1,7 @@
-import { Button, Select, useValue } from "@connorjohnlind/ui";
+import type { Player } from "@connorjohnlind/midi";
+import { Button, Select } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
-import { isPlaying, knobsChanged, playAll } from "./surface.ts";
+import { useIsOn } from "./hooks.ts";
 import { barsText } from "./text.ts";
 
 const CHANNELS = Array.from({ length: 16 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
@@ -9,12 +10,11 @@ const SPEAKER = "M2 6h2.5L8 3v10L4.5 10H2z";
 export const SPEAKER_ON = `${SPEAKER}M10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.3 6.3 0 0 1 0 9`;
 export const SPEAKER_OFF = `${SPEAKER}m10 6 4 4m0-4-4 4`;
 
-/** Starts and stops every part together. */
-export const PlayButton = () => {
-  useValue(knobsChanged);
-  const on = isPlaying();
+/** Starts and stops one instrument. */
+export const PlayButton = ({ player }: { player: Player }) => {
+  const on = useIsOn(player);
   return (
-    <Button type="button" aria-pressed={on} onClick={playAll}>
+    <Button type="button" aria-pressed={on} onClick={() => (on ? player.stop() : player.start())}>
       {on ? "Stop" : "Start"}
     </Button>
   );

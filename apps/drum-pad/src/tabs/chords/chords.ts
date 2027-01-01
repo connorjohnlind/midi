@@ -9,7 +9,6 @@ import {
   createPulse,
   type Pulse,
   fitLoop,
-  type Journey,
   keepHeard,
   keptKnobs,
   LONGEST_CHORD,
@@ -17,22 +16,19 @@ import {
   loopSteps,
   MAX_CHORDS,
   mod,
-  nameParts,
   Notes,
   performLoop,
   PLAY_START,
   type PlayKnobId,
   type PlayKnobs,
   pushOf,
-  strayLoop,
   voice,
   STEPS,
   VOICES,
 } from "@connorjohnlind/midi";
-import { inHold, inTake, journey, takeLength } from "../../journey.ts";
 import { device, harmony, transport } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
-import { everyPart } from "../../surface.ts";
+import { fromTheTop } from "../../takeBars.ts";
 import {
   aheadOf,
   channelOf,
@@ -52,11 +48,6 @@ const FIRST_BARS = 4;
 
 /** The chords as written, and how long they loop. */
 type Written = { loop: LoopChord[]; bars: number };
-/** The rhythm of the chords, beside its knobs. */
-export type ChordPulse = Omit<Pulse, "heard"> & {
-  /** The line of another part it takes its hits from, or null for a rhythm of its own. */
-  to: string | null;
-};
 
 type Saved = ChordOutput &
   Written & {
@@ -66,7 +57,7 @@ type Saved = ChordOutput &
     other: Written | null;
     /** The Play knobs. */
     play: PlayKnobs;
-    pulse: ChordPulse;
+    pulse: Pulse;
     /** Whether the chords are silent. The other instruments still follow them. */
     muted: boolean;
     view: View;
@@ -90,7 +81,7 @@ const START: Saved = {
   slot: 0,
   other: null,
   play: PLAY_START,
-  pulse: { to: null, how: "with", seed: 1, hand: {} },
+  pulse: { seed: 1, hand: {} },
   muted: false,
   view: "piano",
 };
@@ -118,63 +109,28 @@ export const playedLoop = (state: ChordsState): LoopChord[] => fitLoop(shownLoop
 /** The Play knobs as they are now. */
 export const playKnobs = ({ play }: ChordsState): PlayKnobs => play;
 
-/** How many times round the loop are remembered: more than the map shows at once. */
-const MOST_ROUNDS = 64;
-
 /** What plays at any step: the loop with the Play knobs on top, some 16ths ahead of the song. */
-export function createPerformance(state: ChordsState, home: number): (step: number, moved?: number) => Performance {
+export function createPerformance(state: ChordsState, home: number): (moved?: number) => Performance {
   const { channel, bassChannel, split, strikeAgain, muted } = state;
   const knobs = playKnobs(state);
   const loop = performLoop(playedLoop(state), knobs, home);
-  const steps = loopSteps(loop);
-  const pulse = listening(state.pulse);
-  const road = { ...journey.get(), distance: journey.get().distance * knobs.leash };
-  // The players look back at the round before for a chord that still rings.
-  const rounds = new Map<number, LoopChord[]>();
-  const loopIn = (round: number) => {
-    const mutated = rounds.get(round) ?? strayLoop(loop, road, round * steps);
-    if (rounds.size > MOST_ROUNDS) rounds.clear();
-    rounds.set(round, mutated);
-    return mutated;
-  };
-  return (step, moved = 0) => {
-    const loopAt = (at: number) => loopIn(roundAt(at + pushOf(knobs) + moved, steps));
-    return {
-      loop: loopAt(step),
-      loopAt,
-      moved,
-      knobs,
-      pulse,
-      channel,
-      bassChannel,
-      split,
-      strikeAgain,
-      muted,
-    };
-  };
+  return (moved = 0) => ({
+    loop,
+    moved,
+    knobs,
+    pulse: state.pulse,
+    channel,
+    bassChannel,
+    split,
+    strikeAgain,
+    muted,
+  });
 }
-/** The rhythm with the line it takes its hits from, found at each step because a change can replace it. */
-const listening = ({ to, ...pulse }: ChordPulse): Pulse => ({
-  ...pulse,
-  heard: to
-    ? (step) =>
-        everyPart()
-          .find(({ id }) => id === to)
-          ?.line?.velocityAt(step) ?? 0
-    : undefined,
-});
-export const setPulse = (part: Partial<ChordPulse>) => change({ pulse: { ...chords.get().pulse, ...part } });
-/** Takes the rhythm from a line. With no hits yet, nothing of it would be heard. */
-export function followLine(to: string | null) {
-  const { play } = chords.get();
-  setPulse({ to });
-  if (to && !play.hits) setPlayKnob("hits", 0.6);
-}
+export const setPulse = (part: Partial<Pulse>) => change({ pulse: { ...chords.get().pulse, ...part } });
 /** Whether the first voice is struck on a step of the song by its rhythm, not because its chord starts. */
 export function strikesNow({ play, pulse }: ChordsState) {
   const strike = createPulse(play);
-  const now = listening(pulse);
-  return (step: number) => strike(step, 0, now);
+  return (step: number) => strike(step, 0, pulse);
 }
 /** Strikes a step of every bar by hand, or leaves it out. Tapping back to what the rules do gives the step back to them. */
 export function tapStrike(step: number) {
@@ -184,8 +140,6 @@ export function tapStrike(step: number) {
   const isOwn = strikesNow({ ...state, pulse: { ...state.pulse, hand } })(step) > 0;
   setPulse({ hand: isOwn === !isOn ? hand : { ...hand, [step % STEPS]: !isOn } });
 }
-/** Which time round the loop a place is in. Late chords at the very start are still in the first. */
-const roundAt = (place: number, steps: number) => Math.max(0, Math.floor(place / steps));
 
 // How far the loop is ahead of the song, and the step that counts from. It is 0 until the loop's length changes
 // while it plays, and again when the song starts over.
@@ -232,25 +186,16 @@ function placeAfter(before: ChordsState, after: ChordsState, place: number): num
 let current: {
   state: ChordsState;
   home: number;
-  road: Journey;
   perform: ReturnType<typeof createPerformance>;
 } | null = null;
 /** What the loop plays at a step now. */
 export function performanceAt(step: number): Performance {
   const state = chords.get();
   const home = harmony.key.get().root;
-  if (current?.state !== state || current.home !== home || current.road !== journey.get()) {
-    current = { state, home, road: journey.get(), perform: createPerformance(state, home) };
+  if (current?.state !== state || current.home !== home) {
+    current = { state, home, perform: createPerformance(state, home) };
   }
-  return current.perform(step, movedAt(step));
-}
-
-/** The name of the chord that is heard at a step of the song in two parts, for the map. */
-export function chordNameAt(step: number) {
-  const { loop, ...rest } = performanceAt(step);
-  const { root, type, bass } = nameParts(loop[chordIndexAt(loop, step + aheadOf({ loop, ...rest })).index].notes);
-  const minor = /^m(?!aj)/.test(type) ? "m" : "";
-  return { name: root + minor, rest: type.slice(minor.length) + bass };
+  return current.perform(movedAt(step));
 }
 
 /** The chord that is due at a step, with Push in it, and how far into it the step is. */
@@ -264,16 +209,8 @@ export function dueAt(step: number) {
 /** How many 16ths the loop lasts. */
 export const loopLength = (state: ChordsState) => loopSteps(playedLoop(state));
 
-/** How many 16ths a take lasts: the road, or the whole loop. */
-export const takeSteps = (state: ChordsState) => takeLength(state.bars ? state.bars * STEPS : loopLength(state));
-
-/** Writes the time round the loop that a bar of the journey is in, so the journey goes on from there. */
-export function keepBar(bar: number) {
-  const state = chords.get();
-  const perform = createPerformance({ ...state, play: PLAY_START }, harmony.key.get().root);
-  const { loop } = perform(bar * STEPS);
-  changeLoop(state.loop.map((chord, i) => ({ ...chord, notes: loop[i]?.notes ?? chord.notes })));
-}
+/** How many 16ths a take lasts: the bars that are set, or the whole loop. */
+export const takeSteps = (state: ChordsState) => (state.bars ? state.bars * STEPS : loopLength(state));
 
 /** Plays the loop once for the box to record. */
 export const chordsTake = createTake(transport, {
@@ -281,20 +218,18 @@ export const chordsTake = createTake(transport, {
   begin: () => {
     chordsPlayer.stop();
     const perform = createPerformance({ ...chords.get(), muted: false }, harmony.key.get().root);
-    return inTake(
-      createChordTakePlay((step) => perform(step)),
+    return fromTheTop(
+      createChordTakePlay(() => perform()),
       takeSteps(chords.get()),
     );
   },
 });
 const play = createChordPlay(performanceAt);
-export const chordsPlayer = transport.add(
-  inHold((step, at, notes) => {
-    if (step < latestStep) moved = { from: 0, by: 0 };
-    latestStep = step;
-    play(step, at, notes);
-  }),
-);
+export const chordsPlayer = transport.add((step, at, notes) => {
+  if (step < latestStep) moved = { from: 0, by: 0 };
+  latestStep = step;
+  play(step, at, notes);
+});
 chordsPlayer.onChange(() => {
   moved = { from: 0, by: 0 };
   latestStep = -1;

@@ -49,8 +49,6 @@ export type Performance = ChordOutput & {
   muted?: boolean;
   /** How many 16ths the loop is ahead of the song, once its length has changed while it plays. */
   moved?: number;
-  /** The loop as it was at an earlier step, when the road can change it each time round. */
-  loopAt?: (step: number) => LoopChord[];
 };
 
 /** How far the chords are ahead of the song's steps, with Push. */
@@ -79,7 +77,7 @@ function strikesOf(performance: Performance) {
   };
   const own = pulseOf(knobs);
   const first = (at: number, voice: number) => {
-    const isStart = dueAt(at).start === at && !waits(voice, knobs, pulse) && pulse?.hand[at % STEPS] !== false;
+    const isStart = dueAt(at).start === at && !waits(voice, knobs) && pulse?.hand[at % STEPS] !== false;
     return isStart ? START_VELOCITY : own(at, voice, pulse);
   };
   const strike = (at: number, voice: number) =>
@@ -89,13 +87,13 @@ function strikesOf(performance: Performance) {
 
 /** Everything about the chord at a step that both players need, for each voice that plays. */
 function lookAt(step: number, performance: Performance) {
-  const { loop, knobs = PLAY_START, pulse, muted, loopAt, ...output } = performance;
+  const { loop, knobs = PLAY_START, pulse, muted, ...output } = performance;
   const { dueAt, strike } = strikesOf(performance);
   const due = dueAt(step);
   return Array.from({ length: VOICES }, (_, voice) => voice).flatMap((voice) => {
     if (muted || isThinned(voice, knobs)) return [];
     // A voice that waits for its own rhythm rings past the end of its chord.
-    const isWaiting = waits(voice, knobs, pulse);
+    const isWaiting = waits(voice, knobs);
     const velocity = strike(step, voice);
     let struck = velocity;
     let since = step;
@@ -103,10 +101,8 @@ function lookAt(step: number, performance: Performance) {
     let next = step + 1;
     for (const last = isWaiting ? step + REACH : due.end; next < last && !strike(next, voice);) next++;
     const { index, start } = dueAt(since);
-    // A chord that rings on from the time round before keeps the notes it had there.
-    const from = (since < step && loopAt?.(since)) || loop;
-    const before = from[(index - 1 + from.length) % from.length];
-    const { notes, linger = [], length } = from[index];
+    const before = loop[(index - 1 + loop.length) % loop.length];
+    const { notes, linger = [], length } = loop[index];
     const late = before.notes[voice] === notes[voice] ? 0 : Math.min(linger[voice] ?? 0, length - 1);
     const isLate = step < start + late;
     const isHeld = knobs.ring === 1;

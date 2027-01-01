@@ -13,7 +13,8 @@ import { memo } from "react";
 import { Icon, SPEAKER_OFF, SPEAKER_ON } from "./components.tsx";
 import { useSongStep } from "./hooks.ts";
 import "./linesPage.css";
-import { knobsChanged, everyPart } from "./surface.ts";
+import { knobsChanged, partsOf } from "./surface.ts";
+import { tab } from "./tab.ts";
 import { barsText } from "./text.ts";
 
 /** How many steps of each line are drawn. */
@@ -22,15 +23,16 @@ const SHOWN = 4 * STEPS;
 /** The lines that are shaped together, by name. With none picked, it is all of them. */
 const picked = createValue<string[]>([]);
 
-type Shaped = ReturnType<typeof everyPart>[number] & { line: WovenLine };
+type Shaped = ReturnType<typeof parts>[number] & { line: WovenLine };
+const parts = () => partsOf(tab.get());
 const shaped = (): Shaped[] => {
-  const lines = everyPart().filter((part): part is Shaped => part.line !== undefined);
+  const lines = parts().filter((part): part is Shaped => part.line !== undefined);
   const chosen = lines.filter(({ id }) => picked.get().includes(id));
   return chosen.length ? chosen : lines.filter(({ muted }) => !muted);
 };
 /** Changes each of the shaped lines, one after another. */
 const shape = (change: (line: WovenLine, i: number) => void) =>
-  shaped().forEach(({ id }, i) => change(everyPart().find((part) => part.id === id)!.line!, i));
+  shaped().forEach(({ id }, i) => change(parts().find((part) => part.id === id)!.line!, i));
 
 const shiftTo = (line: WovenLine, steps: number) => line.setShift(mod(steps, line.cycle));
 
@@ -41,19 +43,20 @@ function fit(how: "apart" | "together") {
   shape((line, i) => shiftTo(line, line.shift + shifts[i]));
 }
 
-/** Every line of every part, to shape as many as you pick with one gesture. It is the same page on each tab. */
+/** Every line of the open tab, to shape as many as you pick with one gesture. */
 export const LinesPage = memo(() => {
   useValue(knobsChanged);
-  const chosen = useValue(picked);
   const from = useSongStep(true, SHOWN) ?? 0;
-  const parts = everyPart();
+  const all = parts();
+  const isHere = all.map(({ id }) => id);
+  const chosen = useValue(picked).filter((id) => isHere.includes(id));
   const lines = shaped().map(({ line }) => line);
   const cycles = lines.map(({ cycle }) => cycle);
   const meets = meetsAfter(cycles);
   return (
     <div className="lines">
       <div className="lines-list">
-        {parts.map(({ id, label, muted, setMuted, line }) => (
+        {all.map(({ id, label, muted, setMuted, line }) => (
           <div key={id} className={muted ? "line muted" : "line"}>
             <button
               type="button"

@@ -2,14 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   changeAt,
-  busyAt,
   changedHits,
   distanceOf,
   amountOf,
-  fillAt,
   homeAt,
   hitsOfBar,
-  hitsAt,
   keepBar,
   type LivingBeat,
   type LivingBar,
@@ -64,7 +61,7 @@ test("a hit is never so late that it passes the next one", () => {
   }
 });
 
-test("a journey goes away from the start and comes back", () => {
+test("a round goes away from the start and comes back", () => {
   for (const beat of everyBeat()) {
     const at = (bar: number) => distanceOf(beat.home, changedHits(beat, bar));
     assert.equal(at(0), 0);
@@ -105,7 +102,7 @@ test("a step set by hand stays while everything else moves", () => {
   }
 });
 
-test("a journey of any length is followed, and at 0 the beat stays at its start", () => {
+test("a round of any length is followed, and at 0 the beat stays at its start", () => {
   for (const beat of everyBeat()) {
     const still = { ...beat, stray: [0, 0, 0, 0] };
     for (const bar of BARS) assert.equal(distanceOf(beat.home, changedHits(still, bar)), 0);
@@ -118,26 +115,6 @@ test("a locked bar stays when the rest changes", () => {
     const next = { ...changeAt(locked, 2, {}), rules: { ...beat.rules, leash: 1, change: 1 } };
     assert.deepEqual(livingBar(next, 5), livingBar(beat, 5));
     assert.deepEqual(livingBar(lockBar(locked, 5), 5), livingBar(beat, 5));
-  }
-});
-
-test("a line can avoid another instrument, and is heard as it was before", () => {
-  for (const beat of everyBeat()) {
-    const busy = Array.from({ length: 16 }, () => 100);
-    const web = beat.web.map((each, i) => (i === 4 ? { how: "avoid" as const, to: 6 } : each));
-    const plain = { ...beat, web, rules: { ...beat.rules, grip: 1 } };
-    const next = { ...plain, outside: [[busy.map((velocity, step) => (step < 8 ? velocity : 0))]] };
-    for (const bar of BARS) {
-      for (let step = 0; step < 16; step++)
-        assert.deepEqual(hitsAt(next, 4, bar * 16 + step), livingBar(plain, bar)[4][step]);
-      assert.equal(fillAt(next, bar), fillAt(plain, bar));
-      assert.ok(busyAt(next, bar) > 0 && busyAt(next, bar) <= 1);
-    }
-    const own = (at: LivingBeat) =>
-      livingBar(at, 0)[4]
-        .slice(0, 8)
-        .filter((hit) => hit && hit.why !== "echo" && hit.why !== "cut").length;
-    assert.ok(own(next) <= own(plain));
   }
 });
 

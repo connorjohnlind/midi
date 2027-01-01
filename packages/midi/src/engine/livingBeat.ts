@@ -53,7 +53,7 @@ export const rulesOf = ({ change, loose, cut, rolls, lengths, react, echo, time 
   bend: Math.max(0, time - 0.4),
 });
 
-/** What a line does about another one. `to` past the last line is one of the parts in `outside`. */
+/** What a line does about another one. */
 export type Listening = { how: "free" | "answer" | "avoid" | "double"; to: number };
 
 /** What a line does once another one has hit a number of times. The count goes on across bars. */
@@ -183,10 +183,8 @@ export const WAYS: Way[] = [
 export type Start = number[][];
 export type LivingBeat = {
   seed: number;
-  /** Picks which of the many ways away from the same start is taken. */
-  road: number;
   rules: Rules;
-  /** How far from the start each bar of the journey should be, from 0 to 1. After the last it starts over. */
+  /** How far from the start each bar of the round should be, from 0 to 1. After the last it starts over. */
   stray: number[];
   web: Listening[];
   chains: Chain[];
@@ -203,14 +201,10 @@ export type LivingBeat = {
   home: Start;
   /** Where the changes go on from, so that turning a knob never rewrites what you hear. */
   from: { bar: number; hits: Start; before: Start[] };
-  /** The bar the start was chosen on. Journeys and slips count from it. */
+  /** The bar the start was chosen on. Rounds and slips count from it. */
   since: number;
   /** The bar the start was kept from, as it was heard, without echoes. */
   kept: LivingBar | null;
-  /** Other instruments to listen to: the velocity of 16 steps, for each bar. They start over after their last. */
-  outside: number[][][];
-  /** Which bars start with a new chord. Fills lead into them, or into every fourth bar when there are none. */
-  arrivals: boolean[];
   /** Bars that stay as they were, by number. */
   locks: Record<number, LivingBar>;
   /** Steps set by hand, which nothing else moves. Null leaves the step to the rules. */
@@ -397,12 +391,11 @@ function putBackOne({ home }: LivingBeat, hits: Start, ...keys: number[]) {
   hits[line][step] = home[line][step];
 }
 
-const roadSeed = ({ seed, road }: LivingBeat) => seed + Math.imul(road, 7919);
 const walks = new WeakMap<LivingBeat, Start[]>();
 /** The hits a bar has before the lines listen to each other. Each bar goes on from the one before. */
 export function changedHits(beat: LivingBeat, bar: number): Start {
   const { from, rules, stray, home } = beat;
-  const seed = roadSeed(beat);
+  const { seed } = beat;
   const known = walks.get(beat) ?? [from.hits];
   walks.set(beat, known);
   if (bar < from.bar) return from.before[bar - from.bar + from.before.length] ?? from.hits;
@@ -412,7 +405,7 @@ export function changedHits(beat: LivingBeat, bar: number): Start {
     const at = from.bar + known.length;
     const hits = known[known.length - 1].map((line) => [...line]);
     const target = Math.round(rules.leash * FURTHEST * around(stray, at));
-    // A journey that starts over, or a sudden one such as a fill, gets there at once. Others go by degrees.
+    // A round that starts over, or a sudden one such as a fill, gets there at once. Others go by degrees.
     const isSudden = !around(stray, at) || Math.abs(around(stray, at) - around(stray, at - 1)) > 0.5;
     const most = isSudden ? AT_ONCE : 3 + Math.round(rules.change * 12);
     let tries = 0;
@@ -449,7 +442,7 @@ function wovenBar(beat: LivingBeat, bar: number): LivingBar {
   woven.set(beat, known);
   const before = known.get(bar);
   if (before) return before;
-  const { seed, rules, home, web, stray, outside } = beat;
+  const { seed, rules, home, web, stray } = beat;
   const changed = changedHits(beat, bar);
   const plain = changed.map((line, i) =>
     steps.map((step) => {
@@ -465,11 +458,8 @@ function wovenBar(beat: LivingBeat, bar: number): LivingBar {
     const { how, to } = web[i];
     const own = [...plain[i]];
     const reacts = (step: number, salt: number) => chance(seed, i, step, salt) < rules.grip;
-    const part = outside[to - LIVING_LINES.length];
-    if (how !== "free" && to !== i && rules.grip > 0 && (part?.length || to < LIVING_LINES.length)) {
-      const heard = part
-        ? around(part, bar).map((velocity) => (velocity ? hit(velocity, "line") : null))
-        : lineOf(to, [...asked, i]);
+    if (how !== "free" && to !== i && rules.grip > 0) {
+      const heard = lineOf(to, [...asked, i]);
       const gap = 2 + Math.floor(chance(seed, i, 12) * 3);
       if (how === "answer") {
         for (const step of steps) if (own[step] && !isHeld(beat, i, step) && reacts(step, 13)) own[step] = null;
@@ -490,7 +480,7 @@ function wovenBar(beat: LivingBeat, bar: number): LivingBar {
     return (done[i] = own.some(Boolean) ? own : plain[i]);
   };
   const lines = plain.map((_, i) => lineOf(i, []));
-  // Each line fades out and in over a journey, each at its own time.
+  // Each line fades out and in over a round, each at its own time.
   const faded = lines.map((line, i) =>
     line.map((each, step) => {
       if (!each || i === KICK || isHeld(beat, i, step)) return each;
@@ -610,13 +600,13 @@ export function livingBar(beat: LivingBeat, bar: number): LivingBar {
   finished.set(beat, known);
   const before = known.get(bar);
   if (before) return before;
-  const { rules, taps, arrivals, locks, feel } = beat;
-  const seed = roadSeed(beat);
+  const { rules, taps, locks, feel } = beat;
+  const { seed } = beat;
   if (Object.hasOwn(locks, bar)) return locks[bar];
   let lines = withEchoes(beat, bar);
   const again = (each: LivingHit | null, louder = 1): LivingHit | null =>
     each && hit(Math.min(ACCENT, each.velocity * louder), "cut");
-  const isLast = arrivals.length ? around(arrivals, bar + 1) : bar % 4 === 3;
+  const isLast = bar % 4 === 3;
   const isCut = !beat.kept || bar !== beat.since;
 
   // The bar is cut in four, and some quarters play another one. The first stays.
@@ -766,7 +756,6 @@ export function newLivingBeat(
   const shape = shapeOf(seed, figure, rules, rings);
   return {
     seed,
-    road: 1,
     rules,
     stray: [0, 0.35, 0.6, 0.85, 1, 0.75, 0.45, 0.15],
     web: WAYS[way].web(seed),
@@ -779,8 +768,6 @@ export function newLivingBeat(
     from: { bar: 0, hits: shape.home, before: [] },
     since: 0,
     kept: null,
-    outside: [],
-    arrivals: [],
     locks: {},
     taps: noTaps(),
   };
@@ -794,34 +781,9 @@ export const lineRepeats = (beat: LivingBeat, line: number, bar: number, bars: n
     return sound ? `${sound.late.toFixed(2)} ${sound.roll?.hits ?? 1}` : "";
   }, bars * STEPS);
 
-// What other instruments can hear
+// What All lines shows
 
-const alone = new WeakMap<LivingBeat, LivingBeat>();
-/** The beat as it plays before it listens to anyone, so two instruments never wait for each other. */
-function aloneBeat(beat: LivingBeat): LivingBeat {
-  if (!beat.outside.length) return beat;
-  const known = alone.get(beat) ?? { ...beat, outside: [] };
-  alone.set(beat, known);
-  return known;
-}
-const barOf = (beat: LivingBeat, bar: number) => livingBar(aloneBeat(beat), bar);
-/** What a line plays on a step counted from the start, or null. */
-export const hitsAt = (beat: LivingBeat, line: number, step: number) =>
-  barOf(beat, Math.floor(step / STEPS))[line][step % STEPS];
-/** Whether a bar is cut up or sticks. */
-export const fillAt = (beat: LivingBeat, bar: number) =>
-  barOf(beat, bar).some((line) => line.some((each) => each?.why === "cut"));
-const BUSIEST = 40;
-/** How busy a bar is, from 0 to 1. Echoes don't count. */
-export const busyAt = (beat: LivingBeat, bar: number) =>
-  Math.min(
-    1,
-    barOf(beat, bar)
-      .flat()
-      .filter((each) => each && each.why !== "echo").length / BUSIEST,
-  );
-
-/** How loud a line starts out on a step of the song, before it changes or listens to anyone. */
+/** How loud a line starts out on a step of the song, before anything changes it. */
 export const homeAt = (beat: LivingBeat, line: number, step: number) =>
   beat.home[line][placeInLoop(beat, line, Math.floor(step / STEPS), mod(step, STEPS)) % STEPS];
 /** How many of its steps a line hits at the start, from 0 to 1. */

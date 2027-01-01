@@ -1,7 +1,6 @@
 import {
   buttonKnob,
   euclid,
-  isAway,
   type LineId,
   LONGEST_CYCLE,
   type Melody,
@@ -18,7 +17,6 @@ import {
   type WovenLine,
 } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
-import { heldBar, journey } from "../../journey.ts";
 import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
 import { registerSurface } from "../../surface.ts";
@@ -64,8 +62,6 @@ const REPEAT_BARS = 16;
 
 const LISTEN: { value: Melody["listen"]; label: string; hint: string }[] = [
   { value: "free", label: "no", hint: "its own rhythm" },
-  { value: "around", label: "off", hint: "between drums" },
-  { value: "with", label: "on", hint: "with drums" },
   { value: "lines", label: "gap", hint: "between lines" },
 ];
 const HARMONY: { value: Melody["harmony"]; label: string; hint: string }[] = [
@@ -84,7 +80,7 @@ const now = () => melodics.state.get().lines[chosenLines()[0]].melody;
 const aroundMiddle = (value: number, less: string, more: string) =>
   value === MIDDLE ? "as it is" : value < MIDDLE ? less : more;
 
-type RangeId = "even" | "leaps" | "color" | "density" | "give" | "leash";
+type RangeId = "even" | "leaps" | "color" | "density" | "leash";
 const range = (id: RangeId, short: string, label: string, start: number, hint: string): SurfaceKnob =>
   rangeKnob({
     short,
@@ -120,15 +116,7 @@ const knobs = {
   leaps: () => range("leaps", "Leap", "Leaps", MIDDLE, aroundMiddle(now().leaps, "closer", "wider")),
   color: () => range("color", "Colr", "Color", MIDDLE, aroundMiddle(now().color, "chord notes", "open notes")),
   density: () => range("density", "Dens", "Density", MIDDLE, aroundMiddle(now().density, "fewer", "more")),
-  give: () => range("give", "Give", "Give way", 0, now().give ? "to full drums" : "off"),
-  leash: () =>
-    range(
-      "leash",
-      "Chng",
-      "Change",
-      MIDDLE,
-      !now().leash ? "repeats" : isAway(journey.get()) ? "along the road" : "every round",
-    ),
+  leash: () => range("leash", "Chng", "Change", MIDDLE, now().leash ? "every round" : "repeats"),
   even: () => range("even", "Even", "Even", 0, now().even ? "spread out" : "as written"),
   octave: () =>
     stepKnob({
@@ -263,8 +251,8 @@ const coreKnobs = (): SurfaceKnob[] => [
   knobs.later(),
   knobs.loop(),
   knobs.accents(),
-  knobs.give(),
-  { ...knobs.leash(), second: choice("changes", "What", "What changes", CHANGES) },
+  choice("changes", "What", "What changes", CHANGES),
+  knobs.leash(),
   backKnob(),
   lineKnob(),
   muteKnob(partOf(tools.get().line)),
@@ -281,7 +269,7 @@ export const dials = () => [
   knobs.leash(),
 ];
 
-const soundsShown = (id: LineId) => soundsIn(id, shownBar(melodicsPlayer.on ? (heldBar.get() ?? 0) * STEPS : null));
+const soundsShown = (id: LineId) => soundsIn(id, shownBar(melodicsPlayer.on ? 0 : null));
 const plain = (note: number) => fullName(note).replace("♭", "b");
 /** A knob for one note of the bar that is shown. */
 function noteKnob(id: LineId, i: number): SurfaceKnob | null {
@@ -326,7 +314,7 @@ function repeatsOf(id: LineId): number | null {
   return steps;
 }
 
-/** A line as the page of all lines shapes it, with the lines of other parts. */
+/** A line as the page of all lines shapes it, together with the others. */
 function wovenOf(id: LineId): WovenLine {
   const { steps, density, shift, even } = melodics.state.get().lines[id].melody;
   const shape = (kind: string, make: (melody: Melody) => Melody) => edit(`every ${kind}`, [id], make);
@@ -357,7 +345,7 @@ registerSurface("melodics", {
   parts: () => LINE_NAMES.map((_, id) => partOf(id)),
   player: melodicsPlayer,
   take: melodicsTake,
-  sources: [melodics.state, tools, trying, past, journey, heldBar, harmony.key],
+  sources: [melodics.state, tools, trying, past, harmony.key],
 });
 
 /** Runs with a line open, for a plain controller whose channels each have a line. */

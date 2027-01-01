@@ -37,7 +37,6 @@ import {
   stepLength,
   togglePin,
   tryDoor,
-  followLine,
   setLength,
   scaleLoop,
   strikesNow,
@@ -51,18 +50,13 @@ import {
 } from "../src/tabs/chords/chords.ts";
 import { shiftWindow, voiceFor, windowFor } from "../src/tabs/chords/keys.ts";
 import { createChordPlay, createChordTakePlay, type Performance, soundingAt } from "../src/tabs/chords/player.ts";
-import { changeJourney } from "../src/journey.ts";
 import { harmony, transport } from "../src/services.ts";
 import { saved } from "../src/settings.ts";
 import { core } from "../src/tabs/chords/controls.ts";
 import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
 import { addBetween, tools, tryLine } from "../src/tabs/chords/tools.ts";
-import { everyPart } from "../src/surface.ts";
 import "../src/tabs/drums/controls.ts";
 import "../src/tabs/melodics/controls.ts";
-
-// Most of these are about the loop as written, which only plays without a road.
-changeJourney({ shape: "stay" });
 
 const TICK = 60000 / 120 / 24;
 const Cm = createChord(0, "m", 4);
@@ -564,19 +558,6 @@ test("a take with late chords starts with the chord that rings from the end of t
   ]);
 });
 
-test("the chords can play with a line of another part, or in its gaps", () => {
-  const heard = (step: number) => (step % 8 === 3 ? 120 : 0);
-  const steps = (how: "with" | "gaps") => {
-    const pulse = { seed: 1, hand: {}, how, heard };
-    const { run, sent } = setup({ loop: [{ ...Cm, length: 16 }], knobs: play({ hits: 1 }), pulse });
-    run(15);
-    return strikes(sent).map(([step]) => step);
-  };
-  assert.deepEqual(steps("with"), [0, 3, 11]);
-  assert.ok(steps("gaps").length > 1);
-  assert.ok(steps("gaps").every((step) => !step || !heard(step)));
-});
-
 test("a loop can be as long as its chords", () => {
   openLoop([Cm, E]);
   selectChord(0);
@@ -842,19 +823,4 @@ test("a loop that stays in its place strikes nothing again", () => {
   run(2);
   assert.deepEqual(ons(8, 9), [36, 55, 60, 63]);
   assert.equal(hanging(), 5);
-});
-
-test("the chords follow a line of the drums as it is now", () => {
-  openLoop([{ ...Cm, length: 16 }]);
-  const snare = () => everyPart().find(({ label }) => label === "Snare")!;
-  followLine(snare().id);
-  setPlayKnob("hits", 1);
-  const steps = Array.from({ length: 16 }, (_, step) => step);
-  const struck = () => steps.filter((step) => strikesNow(chords.get())(step));
-  const played = () => steps.filter((step) => snare().line!.velocityAt(step));
-  assert.ok(played().length);
-  assert.deepEqual(struck(), played());
-  snare().line!.setShift(1);
-  assert.deepEqual(struck(), played());
-  assert.ok(everyPart().every(({ line }) => line && line.velocityAt(0) >= 0));
 });

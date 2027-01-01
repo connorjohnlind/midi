@@ -1,4 +1,4 @@
-import { createValue, STEPS } from "@connorjohnlind/midi";
+import { createValue, mod, type Play, STEPS } from "@connorjohnlind/midi";
 import { save, saved, type Settings } from "./settings.ts";
 
 /** The numbers of bars a take can last, up to the longest pattern of an Elektron box. */
@@ -13,3 +13,11 @@ export function createTakeBars(key: "drumsTakeBars" | "melodicsTakeBars") {
   const fit = (steps: number) => bars.set(TAKE_BARS.find((count) => count * STEPS >= steps) ?? TAKE_BARS.at(-1)!);
   return { ...bars, read, fit };
 }
+
+/** Plays a take from the first bar, wherever in the song it begins, so it is the same every time. */
+export const fromTheTop =
+  (play: Play, length: number): Play =>
+  (step, at, notes) => {
+    const place = mod(step, length);
+    play(place, { ...at, tickOf: (other) => at.tickOf(other - place + step) }, notes);
+  };

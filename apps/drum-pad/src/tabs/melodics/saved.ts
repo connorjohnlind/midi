@@ -69,7 +69,7 @@ function fromOld(old: OldLine, line: Line, key: Key): Line {
   return { channel, muted, melody: { ...melodyFrom(row), harmony: isClean ? "follow" : "stay" } };
 }
 
-/** A melody that plays exactly as it is written, wherever the journey goes, until something is changed. */
+/** A melody that plays exactly as it is written until something is changed. */
 const asWritten = (steps: number, low: number): Omit<Melody, "notes"> => ({
   ...newMelodySettings(),
   steps,

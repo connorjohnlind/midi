@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GENRES, hitsOfBar, livingBar, patternsOf, STEPS, WAYS } from "@connorjohnlind/midi";
 import { controller } from "../src/controller.ts";
-import { changeJourney } from "../src/journey.ts";
 import { device, transport } from "../src/services.ts";
-import { everyPart } from "../src/surface.ts";
+import { partsOf } from "../src/surface.ts";
 import "../src/tabs/drums/controls.ts";
 import {
   changeDrums,
@@ -18,7 +17,6 @@ import {
 } from "../src/tabs/drums/drums.ts";
 import {
   canUndoLiving,
-  growFrom,
   living,
   newBeat,
   keepHeard,
@@ -57,7 +55,7 @@ const run = (steps: number) => {
 };
 const between = (from: number, to: number) => sent.filter(({ step }) => step >= from && step < to);
 
-test("a take plays the whole road from its first bar, the same every time", () => {
+test("a take plays the whole round from its first bar, the same every time", () => {
   takeBars.set(8);
   toggleLoop();
   const takes = [0, 1].map(() => {
@@ -110,7 +108,6 @@ test("Undo takes back a turn of a knob at once, a new beat, a step and a kept ba
   for (const change of [
     newBeat,
     () => tapLiving(4, 5),
-    () => growFrom(5),
     () => setWay(1),
     () => pick("top", 3, 5),
     toggleKnobs,
@@ -128,7 +125,7 @@ test("Undo takes back a turn of a knob at once, a new beat, a step and a kept ba
 });
 
 test("All lines shapes a drum line's length, hits and place, and it keeps its bar's pulse", () => {
-  const lineOf = (i: number) => everyPart().filter(({ tab }) => tab === "drums")[i].line!;
+  const lineOf = (i: number) => partsOf("drums")[i].line!;
   lineOf(4).setCycle(7);
   lineOf(4).setEven(1);
   lineOf(4).setAmount(3 / 7);
@@ -146,14 +143,6 @@ test("All lines shapes a drum line's length, hits and place, and it keeps its ba
   assert.equal(canUndoLiving.get(), false);
 });
 
-test("a road of another length starts from this round, and the beat stays as it was", () => {
-  const before = living.get().beat.home;
-  changeJourney({ bars: 16 });
-  assert.deepEqual([living.get().beat.stray.length, living.get().first], [16, 0]);
-  assert.deepEqual(living.get().beat.home, before);
-  changeJourney({ bars: 8 });
-});
-
 test("a chosen pattern plays as it is, and the first knob turned starts from there", () => {
   setWay(0);
   pick("bottom", 0, 2);
@@ -166,8 +155,7 @@ test("a chosen pattern plays as it is, and the first knob turned starts from the
   assert.deepEqual([knobs.rolls, knobs.change, knobs.cut], [0.5, 0, 0]);
   for (const bar of round()) assert.deepEqual(bar, [...bottom, ...top]);
   assert.ok(
-    livingBar(beat, 0)
-      .concat(livingBar(beat, 1))
+    Array.from({ length: 8 }, (_, bar) => livingBar(beat, bar).flat())
       .flat()
       .some((hit) => hit?.roll),
   );

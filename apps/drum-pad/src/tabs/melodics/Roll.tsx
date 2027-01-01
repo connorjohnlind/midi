@@ -1,7 +1,6 @@
 import { KEYS_ABOVE, type LineId, type MelodySound, scaleOf, STEPS } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { type PointerEvent, useRef } from "react";
-import { journey } from "../../journey.ts";
 import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
 import { hear, placeSound, putAt, tapSound, tools } from "./actions.ts";
@@ -31,7 +30,6 @@ export const Roll = ({ id, bar, step }: RollProps) => {
   const { lines } = useValue(melodics.state);
   const { page, live, cursor, length } = useValue(tools);
   const key = useValue(harmony.key);
-  useValue(journey);
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const { melody, muted } = lines[id];
@@ -146,7 +144,7 @@ export const Roll = ({ id, bar, step }: RollProps) => {
               {isPinned ? (
                 <em title="Placed by hand" />
               ) : (
-                sound.isStray && <em className="stray" title="Changed by the road" />
+                sound.isStray && <em className="stray" title="Changed in this round" />
               )}
             </b>
           );

@@ -1,4 +1,4 @@
-/* Every line of every part. The names pick which ones the controls below shape together. */
+/* Every line of the open tab. The names pick which ones the controls below shape together. */
 .lines {
   display: flex;
   flex: 1;

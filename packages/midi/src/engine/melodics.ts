@@ -21,7 +21,7 @@ export type LineId = number;
 export const MOST_LINES = 4;
 
 /** What the lines can hear besides each other. */
-export type MelodicsAround = Pick<Around, "chordAt" | "strayAt" | "hitAt" | "busyAt">;
+export type MelodicsAround = Pick<Around, "chordAt">;
 
 const LOWS = [48, 36, 60, 48];
 const FIRST_SEEDS = [14, 28, 41, 57];
@@ -54,7 +54,7 @@ export function createMelodics(around: MelodicsAround, first: MelodicsState) {
     const others = lines.filter(({ muted }, i) => i !== id && !muted);
     const heard = new Map<number, Set<number>>();
     const hitsOf = (bar: number) => {
-      const known = heard.get(bar) ?? new Set(others.flatMap(({ melody }) => ownHitsIn(melody, bar, around.strayAt)));
+      const known = heard.get(bar) ?? new Set(others.flatMap(({ melody }) => ownHitsIn(melody, bar)));
       heard.set(bar, known);
       return known;
     };
@@ -72,7 +72,7 @@ export function createMelodics(around: MelodicsAround, first: MelodicsState) {
     /** How loud a line's own pattern is on a step, before it listens to anything. */
     ownVelocityAt(id: LineId, step: number): number {
       const { melody } = state.get().lines[id];
-      const alone: Around = { chordAt: around.chordAt, strayAt: around.strayAt };
+      const alone: Around = { chordAt: around.chordAt };
       const bar = melodyBar({ ...melody, listen: "free" }, Math.floor(step / STEPS), alone);
       return bar.find((sound) => sound.step === step)?.velocity ?? 0;
     },

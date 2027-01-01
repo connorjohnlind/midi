@@ -77,19 +77,8 @@ tab.onChange((instrument) => {
 });
 surface.state.onChange(({ instrument }) => chooseTab(instrument));
 
-/** Whether any part plays. */
-export const isPlaying = () => Object.values(instruments).some(({ isOn }) => isOn?.());
-/** Starts every part together, or stops them all. */
-export function playAll() {
-  const wasOn = isPlaying();
-  for (const { play, isOn } of Object.values(instruments)) if (!!isOn?.() === wasOn) play?.();
-}
-
-/** Every part of every tab with its id, read again each time because a change can replace them. */
-export const everyPart = () =>
-  TAB_OPTIONS.flatMap(({ value }) =>
-    instruments[value].parts().map((part, i) => ({ ...part, tab: value, id: `${value} ${i}` })),
-  );
+/** Every part of a tab with its id, read again each time because a change can replace them. */
+export const partsOf = (name: TabName) => instruments[name].parts().map((part, i) => ({ ...part, id: `${name} ${i}` }));
 
 const mix = () => mixKnobs(TAB_OPTIONS.map(({ value }) => instruments[value]));
 setControllerPage(

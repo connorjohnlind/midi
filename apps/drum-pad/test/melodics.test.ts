@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { homeChord, melodicsStart, newMelodySettings, STEPS } from "@connorjohnlind/midi";
-import { changeJourney } from "../src/journey.ts";
 import { controls, harmony } from "../src/services.ts";
-import { everyPart } from "../src/surface.ts";
+import { partsOf } from "../src/surface.ts";
 import { tab } from "../src/tab.ts";
 import {
   change,
@@ -32,7 +31,6 @@ const heard = (id = 0) =>
 const melodyOf = (id = 0) => melodics.state.get().lines[id].melody;
 
 beforeEach(() => {
-  changeJourney({ shape: "stay" });
   dropIdea();
   melodics.state.set(melodicsStart(homeChord(harmony.key.get())));
   setTools({ page: "ideas", group: "notes", line: 0, forAll: false, cursor: 0, length: 2, live: false });
@@ -108,9 +106,6 @@ test("a note placed by hand is heard every round, through knobs, ideas and roads
   isThere("as written");
   change("", (melody) => ({ ...melody, leash: 1, leaps: 1, color: 0, density: 0.1, even: 1 }));
   isThere("with knobs");
-  changeJourney({ shape: "leave", distance: 1 });
-  isThere("on a road");
-  changeJourney({ shape: "stay" });
   nextTune();
   isThere("in a new tune");
   openPage({ page: "ideas", group: "notes" });
@@ -178,8 +173,8 @@ test("All changes every line that plays, and no line that is muted", () => {
   );
 });
 
-test("each line can be shaped with the lines of other parts, and tells when it repeats", () => {
-  const lineOf = () => everyPart().find(({ label }) => label === "Line A")!.line!;
+test("each line can be shaped on All lines, and tells when it repeats", () => {
+  const lineOf = () => partsOf("melodics").find(({ label }) => label === "Line A")!.line!;
   change("", (melody) => ({ ...melody, leash: 0 }));
   assert.equal(lineOf().repeats(), 32);
   lineOf().setCycle(12);

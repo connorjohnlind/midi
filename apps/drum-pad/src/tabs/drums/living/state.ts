@@ -7,7 +7,6 @@ import {
   type Half,
   HALVES,
   HIT,
-  isAway,
   keepBar,
   type LivingBar,
   type LivingBeat,
@@ -26,11 +25,8 @@ import {
   type Ring,
   rulesOf,
   STEPS,
-  strayAt,
   WAYS,
 } from "@connorjohnlind/midi";
-import { barOf, heldBar, journey } from "../../../journey.ts";
-import { harmony } from "../../../services.ts";
 import { latest, save, saved, type Settings } from "../../../settings.ts";
 import { readOldBeat } from "../oldSet.ts";
 
@@ -47,7 +43,7 @@ type LivingState = {
   way: number;
   /** The pattern chosen for each half, as its genre and place in the list. */
   picks: Picks;
-  /** The bar this round starts on. A round is as long as the road, and then it repeats or goes on. */
+  /** The bar this round starts on. */
   first: number;
   /** What the lines were as this round began, to play it again. */
   began: LivingBeat["from"];
@@ -57,19 +53,11 @@ type LivingState = {
   shown: number;
 };
 
-/** What the drums take from the other parts: how far to go, by which road, and where the chords change. */
-function journeyNow() {
-  const own = journey.get();
-  const bars = Array.from({ length: own.bars }, (_, bar) => bar);
-  const nameAt = (step: number) => harmony.chordAt(step).name;
-  const arrivals = bars.map((bar) => nameAt((bar + own.bars) * STEPS) !== nameAt((bar + own.bars) * STEPS - 1));
-  return {
-    // At home with the other parts, the drums still wander around their pattern as far as Change lets them.
-    stray: bars.map((bar) => (isAway(own) ? strayAt(own, bar) : 1)),
-    road: own.seed,
-    arrivals: arrivals.some(Boolean) ? arrivals : [],
-  };
-}
+/** How many bars a round has. Then it repeats or goes on. */
+export const ROUND_BARS = 8;
+/** Every bar may go as far from the pattern as Change lets it. */
+const ROUND = { stray: Array.from({ length: ROUND_BARS }, () => 1) };
+const barOf = (step: number) => Math.floor(step / STEPS) % ROUND_BARS;
 
 const FIRST_SEED = 11;
 type Saved = Pick<
@@ -86,7 +74,7 @@ function readBeat(own?: SavedBeat): LivingState {
   const { knobs, isPlain = false, way = 0, picks = {}, isLoop = false, ...parts }: Partial<SavedBeat> = own ?? {};
   const all = { knobs: { ...WAYS[way].knobs, ...knobs }, isPlain, way, picks, isLoop };
   const plain = { ...newLivingBeat(parts.seed ?? FIRST_SEED, way, { ...parts, rules: rulesNow(all) }), ...parts };
-  const beat = { ...plain, ...journeyNow() };
+  const beat = { ...plain, ...ROUND };
   return { ...all, beat, first: 0, began: beat.from, shown: 0 };
 }
 /** The beat as it was when this round began, with the round as the first. */
@@ -108,11 +96,10 @@ const change = (part: Partial<LivingState>) => living.set({ ...living.get(), ...
 
 // Where the song is
 
-let isPlaying = false;
 let lastStep = -2;
 const barNow = () => {
   const { first, shown } = living.get();
-  return first + (heldBar.get() ?? shown);
+  return first + shown;
 };
 
 /** Moves to a step of the song, and gives the bar of the beat that plays there. */
@@ -120,7 +107,6 @@ export function arrive(step: number): number {
   const bar = barOf(step);
   if (step % STEPS === 0) {
     if (step === lastStep + 1 && bar === 0) nextRound();
-    isPlaying = true;
     if (living.get().shown !== bar) change({ shown: bar });
   }
   lastStep = step;
@@ -128,15 +114,11 @@ export function arrive(step: number): number {
 }
 function nextRound() {
   const { isLoop, first, beat, began } = living.get();
-  const { arrivals, stray } = journeyNow();
-  if (isLoop) return change({ beat: { ...beat, arrivals, from: began } });
-  const next = first + stray.length;
+  if (isLoop) return change({ beat: { ...beat, from: began } });
+  const next = first + ROUND_BARS;
   const { from } = changeAt(beat, next, {});
-  change({ beat: { ...beat, arrivals }, first: next, began: from });
+  change({ first: next, began: from });
 }
-export const leave = () => (isPlaying = false);
-heldBar.onChange((bar) => bar !== null && !isPlaying && change({ shown: bar }));
-
 /** Plays this round again from its first bar, the same as before, for a take. */
 export function startRound() {
   const { beat, began } = living.get();
@@ -162,7 +144,7 @@ export function undoLiving() {
   last = { what: "", at: 0 };
   if (!before) return;
   const { shown, isLoop } = living.get();
-  living.set({ ...before, beat: { ...before.beat, ...journeyNow() }, shown, isLoop });
+  living.set({ ...before, beat: { ...before.beat, ...ROUND }, shown, isLoop });
   canUndoLiving.set(past.length > 0);
   keepBeat();
 }
@@ -178,13 +160,6 @@ function edit(make: (beat: LivingBeat, bar: number) => LivingBeat, what = "", ot
   remember(what);
   apply(make, other);
 }
-// The journey belongs to every part, so Undo here leaves it alone.
-journey.onChange(({ bars }) => {
-  const { beat, shown } = living.get();
-  // Rounds of another length are counted from this one again.
-  if (bars !== beat.stray.length) change({ ...readBeat(savedBeat()), shown: Math.min(shown, bars - 1) });
-  else apply((own, bar) => changeAt(own, bar, journeyNow()));
-});
 
 // What a person can do
 
@@ -278,24 +253,16 @@ export function newBeat() {
   edit(
     ({ rules }) => {
       const next = newLivingBeat(seed, way, { rules });
-      return { ...next, ...journeyNow(), from: { ...next.from, bar: first }, since: first };
+      return { ...next, ...ROUND, from: { ...next.from, bar: first }, since: first };
     },
     "",
     { picks: {} },
   );
 }
-/** Makes a bar of the round the start, and grows the round again from it. */
-export function growFrom(bar: number) {
-  remember();
-  const { beat, first } = living.get();
-  const next = keepBar(beat, first + bar, first);
-  change({ beat: next, began: next.from });
-  keepBeat();
-}
 /** Writes the bar that is heard into the pattern, and takes the knobs off it. */
 export function keepHeard() {
   const { beat, first, shown } = living.get();
-  const next = keepBar(beat, first + (heldBar.get() ?? shown), first);
+  const next = keepBar(beat, first + shown, first);
   remember();
   const plain = { ...reshape(next, first, { rules: rulesOf(OFF) }), kept: null };
   change({ beat: plain, began: plain.from, isPlain: true, picks: {} });
@@ -354,7 +321,7 @@ function writtenBeat(bars: number[][][], lengths: number[]): SavedBeat {
     bar.map((line) =>
       line.map((velocity) => (velocity ? { velocity, full: velocity, why: "home", late: 0, roll: null } : null)),
     );
-  const count = Math.max(bars.length, journey.get().bars);
+  const count = Math.max(bars.length, ROUND_BARS);
   const rounds = Array.from({ length: count }, (_, bar) => [bar, written(bars[bar % bars.length])]);
   return {
     seed: FIRST_SEED,
