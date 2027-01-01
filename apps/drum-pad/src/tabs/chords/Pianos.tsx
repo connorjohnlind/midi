@@ -5,22 +5,10 @@ import { useIsOn, useIsWide, useSongStep } from "../../hooks.ts";
 import { Keyboard, type KeyMark } from "../../Keyboard.tsx";
 import { KeyDots } from "../../KeyDots.tsx";
 import { fullName } from "../../keyLayout.ts";
-import { harmony } from "../../services.ts";
 import { soundingAt as melodyAt, melodics, melodicsPlayer } from "../melodics/melodics.ts";
-import {
-  chords,
-  chordsPlayer,
-  dueAt,
-  performanceAt,
-  remember,
-  selectVoice,
-  setNotes,
-  togglePin,
-  writeHeard,
-} from "./chords.ts";
+import { chords, remember, selectVoice, setNotes, togglePin, writeHeard } from "./chords.ts";
 import { degreesOf } from "./degrees.ts";
 import { isShown, shiftWindow, windowFor } from "./keys.ts";
-import { soundingAt } from "./player.ts";
 import { type DrawingProps, moveTo } from "./views.tsx";
 
 const KEYS = 25;
@@ -111,15 +99,13 @@ const Frame = ({ name, low, isOpen, onOpen, onShift, outside, above, children }:
   );
 };
 
-/** What Melodics plays, over the notes of the chord that is due. */
+/** What Melodics plays, over the notes of the chord that is open. */
 const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => {
   const { lines } = useValue(melodics.state);
   const { loop, selected } = useValue(chords);
-  useValue(harmony.key);
   const [low, setLow] = useState(MELODY_LOW);
   const isOn = useIsOn(melodicsPlayer);
-  const isChordsOn = useIsOn(chordsPlayer);
-  const step = useSongStep(isOn || isChordsOn);
+  const step = useSongStep(isOn);
   const lit = new Set<number>();
   if (isOn && step !== null) {
     lines.forEach(({ muted }, id) => {
@@ -127,12 +113,13 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
       if (sound) lit.add(sound.note);
     });
   }
-  const tones = step === null ? loop[selected].notes.map((note) => note % 12) : harmony.chordAt(step).tones;
-  const degrees = degreesOf(loop[step === null ? selected : dueAt(step).index]?.notes ?? loop[0].notes);
+  const { notes } = loop[selected];
+  const tones = notes.map((note) => note % 12);
+  const degrees = degreesOf(notes);
   const marks: KeyMark[] = Array.from({ length: KEYS }, (_, i) => low + i).flatMap((note) => {
     const isTone = tones.includes(note % 12);
     if (!lit.has(note) && !isTone) return [];
-    const className = lit.has(note) ? (isTone ? "on full" : "on") : "";
+    const className = lit.has(note) ? "on full" : "";
     return [{ note, className, label: isOpen ? degrees[note % 12] : undefined }];
   });
   const names = (notes: number[]) => notes.map(fullName).join(" ");
@@ -156,11 +143,9 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
 
 type ChordPianoProps = DrawingProps & { part: Part; isOpen: boolean; onOpen: () => void };
 
-/** The voices of one part, with an arrow for each one that moves there from the chord before. What sounds now is bright. */
+/** The voices of one part, with an arrow for each one that moves there from the chord before. It stays on the open chord while the loop plays. */
 const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: ChordPianoProps) => {
   const { name, usual, voices } = part;
-  const step = useSongStep(useIsOn(chordsPlayer));
-  const sounding = step === null ? [] : voices.map((each) => soundingAt(step, performanceAt(step))[each]);
   const { notes, pins } = loop[selected];
   const before = loop[(selected - 1 + loop.length) % loop.length].notes;
 
@@ -177,15 +162,12 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
 
   const here = voices.map((each) => ({ voice: each, note: notes[each] }));
   const degrees = degreesOf(notes);
-  const isSounding = (note: number) => sounding.includes(note);
   const marks: KeyMark[] = here.map(({ voice: each, note }) => ({
     note,
-    className: `on${each === voice && canEdit ? " chosen" : ""}${isSounding(note) ? " full" : ""}`,
+    className: `on${each === voice && canEdit ? " chosen" : ""}`,
     label: isOpen ? degrees[note % 12] : undefined,
     isPinned: pins[each] && isOpen,
   }));
-  for (const note of sounding)
-    if (note !== null && !here.some((each) => each.note === note)) marks.push({ note, className: "on full" });
   const names = (test: (note: number) => boolean) =>
     here
       .filter(({ note }) => test(note))

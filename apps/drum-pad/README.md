@@ -422,7 +422,8 @@ While the loop plays, the Melodics tab follows its chords, muted or not.
   the chord's notes, so you can play along.
 - **The octave follows the selected chord.** − and + move it until you select another. An arrow
   beside the piano's name says that a note lies past the 25 keys. It always sounds where it was written.
-- **While the loop plays,** the pianos show what sounds, except on the Write page.
+- **While the loop plays,** the pianos stay on the chord you chose, and the line over the chord names shows
+  which one sounds.
 
 ### Pages
 
