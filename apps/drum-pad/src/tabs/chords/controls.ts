@@ -1,6 +1,14 @@
-import { MOST_HITS, PLAY_START, type PlayKnobId, rangeKnob, spanOf, type SurfaceKnob } from "@connorjohnlind/midi";
+import {
+  cycleKnob,
+  cycleOf,
+  shiftOf,
+  MOST_HITS,
+  PLAY_START,
+  type PlayKnobId,
+  rangeKnob,
+  type SurfaceKnob,
+} from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
-import { swing } from "../../services.ts";
 import { goToPage, knobPage, registerSurface } from "../../surface.ts";
 import {
   chords,
@@ -11,9 +19,10 @@ import {
   lastChange,
   playKnobs,
   setMuted,
-  setOnChange,
   setPlayKnob,
+  setPulse,
   shownLoop,
+  strikesNow,
   undo,
   undoable,
 } from "./chords.ts";
@@ -30,7 +39,7 @@ setControllerPage(
     set: (value) => setPlayKnob(id, value),
     press: () => setPlayKnob(id, PLAY_START[id]),
   })),
-  [chords, swing],
+  [chords],
 );
 setControllerPage(
   WRITE_CHANNEL,
@@ -41,30 +50,28 @@ setControllerPage(
 /** What the E16's screen calls each knob, in four letters. */
 const SHORT: Record<string, string> = {
   hits: "Hits",
-  start: "Strt",
-  span: "Span",
+  cycle: "Loop",
+  even: "Even",
+  shift: "Late",
+  change: "Chng",
+  apart: "Aprt",
+  ring: "Ring",
+  echo: "Echo",
   push: "Push",
-  pace: "Pace",
-  drop: "Drop",
-  swing: "Swng",
-  accent: "Accn",
-  gate: "Gate",
   strum: "Strm",
   color: "Colr",
   spread: "Sprd",
   linger: "Lngr",
   register: "Rgst",
-  mutate: "Muta",
   shade: "Shad",
   drift: "Drft",
   voices: "Vces",
-  leash: "Far",
+  leash: "Road",
   voice0: "Bass",
   voice1: "Vc 1",
   voice2: "Vc 2",
   voice3: "Vc 3",
   voice4: "Vc 4",
-  shift: "Shft",
   chord: "Chrd",
   door: "Door",
   reach: "Rech",
@@ -75,10 +82,9 @@ const SHORT: Record<string, string> = {
 const clicksOf = (id: PlayKnobId) =>
   ({
     hits: MOST_HITS,
-    start: spanOf(chords.get().play) - 1,
-    span: 30,
+    cycle: 30,
+    echo: 5,
     push: 16,
-    pace: 2,
     voices: 2,
     color: 8,
     spread: 8,
@@ -99,6 +105,13 @@ export const play = (id: PlayKnobId, extra: Partial<Pick<SurfaceKnob, "tap" | "s
     ...extra,
   });
 
+/** Another rhythm with the same knobs. While the chords are still held, it is the first one. */
+export function anotherPulse(by: 1 | -1) {
+  const { play, pulse } = chords.get();
+  setPulse({ seed: Math.max(1, pulse.seed + by) });
+  if (!play.hits) setPlayKnob("hits", 0.35);
+}
+
 function toggleMute() {
   const { muted } = chords.get();
   setMuted(!muted);
@@ -108,20 +121,14 @@ function toggleMute() {
 /** The knobs of the first page on an E16's screen. */
 export const core = (): (SurfaceKnob | null)[] => [
   play("hits", { tap: toggleMute }),
-  play("start", {
-    tap() {
-      const { onChange } = chords.get().play;
-      setOnChange(!onChange);
-      return onChange ? "Wait for hit" : "Strike all";
-    },
-  }),
-  play("span", { tap: () => setPlayKnob("span", PLAY_START.span) }),
-  play("drop"),
-  play("swing"),
-  play("accent"),
-  play("gate", { second: play("voices") }),
+  play("cycle"),
+  play("apart"),
+  play("change"),
+  play("ring"),
+  play("echo"),
   play("strum", { second: play("linger") }),
-  play("mutate"),
+  play("push", { second: play("shift") }),
+  play("color", { second: play("shade") }),
   {
     short: "Undo",
     label: "Undo",
@@ -135,10 +142,18 @@ export const core = (): (SurfaceKnob | null)[] => [
       return before ? "Undone" : "No changes";
     },
   },
-  play("push"),
-  play("pace", { second: play("drift", { hint: chords.get().split ? "" : "voices apart" }) }),
-  play("color", { second: play("shade") }),
   play("register", { second: play("spread") }),
+  play("voices", { second: play("drift", { hint: chords.get().split ? "" : "voices apart" }) }),
+  play("leash", { second: play("even") }),
+  {
+    short: "Othr",
+    label: "Another",
+    isButton: true,
+    read: () => ({ text: String(chords.get().pulse.seed), fill: 0 }),
+    turn: (steps) => anotherPulse(steps < 0 ? -1 : 1),
+    tap: () => (anotherPulse(1), "Another rhythm"),
+  },
+  null,
   null,
   {
     short: "Keep",
@@ -156,7 +171,7 @@ export const core = (): (SurfaceKnob | null)[] => [
 ];
 
 /** The pages of the screen, with the page of an E16 that has the same work. */
-const SURFACE_PAGES = { write: "write", rhythm: "core", vary: "more", mix: "mix" } as const;
+const SURFACE_PAGES = { write: "write", pulse: "core", shape: "more", mix: "mix" } as const;
 
 export function showPage(page: ChordsPage) {
   setTools({ page });
@@ -187,8 +202,26 @@ registerSurface("chords", {
       isPinned: voice !== undefined && chord.pins[voice],
     }));
   },
-  parts: () => [{ short: "Chrd", label: "Chords", muted: chords.get().muted, setMuted }],
+  parts() {
+    const state = chords.get();
+    const { play, muted } = state;
+    const strike = strikesNow(state);
+    const line = {
+      velocityAt: strike,
+      cycle: cycleOf(play),
+      setCycle: (steps: number) => setPlayKnob("cycle", cycleKnob(steps)),
+      amount: play.hits,
+      setAmount: (amount: number) => setPlayKnob("hits", amount),
+      even: play.even,
+      setEven: (even: number) => setPlayKnob("even", even),
+      shift: shiftOf(play),
+      setShift: (steps: number) => setPlayKnob("shift", steps / Math.max(1, cycleOf(chords.get().play) - 1)),
+      // The chords change over a longer loop than the rhythm, so its track is never as short as that.
+      repeats: () => null,
+    };
+    return [{ short: "Chrd", label: "Chords", muted, setMuted, line }];
+  },
   player: chordsPlayer,
   take: chordsTake,
-  sources: [chords, tools, swing, undoable],
+  sources: [chords, tools, undoable],
 });

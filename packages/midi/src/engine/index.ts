@@ -8,6 +8,7 @@ export * from "./melody.ts";
 export * from "./melodyMoves.ts";
 export * from "./melodyTogether.ts";
 export * from "./notes.ts";
+export * from "./pulse.ts";
 export * from "./rhythm.ts";
 export * from "./scale.ts";
 export * from "./take.ts";
