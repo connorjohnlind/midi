@@ -176,11 +176,11 @@ const Names = ({ loop, played, selected, columns, children }: NamesProps) => {
       selected={selected}
       onSelect={selectChord}
       isTight={isSmall && isTight(columns)}
-      items={loop.map(({ notes }, i) => {
+      items={loop.map(({ notes, built }, i) => {
         const heard =
           own && played[i] ? withBass(own[groundIndexAt(own, Math.ceil(start)).index].note, notes.slice(1)) : notes;
         start += played[i]?.length ?? 0;
-        const name = nameOf(heard);
+        const name = nameOf(heard, built);
         const isDimmed = i >= played.length;
         return {
           ...splitChordName(name),

@@ -28,7 +28,7 @@ export const Keys = () => {
       <div className="choose">
         <Toggle
           options={[
-            { value: "one", label: nameOf(loop[chord].notes) },
+            { value: "one", label: nameOf(loop[chord].notes, loop[chord].built) },
             { value: "all", label: "Every chord" },
           ]}
           value={everyChord ? "all" : "one"}

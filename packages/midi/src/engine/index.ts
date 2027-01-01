@@ -21,6 +21,7 @@ export * from "./transport.ts";
 export * from "./value.ts";
 export * from "./weave.ts";
 export {
+  BASS_HIGHEST,
   CHORD_TYPES,
   HIGHEST_NOTE,
   LONGEST_CHORD,
@@ -36,6 +37,7 @@ export {
   doors,
   fitLoop,
   identify,
+  keysOf,
   moveVoice,
   nameOf,
   nameParts,
@@ -43,11 +45,15 @@ export {
   scalesFor,
   travel,
   voice,
+  type Built,
   type ChordIdentity,
   type ChordType,
   type Door,
   type LoopChord,
+  type Placed,
+  type Spread,
 } from "./chords.ts";
 export * from "./chordTools.ts";
 export * from "./chordPath.ts";
+export * from "./recipe.ts";
 export * from "./chordMotion.ts";

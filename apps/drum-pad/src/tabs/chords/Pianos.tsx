@@ -113,9 +113,9 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
       if (sound) lit.add(sound.note);
     });
   }
-  const { notes } = loop[selected];
+  const { notes, built } = loop[selected];
   const tones = notes.map((note) => note % 12);
-  const degrees = degreesOf(notes);
+  const degrees = degreesOf(notes, built);
   const marks: KeyMark[] = Array.from({ length: KEYS }, (_, i) => low + i).flatMap((note) => {
     const isTone = tones.includes(note % 12);
     if (!lit.has(note) && !isTone) return [];
@@ -146,7 +146,7 @@ type ChordPianoProps = DrawingProps & { part: Part; isOpen: boolean; onOpen: () 
 /** The voices of one part, with an arrow for each one that moves there from the chord before. It stays on the open chord while the loop plays. */
 const ChordPiano = ({ part, isOpen, onOpen, loop, selected, canEdit }: ChordPianoProps) => {
   const { name, usual, voices } = part;
-  const { notes, pins } = loop[selected];
+  const { notes, pins, built } = loop[selected];
   const before = loop[(selected - 1 + loop.length) % loop.length].notes;
 
   const drag = useRef<{ voice: number; notes: number[]; from: number; moved: boolean } | null>(null);
@@ -162,7 +162,7 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, canEdit }: ChordPian
 
   const shown = useValue(moving);
   const here = voices.map((each) => ({ voice: each, note: notes[each] }));
-  const degrees = degreesOf(notes);
+  const degrees = degreesOf(notes, built);
   const marks: KeyMark[] = here.map(({ voice: each, note }) => ({
     note,
     className: `on${each === shown ? " chosen" : ""}`,

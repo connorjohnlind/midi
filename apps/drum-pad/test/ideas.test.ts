@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createChord, identify, type Key, MAX_CHORDS, nameOf } from "@connorjohnlind/midi";
-import { chordIdeas, loopIdeas, nextIdeas, startIdeas } from "../src/tabs/chords/ideas.ts";
+import { loopIdeas, nextIdeas, startIdeas } from "../src/tabs/chords/ideas.ts";
 
 const key: Key = { root: 0, mode: "minor" };
 const loop = [createChord(0, "m9"), createChord(8, "maj7"), createChord(1, "maj7")];
@@ -67,10 +67,7 @@ test("a loop can begin from many chords, and any draw gives others", () => {
   assert.notDeepEqual(names(0), names(5));
 });
 
-test("a chord can give its place to others under the same top note, and a loop can turn, go back or fill up", () => {
-  const others = chordIdeas(loop, 1).find(({ name }) => name === "Another chord in its place")!.ideas;
-  assert.ok(others.length >= 4);
-  for (const idea of others) assert.equal(idea.loop[1].notes.at(-1), loop[1].notes.at(-1));
+test("a loop can turn, go back or fill up", () => {
   const order = loopIdeas(loop, 0).find(({ name }) => name === "The order")!.ideas;
   const length = (chords: typeof loop) => chords.reduce((sum, chord) => sum + chord.length, 0);
   assert.deepEqual(

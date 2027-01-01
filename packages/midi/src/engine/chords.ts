@@ -2,7 +2,7 @@
  * Chords as notes: names, voicings, doors and what the other tabs read. Pure
  * functions: the same input always gives the same chords.
  */
-import type { Chord } from "./harmony.ts";
+import { type Chord, type Key, scaleOf } from "./harmony.ts";
 import { STEPS } from "./rhythm.ts";
 
 export const VOICES = 5;
@@ -29,7 +29,26 @@ export type LoopChord = {
   pins: boolean[];
   /** How many 16ths each note stays on the chord before it. None when left out. */
   linger?: number[];
+  /** What was decided about the chord, which its notes alone can't say. It counts for as long as the notes still fit it. */
+  built?: Built;
+  /** The key from this chord on, until a later chord has its own. The project's when left out. */
+  key?: Key;
 };
+
+/** What the same notes are called depends on what they were built as: C, E♭, G and B♭ are Cm7 over its third, or E♭6. */
+export type Built = {
+  root: number;
+  /** The id of its chord type. */
+  type: string;
+  /** Left out while the app places them by the shortest way. */
+  bass?: Placed;
+  top?: Placed;
+  spread?: Spread;
+};
+/** A note chosen for its part in the chord, such as 3 for the third, or for itself when `degree` is null. */
+export type Placed = { degree: number | null; note: number };
+/** How the four voices above the bass are spaced. */
+export type Spread = "tight" | "close" | "open" | "fourths" | "wide";
 
 export type ChordType = {
   id: string;
@@ -84,6 +103,16 @@ export const CHORD_TYPES: ChordType[] = [
   { id: "dim", label: "diminished", tones: [0, 3, 6], minor: true, rank: 2, flip: "" },
   { id: "m7♭5", label: "minor 7 ♭5", tones: [0, 3, 6, 10], minor: true, rank: 2, flip: "maj7" },
   { id: "dim7", label: "diminished 7", tones: [0, 3, 6, 9], minor: true, rank: 3, flip: "maj7" },
+  { id: "6/9", label: "6/9", tones: [0, 2, 4, 7, 9], minor: false, rank: 3, flip: "m6/9" },
+  { id: "m6/9", label: "minor 6/9", tones: [0, 2, 3, 7, 9], minor: true, rank: 3, flip: "6/9" },
+  { id: "7sus2", label: "7sus2", tones: [0, 2, 7, 10], minor: false, rank: 3, flip: "7sus2" },
+  { id: "9sus4", label: "9sus4", tones: [0, 2, 5, 7, 10], minor: false, rank: 3, flip: "9sus4" },
+  { id: "9", label: "9", tones: [0, 2, 4, 7, 10], minor: false, rank: 3, flip: "m9" },
+  { id: "13", label: "13", tones: [0, 4, 7, 9, 10], minor: false, rank: 3, flip: "m9" },
+  { id: "7♭9", label: "7 ♭9", tones: [0, 1, 4, 7, 10], minor: false, rank: 4, flip: "m7" },
+  { id: "7♯9", label: "7 ♯9", tones: [0, 3, 4, 10], minor: false, rank: 4, flip: "m7" },
+  { id: "7♯11", label: "7 ♯11", tones: [0, 4, 6, 7, 10], minor: false, rank: 4, flip: "m7" },
+  { id: "7♯5", label: "7 ♯5", tones: [0, 4, 8, 10], minor: false, rank: 4, flip: "m7" },
 ];
 const PLAIN_FIRST = [...CHORD_TYPES].sort((a, b) => a.rank - b.rank);
 
@@ -121,11 +150,15 @@ export function createChord(root: number, typeId: string, length = 16): LoopChor
   return { length, notes: voice(root, typeId, near)!, pins: Array(VOICES).fill(false) };
 }
 
-/** Works out what the notes are called. When no chord type fits, the bass counts as the root. */
-export function identify(notes: number[]): ChordIdentity {
+/**
+ * Works out what the notes are called. When no chord type fits, the bass counts as the root. What the chord was built
+ * as comes first, if its voices still hold that.
+ */
+export function identify(notes: number[], built?: Built): ChordIdentity {
   const bass = pitchClass(notes[0]);
   const upper = pitchClasses(notes.slice(1));
   const all = unique([bass, ...upper]);
+  const own = built && CHORD_TYPES.find(({ id }) => id === built.type);
   // Four voices can't hold a five-note chord, so those may leave out their fifth.
   const fits = (set: number[], root: number, type: ChordType) => {
     const tones = tonesOf(root, type);
@@ -137,6 +170,7 @@ export function identify(notes: number[]): ChordIdentity {
     for (const type of PLAIN_FIRST) for (const root of roots) if (fits(set, root, type)) return { root, type, bass };
     return null;
   };
+  if (own && fits(upper, built.root, own)) return { root: built.root, type: own, bass };
   return find(all, [bass]) ?? find(upper, upper) ?? find(all, upper) ?? { root: bass, type: null, bass };
 }
 
@@ -146,8 +180,8 @@ function namesFor({ root, type }: ChordIdentity) {
 }
 
 /** The chord's name, split so a view can put the parts on two lines. */
-export function nameParts(notes: number[]) {
-  const chord = identify(notes);
+export function nameParts(notes: number[], built?: Built) {
+  const chord = identify(notes, built);
   const names = namesFor(chord);
   if (!chord.type) {
     const listed = pitchClasses(notes).map((tone) => names[tone]);
@@ -160,14 +194,14 @@ export function nameParts(notes: number[]) {
   };
 }
 
-export function nameOf(notes: number[]) {
-  const { root, type, bass } = nameParts(notes);
+export function nameOf(notes: number[], built?: Built) {
+  const { root, type, bass } = nameParts(notes, built);
   return root + type + bass;
 }
 
 /** A note's name, spelled to suit the chord it sits in. */
-export function noteName(note: number, notes: number[], octave = false) {
-  return namesFor(identify(notes))[pitchClass(note)] + (octave ? Math.floor(note / 12) - 1 : "");
+export function noteName(note: number, notes: number[], octave = false, built?: Built) {
+  return namesFor(identify(notes, built))[pitchClass(note)] + (octave ? Math.floor(note / 12) - 1 : "");
 }
 
 /** The tones four voices must hold: all of them, or all but the fifth in a chord of five. */
@@ -335,8 +369,8 @@ export function chordIndexAt(chords: LoopChord[], step: number) {
 }
 
 /** The pitch classes a chord stands for, with a fifth its voices leave out, from the root up. */
-export function tonesIn(notes: number[]) {
-  const { root, type } = identify(notes);
+export function tonesIn(notes: number[], built?: Built) {
+  const { root, type } = identify(notes, built);
   return upFrom(root, type ? tonesOf(root, type) : pitchClasses(notes));
 }
 
@@ -347,18 +381,30 @@ const SCALES = [
   [0, 2, 3, 5, 7, 8, 11],
 ].flatMap((steps) => FLATS.map((_, root) => steps.map((step) => pitchClass(root + step))));
 
+/** The key each chord is in: its own, or the one from the last chord before it that has one. Null is the project's. */
+export function keysOf(chords: LoopChord[]): (Key | null)[] {
+  let now: Key | null = null;
+  return chords.map(({ key }) => (now = key ?? now));
+}
+
 /**
  * One scale per chord: the one that holds most of the chord, then most of the
  * scale before it, so the notes around the chords change as little as they can.
+ * A chord in a key of its own takes that key's scale when it fits.
  */
 export function scalesFor(chords: LoopChord[]) {
-  const chordTones = chords.map(({ notes }) => unique([...tonesIn(notes), pitchClass(notes[0])]));
+  const chordTones = chords.map(({ notes, built }) => unique([...tonesIn(notes, built), pitchClass(notes[0])]));
+  const keyed = keysOf(chords).map((key) => key && scaleOf(key));
   const pick = (tones: number[], before: number[]) => {
     const kept = (list: number[], scale: number[]) => list.filter((tone) => scale.includes(tone)).length;
     const score = (scale: number[]) => kept(tones, scale) * 10 + kept(before, scale);
     return SCALES.reduce((best, scale) => (score(scale) > score(best) ? scale : best));
   };
-  const around = (before: number[]) => chordTones.map((tones) => (before = pick(tones, before)));
+  const around = (before: number[]) =>
+    chordTones.map((tones, i) => {
+      const own = keyed[i];
+      return (before = own && tones.every((tone) => own.includes(tone)) ? own : pick(tones, own ?? before));
+    });
   // Goes round once first, so the first chord follows the last one, as it does in the loop.
   return around(around([])[chords.length - 1]);
 }
@@ -369,9 +415,17 @@ function tell(chords: LoopChord[]) {
   const known = told.get(chords);
   if (known) return known;
   const scales = scalesFor(chords);
-  const all = chords.map(({ notes }, i) => {
-    const { root, bass } = identify(notes);
-    return { name: nameOf(notes), root, tones: tonesIn(notes), bass, scale: upFrom(root, scales[i]) };
+  const keys = keysOf(chords);
+  const all = chords.map(({ notes, built }, i) => {
+    const { root, bass } = identify(notes, built);
+    return {
+      name: nameOf(notes, built),
+      root,
+      tones: tonesIn(notes, built),
+      bass,
+      scale: upFrom(root, scales[i]),
+      ...(keys[i] && { key: keys[i] }),
+    };
   });
   told.set(chords, all);
   return all;

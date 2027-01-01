@@ -15,6 +15,8 @@ export type Chord = {
   /** The step of the next change, or null if it never changes. */
   changesAt: number | null;
   name: string;
+  /** The key the loop is in here, when it has left the project's. */
+  key?: Key;
 };
 export type Mode = "minor" | "major";
 export type Key = { root: number; mode: Mode };

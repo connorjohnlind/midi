@@ -554,12 +554,12 @@ export function tryLoop(loop: LoopChord[] | null, play: number[] = []) {
   else silence();
 }
 
-/** Keeps the door, line or bridge being tried. */
-export function keepTrying() {
+/** Keeps the door, line, bridge or idea being tried, in a loop of as many bars. */
+export function keepTrying(bars = chords.get().bars) {
   const { trying } = chords.get();
   if (!trying) return;
   remember();
-  change({ loop: trying, trying: null });
+  change({ loop: trying, bars, trying: null });
 }
 
 /** Puts a whole loop in place of the one shown, as one step of Undo. */

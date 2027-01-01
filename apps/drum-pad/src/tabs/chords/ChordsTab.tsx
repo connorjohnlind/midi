@@ -116,7 +116,7 @@ const Loop = () => {
 /** Keeps or drops the door or line a controller is trying. */
 const TryButtons = () => (
   <>
-    <Button type="button" onClick={keepTrying}>
+    <Button type="button" onClick={() => keepTrying()}>
       Keep
     </Button>
     <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
@@ -129,7 +129,7 @@ const TryButtons = () => (
 const LoopButtons = () => {
   const { loop, selected } = useValue(chords);
   useValue(undoable);
-  const name = `chord ${selected + 1}, ${nameOf(loop[selected].notes)}`;
+  const name = `chord ${selected + 1}, ${nameOf(loop[selected].notes, loop[selected].built)}`;
   const buttons = [
     { label: `Move ${name}, left`, path: "M10 3 5 8l5 5", off: selected === 0, run: () => moveChord(-1) },
     { label: `Move ${name}, right`, path: "m6 3 5 5-5 5", off: selected === loop.length - 1, run: () => moveChord(1) },

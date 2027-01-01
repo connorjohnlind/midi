@@ -5,7 +5,8 @@ import { Keyboard } from "../../Keyboard.tsx";
 import { harmony } from "../../services.ts";
 import { chords, startOver, tryLoop } from "./chords.ts";
 import { setScope, showPage } from "./controls.ts";
-import { chordIdeas, type Idea, loopIdeas, nextIdeas, startIdeas } from "./ideas.ts";
+import { type Group, type Idea, loopIdeas } from "./ideas.ts";
+import { type Lane, laneIdeas, LANES, type Place, placeFor, readLanes } from "./lanes.ts";
 import { LoopSpeed } from "./LoopLength.tsx";
 import { isShown, windowFor } from "./keys.ts";
 import { keepIdea, setTools, tools, tryIdea } from "./tools.ts";
@@ -21,37 +22,32 @@ const PARTS = [
 ];
 
 /**
- * The adventure, one chord at a time: a first chord, rows of ideas for where to go from it, and then the loop as a
- * whole. A tap plays an idea, as often as you like, and Keep, over the list, goes on from there.
+ * One chord at a time, one decision at a time. Each lane changes one thing about the chord and leaves the others as
+ * they are. A tap plays an option after the chord before, the lanes stack on what is being tried, and Keep writes it.
  */
 export const Write = () => {
-  const { loop, selected } = useValue(chords);
-  const key = useValue(harmony.key);
-  const { idea: trying, part } = useValue(tools);
+  const { loop, selected, trying: triedLoop } = useValue(chords);
+  const home = useValue(harmony.key);
+  const { idea: trying, part, lane, hasColor } = useValue(tools);
   const [seed, setSeed] = useState(0);
-  const groups = useMemo(
+  const place = useMemo(
     () =>
-      part === "next"
-        ? nextIdeas(loop, selected, key)
-        : part === "change"
-          ? [...(loop.length > 1 ? [] : startIdeas(loop, key, seed)), ...chordIdeas(loop, selected)]
-          : loopIdeas(loop, selected),
-    [part, loop, selected, key, seed],
+      part === "loop"
+        ? null
+        : placeFor(part, loop, selected, home, trying !== null && triedLoop ? { loop: triedLoop, hasColor } : null),
+    [part, loop, selected, home, trying, triedLoop, hasColor],
+  );
+  const groups: Group[] = useMemo(
+    () => (part === "loop" ? loopIdeas(loop, selected) : place ? laneIdeas(lane, place, seed) : []),
+    [part, loop, selected, place, lane, seed],
   );
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // On a phone the whole page of ideas scrolls.
     for (const each of [list.current, list.current?.parentElement]) each?.scrollTo(0, 0);
-  }, [groups]);
-  const now = loop[selected].notes;
-  const next = loop[selected + 1];
-  const title = {
-    next: `After ${nameOf(now)}${next ? `, in place of ${nameOf(next.notes)}` : ""}`,
-    change: `Instead of ${nameOf(now)}`,
-    loop: "Every chord",
-  }[part];
-  const tried = groups.flatMap(({ ideas }) => ideas).find(({ id }) => id === trying);
-  const isStart = groups.some(({ ideas }) => ideas[0].id.startsWith("start"));
+  }, [part, lane, loop, selected, seed]);
+  const isStart = groups.some(({ ideas }) => ideas[0].id.startsWith("root start"));
+  const isTrying = trying !== null && triedLoop !== null;
   return (
     <div className="ideas">
       <Toggle
@@ -66,13 +62,13 @@ export const Write = () => {
         fullWidth
       />
       <header className="one-line">
-        <h2>{title}</h2>
+        <h2>{place ? titleOf(place, part === "next" && !isTrying) : "Every chord"}</h2>
         {isStart && (
           <button type="button" className="cancel" onClick={() => setSeed(randomSeed())}>
             Others
           </button>
         )}
-        {tried ? (
+        {isTrying ? (
           <>
             <button type="button" className="keep" onClick={keepIdea}>
               Keep
@@ -89,13 +85,20 @@ export const Write = () => {
           )
         )}
       </header>
+      {place && <Lanes place={place} lane={lane} />}
       <div className="idea-list small scrolls" ref={list}>
         {part === "loop" && <LoopSpeed />}
         {groups.map(({ name, ideas }) => (
           <section key={name} aria-label={name}>
-            {!ideas[0].id.startsWith("start") && <h3>{name}</h3>}
+            <h3>{name}</h3>
             {ideas.map((idea) => (
-              <Row key={idea.id} idea={idea} now={now} isTrying={idea.id === trying} />
+              <Row
+                key={idea.id}
+                idea={idea}
+                from={place?.before?.notes ?? loop[selected].notes}
+                isBass={lane === "bass"}
+                isTrying={idea.id === trying}
+              />
             ))}
           </section>
         ))}
@@ -116,13 +119,52 @@ export const Write = () => {
   );
 };
 
+/** The chord that is being made and the one it comes from. */
+function titleOf({ chord, before }: Place, isOpen: boolean) {
+  const from = before && `after ${nameOf(before.notes, before.built)}`;
+  const name = nameOf(chord.notes, chord.built);
+  return isOpen && from ? `Next, ${from}` : [name, from].filter(Boolean).join(" ");
+}
+
+const LANE_NAMES: Record<Lane, string> = {
+  key: "Key",
+  root: "Root",
+  kind: "Kind",
+  color: "Color",
+  bass: "Bass",
+  top: "Top",
+  spread: "Spread",
+};
+/** One tab for each decision, with what it is now. A dim one is left to the app. */
+const Lanes = ({ place, lane }: { place: Place; lane: Lane }) => {
+  const now = readLanes(place);
+  return (
+    <div className="lanes" role="tablist" aria-label="Decisions about the chord">
+      {LANES.map((each) => (
+        <button
+          key={each}
+          type="button"
+          role="tab"
+          aria-selected={each === lane}
+          className={now[each].isOpen ? "left-open" : ""}
+          onClick={() => setTools({ lane: each })}
+        >
+          <small>{LANE_NAMES[each]}</small>
+          <b>{now[each].text}</b>
+        </button>
+      ))}
+    </div>
+  );
+};
+
 function shapeThis() {
   setScope("chord");
   showPage("shape");
 }
 
+type RowProps = { idea: Idea; from: number[]; isBass: boolean; isTrying: boolean };
 /** A small card. What the idea does is its tooltip. */
-const Row = ({ idea, now, isTrying }: { idea: Idea; now: number[]; isTrying: boolean }) => {
+const Row = ({ idea, from, isBass, isTrying }: RowProps) => {
   const { word, why, theme, name, at, voice, loop } = idea;
   return (
     <button
@@ -135,14 +177,17 @@ const Row = ({ idea, now, isTrying }: { idea: Idea; now: number[]; isTrying: boo
         <b>{name}</b>
         <small>{word}</small>
       </span>
-      {voice === undefined ? <Keys from={now} to={loop[at].notes} /> : <Path loop={loop} voice={voice} />}
+      {voice === undefined ? (
+        <Keys from={from} to={loop[at].notes} isBass={isBass} />
+      ) : (
+        <Path loop={loop} voice={voice} />
+      )}
     </button>
   );
 };
 
-/** The chord on 25 keys, with the notes that move the brightest. When only the bass moves, it shows the bass. */
-const Keys = ({ from, to }: { from: number[]; to: number[] }) => {
-  const isBass = to.slice(1).every((note, i) => note === from[i + 1]);
+/** The chord on 25 keys, or only its bass, with the notes the chord before doesn't have the brightest. */
+const Keys = ({ from, to, isBass }: { from: number[]; to: number[]; isBass: boolean }) => {
   const notes = isBass ? to.slice(0, 1) : to.slice(1);
   const low = windowFor(notes, notes, isBass ? BASS_LOW : HARMONY_LOW);
   const marks = notes
