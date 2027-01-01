@@ -609,14 +609,18 @@ button.lane-name {
   }
   .scrolls {
     margin-right: -10px;
-    padding-right: 2px;
+    padding-right: 4px;
     overflow-y: scroll;
   }
+  /* As wide as the card's content, also where the bar takes no room of its own and would lie over the list. */
+  .scrolls > * {
+    max-width: 100cqw;
+  }
   .scrolls::-webkit-scrollbar {
-    width: 8px;
+    width: 6px;
   }
   .scrolls::-webkit-scrollbar-thumb {
-    border-radius: 4px;
+    border-radius: 3px;
     background: var(--border-hover);
   }
   @supports not selector(::-webkit-scrollbar) {

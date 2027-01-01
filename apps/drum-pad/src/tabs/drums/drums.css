@@ -25,6 +25,10 @@
   width: 40px;
   min-height: 32px !important;
 }
+/* As quiet as the names, muted or not. */
+.lane-tools .icon-button {
+  color: var(--text-secondary) !important;
+}
 .drum-line {
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
@@ -256,13 +260,23 @@
     font-size: 11px;
   }
 }
+@media (max-width: 799.98px) {
+  /* The page scrolls instead. */
+  .drum-lines {
+    overflow: visible;
+  }
+}
 @media (min-width: 800px) {
+  .pattern-list {
+    grid-template-columns: repeat(2, calc(50cqw - 2px));
+  }
   .drum-lines .lane {
     grid-template-columns: var(--lane-name) minmax(0, 1fr) auto;
     gap: 8px;
   }
   .drum-lines .drum-line {
     grid-area: auto;
+    align-self: center;
   }
   .drum-lines .lane-name small {
     display: block;
