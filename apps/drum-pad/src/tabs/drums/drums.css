@@ -263,11 +263,11 @@
   .drum-lines .lane-name small {
     position: absolute;
     top: 50%;
-    left: calc(100% + 76px);
+    left: calc(100% + 64px + var(--step-gap));
     translate: 0 -50%;
   }
   .lane-tools {
-    gap: 12px;
+    gap: var(--step-gap);
   }
   .lane-tools button {
     width: 22px;
@@ -284,6 +284,13 @@
     position: absolute;
     inset: -9px -6px -6px;
     content: "";
+  }
+  /* The two of them stand as close as the steps, so neither reaches over the other. */
+  .lane-tools button:first-child::after {
+    right: -2px;
+  }
+  .lane-tools button:last-child::after {
+    left: -2px;
   }
 }
 @media (min-width: 800px) {
