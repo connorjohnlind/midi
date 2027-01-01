@@ -79,3 +79,21 @@
   grid-template-rows: repeat(2, minmax(var(--knob-row), auto));
   gap: 12px 4px;
 }
+
+@media (min-width: 800px) {
+  /* The drawing and the knobs use the whole height of the cards. */
+  .drum-controls > .page {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .page > .knob-panel {
+    flex: 1;
+    align-content: space-evenly;
+  }
+  .living-body {
+    grid-template-rows: 1fr auto;
+  }
+  .living-body .lane-list {
+    align-content: space-between;
+  }
+}
