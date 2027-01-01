@@ -39,7 +39,8 @@ Start says what to do when the two can't play together.
 
 Every tab has the same parts in the same places. On a laptop they are two halves, and on a phone
 the second is under the first. The halves are as high as the window, so a page fits a 13-inch laptop
-without scrolling, and only long lists scroll, inside their half. Opening **Channels** makes the page longer.
+without scrolling, and only long lists scroll, inside their half. Opening **Channels** adds
+them under the page and scrolls to them, and the halves keep their height.
 
 **On a phone, tap a half to use it.** Until then a finger on it scrolls the page and changes nothing. The one in use has a
 bright border, and a finger moves its knobs and notes or scrolls what is inside. Tap beside it or scroll the page to let it

@@ -1,6 +1,6 @@
 import { type Mode, NOTE_NAMES } from "@connorjohnlind/midi";
 import { Button, Select, useValue } from "@connorjohnlind/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AUTO, ChannelSelect } from "./components.tsx";
 import { ControllerSettings } from "./ControllerSettings.tsx";
 import { DeviceSelect, Tempo, TimingSelect } from "./DeviceSettings.tsx";
@@ -30,6 +30,8 @@ const HELD_NOTES = [
   { value: "ring", label: "Keep ringing" },
   { value: "again", label: "Are struck again" },
 ];
+/** Closes them where the browser does not say that it has scrolled. */
+const LONGEST_SCROLL_MS = 1000;
 const SPLIT = [
   { value: "one", label: "Share a channel" },
   { value: "each", label: "A channel each" },
@@ -38,49 +40,85 @@ const SPLIT = [
 /** What the whole project shares, the same under every tab. The channels and the rest open below. */
 export const ProjectSettings = () => {
   const key = useValue(harmony.key);
-  const [isOpen, setIsOpen] = useState(saved.settingsOpen ?? false);
+  const channels = useChannels();
   return (
-    <section className="card project" aria-label="Project settings">
-      <div className="project-row">
-        <Select
-          label="Key"
-          options={KEYS}
-          value={`${key.root} ${key.mode}`}
-          onValueChange={(next) => {
-            const [root, mode] = next.split(" ");
-            harmony.key.set({ root: Number(root), mode: mode as Mode });
-          }}
-        />
-        <Tempo />
-        <DeviceSelect />
-        <TimingSelect />
-        <Button
-          type="button"
-          variant="ghost"
-          aria-expanded={isOpen}
-          onClick={() => {
-            setIsOpen(!isOpen);
-            save("settingsOpen", !isOpen);
-          }}
-        >
-          {isOpen ? "Less" : "Channels"}
-        </Button>
-      </div>
-      {isOpen && (
-        <>
-          <DrumsSettings />
-          <BassSettings />
-          <ChordsSettings />
-          <MelodicsSettings />
-          <Group title="Controllers">
-            <ControllerSettings />
-            <KeyboardSelect />
-          </Group>
-        </>
+    <>
+      <section className="card project" aria-label="Project settings">
+        <div className="project-row">
+          <Select
+            label="Key"
+            options={KEYS}
+            value={`${key.root} ${key.mode}`}
+            onValueChange={(next) => {
+              const [root, mode] = next.split(" ");
+              harmony.key.set({ root: Number(root), mode: mode as Mode });
+            }}
+          />
+          <Tempo />
+          <DeviceSelect />
+          <TimingSelect />
+          <Button type="button" variant="ghost" aria-expanded={channels.isOpen} onClick={channels.toggle}>
+            {channels.isOpen ? "Less" : "Channels"}
+          </Button>
+        </div>
+      </section>
+      {channels.isShown && (
+        <div className="channels">
+          <section ref={channels.ref} className="card" aria-label="Channels">
+            <DrumsSettings />
+            <BassSettings />
+            <ChordsSettings />
+            <MelodicsSettings />
+            <Group title="Controllers">
+              <ControllerSettings />
+              <KeyboardSelect />
+            </Group>
+          </section>
+        </div>
       )}
-    </section>
+    </>
   );
 };
+
+/** Opens the channels under the page and scrolls to them. They close once the page has scrolled back. */
+function useChannels() {
+  const ref = useRef<HTMLElement>(null);
+  const [isOpen, setIsOpen] = useState(saved.settingsOpen ?? false);
+  const [isShown, setIsShown] = useState(isOpen);
+  const wasOpen = useRef(isOpen);
+
+  useEffect(() => {
+    if (wasOpen.current === isOpen) return;
+    wasOpen.current = isOpen;
+    const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const behavior = isStill ? "auto" : "smooth";
+    if (isOpen) {
+      ref.current!.scrollIntoView({ block: "nearest", behavior });
+      return;
+    }
+    // As far down as the page goes without them.
+    const end = Math.max(0, document.documentElement.scrollHeight - ref.current!.offsetHeight - window.innerHeight);
+    const close = () => setIsShown(false);
+    if (isStill || window.scrollY <= end) {
+      close();
+      return;
+    }
+    window.scrollTo({ top: end, behavior });
+    const timer = setTimeout(close, LONGEST_SCROLL_MS);
+    document.addEventListener("scrollend", close, { once: true });
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("scrollend", close);
+    };
+  }, [isOpen]);
+
+  const toggle = () => {
+    setIsOpen(!isOpen);
+    if (!isOpen) setIsShown(true);
+    save("settingsOpen", !isOpen);
+  };
+  return { ref, isOpen, isShown, toggle };
+}
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <section aria-label={title}>
