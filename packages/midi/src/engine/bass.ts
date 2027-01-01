@@ -9,8 +9,8 @@ import { weightOf } from "./melody.ts";
 export const MOST_GROUND = 8;
 export const LONGEST_FIGURE = 64;
 
-/** One note of the ground. `over` has the four voices above it, low to high, once a chord is chosen. */
-export type GroundNote = { note: number; /** In 16ths. */ length: number; over: number[] | null };
+/** One note of the ground, for so many 16ths. */
+export type GroundNote = { note: number; length: number };
 
 /** Ways for the ground to go. `free` takes steps as often as they were counted in songs. */
 export const GROUND_WAYS = ["free", "walk", "down", "up", "thirds", "fifths", "home"] as const;

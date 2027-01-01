@@ -60,7 +60,7 @@ export const BassRoll = ({ bar, step }: { bar: number; step: number | null }) =>
       drag.current = { id: `drag ${event.timeStamp}`, sound, isEnd, x, isMoved: false };
     } else {
       putAt(from + Math.floor(x), note, PUT_LENGTH);
-      hear({ note, over: null });
+      hear(note);
     }
   };
   const move = (event: PointerEvent) => {
@@ -75,7 +75,7 @@ export const BassRoll = ({ bar, step }: { bar: number; step: number | null }) =>
     if (start === sound.step && length === sound.length && pitch === sound.note) return;
     if (start !== sound.step && sounds.some((each) => each.step === start)) return;
     moveSound(now.id, sound, { step: start, note: pitch, length });
-    if (pitch !== sound.note) hear({ note: pitch, over: null });
+    if (pitch !== sound.note) hear(pitch);
     const next = soundsIn(bar).find((each) => each.step === start);
     drag.current = next
       ? { id: now.id, sound: next, isEnd, x: isEnd || start !== sound.step ? now.x + by : now.x, isMoved: true }

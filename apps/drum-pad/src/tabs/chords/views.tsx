@@ -1,4 +1,14 @@
-import { type LoopChord, moveVoice, nameOf, nameParts, noteName } from "@connorjohnlind/midi";
+import {
+  chordAt,
+  chordIndexAt,
+  groundIndexAt,
+  type LoopChord,
+  moveVoice,
+  nameOf,
+  nameParts,
+  noteName,
+  withBass,
+} from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { Fragment, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { FIRST_WIDTH, useIsOn, useIsWide, useSize, useSongStep, useWidth } from "../../hooks.ts";
@@ -22,9 +32,12 @@ import {
   togglePin,
   type View,
 } from "./chords.ts";
+import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
+import { bass, bassPlayer, ownGround } from "../bass/bass.ts";
+import { openGround } from "../bass/controls.ts";
 import { beatsText } from "./knobs.ts";
-import { strikesAround } from "./player.ts";
+import { aheadOf, strikesAround } from "./player.ts";
 import { isBlack, voiceFor } from "./keys.ts";
 import { Pianos } from "./Pianos.tsx";
 
@@ -53,13 +66,12 @@ export const LoopView = ({ view, ...props }: ViewProps & { view: View }) => {
         className={`chart${columns.some(({ share }) => share < TIGHT) ? " tight" : ""}`}
         style={{ gridTemplateColumns: columns.map(({ share }) => `${share}fr`).join(" ") }}
       >
-        {loop.map(({ notes }, i) => (
-          <ChartCell key={i} index={i} notes={notes} isSelected={i === selected} isPlayed={i < played.length} />
-        ))}
+        <Names loop={loop} played={played} selected={selected} />
         {props.canEdit && <LengthHandle columns={columns} played={played} selected={selected} />}
       </div>
       {view === "roll" ? <Roll {...props} columns={columns} /> : <Pianos {...props} columns={columns} />}
       <Strikes columns={columns} />
+      <BassLane columns={columns} />
       <Playhead columns={columns} />
     </div>
   );
@@ -162,6 +174,78 @@ function columnsOf(loop: LoopChord[]): Column[] {
     return { from: from - share, share };
   });
 }
+
+/** Where the time round the loop that is heard starts, in steps of the song. */
+function useRound(loop: LoopChord[]) {
+  const isOn = useIsOn(chordsPlayer);
+  const isBassOn = useIsOn(bassPlayer);
+  const step = useSongStep(isOn || isBassOn) ?? 0;
+  const ahead = aheadOf(performanceAt(step));
+  const total = loop.reduce((sum, { length }) => sum + length, 0);
+  return { from: Math.floor((step + ahead) / total) * total - ahead, total };
+}
+
+/** The chords by name, over the bass that is heard under them. */
+const Names = ({ loop, played, selected }: Pick<ViewProps, "loop" | "played" | "selected">) => {
+  useValue(bass);
+  const { from } = useRound(played);
+  const own = ownGround();
+  let start = from;
+  return loop.map(({ notes }, i) => {
+    const heard =
+      own && played[i] ? withBass(own[groundIndexAt(own, Math.ceil(start)).index].note, notes.slice(1)) : notes;
+    start += played[i]?.length ?? 0;
+    return <ChartCell key={i} index={i} notes={heard} isSelected={i === selected} isPlayed={i < played.length} />;
+  });
+};
+
+/** The notes of the Bass tab where they meet the chords. A tap opens one there. */
+const BassLane = ({ columns }: { columns: Column[] }) => {
+  const { follows } = useValue(bass);
+  useValue(chords);
+  const played = performanceAt(0).loop;
+  const { from, total } = useRound(played);
+  const own = ownGround();
+  if (!own || follows) return null;
+  // A part for each note under each chord.
+  const parts: { index: number; chord: ReturnType<typeof chordIndexAt>; at: number; until: number; note: number }[] =
+    [];
+  for (let at = from; at < from + total;) {
+    const { index, end } = groundIndexAt(own, at);
+    const chord = chordIndexAt(played, at - from);
+    const until = Math.min(end, from + chord.end);
+    parts.push({ index, chord, at, until, note: own[index].note });
+    at = until;
+  }
+  return (
+    <div className="bass-lane" role="group" aria-label="Notes of the Bass tab">
+      {parts.map(({ index, chord, at, until, note }, i) => {
+        const column = columns[chord.index];
+        if (!column) return null;
+        const share = column.share / (chord.end - chord.start);
+        const { name, tones } = chordAt(played, at - from);
+        const isIn = tones.includes(note % 12);
+        const told = `${fullName(note)} under ${name}${isIn ? "" : ", which doesn’t have it"}`;
+        return (
+          <button
+            key={at}
+            type="button"
+            className={isIn ? "" : "stray"}
+            aria-label={told}
+            title={`${told}. Open it in Bass`}
+            style={{
+              left: `${(column.from + (at - from - chord.start) * share) * 100}%`,
+              width: `${(until - at) * share * 100}%`,
+            }}
+            onClick={() => openGround(index)}
+          >
+            {(i === 0 || parts[i - 1].index !== index) && fullName(note)}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
 
 type ChartCellProps = {
   index: number;

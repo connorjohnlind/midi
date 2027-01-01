@@ -26,7 +26,7 @@ type TakeOptions = {
  * length, then once through without a break, then it stops itself. Add it before the
  * player it takes over from, so both don't play the first step.
  */
-export function createTake(transport: Transport, { length, begin }: TakeOptions) {
+export function createTake(transport: Pick<Transport, "add">, { length, begin }: TakeOptions) {
   const idle: TakeState = { phase: "idle", start: 0, length: 0 };
   const state = createValue(idle);
   let play: Play | null = null;

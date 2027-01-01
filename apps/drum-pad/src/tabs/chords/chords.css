@@ -370,3 +370,166 @@
   align-items: center;
   justify-content: space-between;
 }
+
+/* Chords over one note, a row for each thing the note can be in them. */
+.roles {
+  display: grid;
+  gap: 6px;
+}
+.roles section {
+  display: grid;
+  grid-template-columns: 76px repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+}
+.roles h3 {
+  align-self: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.ideas h2 small,
+.roles h3 small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 13px;
+}
+.wholes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+:is(.roles, .wholes) button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+:is(.roles, .wholes) button:hover {
+  background: var(--surface-hover);
+}
+:is(.roles, .wholes) [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+}
+/* It has notes from outside the key. */
+.roles .strange {
+  border-style: dashed;
+}
+:is(.roles, .wholes) :is(strong, button small) {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wholes button small {
+  font-size: 11px;
+}
+.wholes .names {
+  color: var(--text-primary);
+}
+.roles .keyboard {
+  --keyboard-height: 22px;
+}
+.roles .keyboard .on {
+  background: var(--accent);
+}
+.wholes .path {
+  width: 100%;
+  height: 26px;
+  fill: var(--text-secondary);
+}
+.wholes .path rect {
+  opacity: 0.4;
+}
+.wholes .path .moves {
+  fill: var(--accent);
+  opacity: 1;
+}
+@media (max-width: 799px) {
+  .roles section {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .roles h3 {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 8px;
+  }
+  .roles button {
+    padding-inline: 4px;
+  }
+  .roles strong {
+    font-size: 11px;
+    letter-spacing: -0.3px;
+  }
+  .wholes button small {
+    white-space: normal;
+  }
+}
+@media (min-width: 800px) {
+  .roles {
+    gap: 4px;
+  }
+  .roles button {
+    gap: 1px;
+    padding-block: 2px;
+  }
+  .half > .ideas > :is(.roles, .wholes) {
+    flex: 1 1 0;
+    grid-auto-rows: minmax(min-content, 1fr);
+    min-height: 0;
+  }
+  .wholes .path {
+    flex: 1 1 14px;
+    min-height: 14px;
+  }
+  .roles .keyboard {
+    --keyboard-height: auto;
+    flex: 1 1 14px;
+    min-height: 14px;
+    max-height: 30px;
+  }
+  .roles button {
+    justify-content: center;
+  }
+}
+/* The notes of the Bass tab under the chords. A dashed one isn't in its chord. */
+.bass-lane {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  height: 22px;
+  margin-top: 6px;
+  position: relative;
+}
+.loop-view.roll .bass-lane {
+  margin-left: 22px;
+}
+.bass-lane button {
+  position: absolute;
+  inset-block: 0;
+  overflow: hidden;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--surface-hover);
+  background-clip: padding-box;
+  color: var(--text-primary);
+  font: 600 11px/18px var(--font-sans);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bass-lane .stray {
+  border: 1px dashed var(--text-secondary);
+}

@@ -2,6 +2,7 @@ import { useValue } from "@connorjohnlind/ui";
 import { type KeyboardEvent, type PointerEvent, useDeferredValue, useEffect, useMemo, useRef } from "react";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
+import { Tracks } from "../../Tracks.tsx";
 import { writeKnobs } from "./controls.ts";
 import { inOrder, kit } from "./state.ts";
 import "./play.css";
@@ -120,32 +121,31 @@ const Field = () => {
 /** The tracks that the field and its knobs write: all of them, until one is tapped to leave it as it is. */
 const Written = () => {
   const now = useValue(kit);
-  const lines = inOrder(now).map((line) => ({
-    line,
-    track: now.parts[line].pad + 1,
-    isOn: wayOf(now.parts[line], line) !== "keep",
-  }));
-  const held = lines.filter(({ isOn }) => !isOn).length;
+  const lines = inOrder(now);
+  const isHeld = (line: number) => wayOf(now.parts[line], line) === "keep";
+  const held = lines.filter(isHeld).length;
   return (
     <div className="written">
+      <Tracks
+        label="Tracks it plays"
+        trackAt={(track) => {
+          const line = now.parts.findIndex(({ pad }) => pad === track - 1);
+          const isUsed = line >= 0;
+          return {
+            label: isUsed ? `Play track ${track}` : `Track ${track} has no line`,
+            isUsed,
+            isOpen: isUsed && !isHeld(line),
+          };
+        }}
+        onChoose={(track) => {
+          const line = now.parts.findIndex(({ pad }) => pad === track - 1);
+          if (line >= 0) toggleHeld(line);
+        }}
+      />
       <p className="page-note">
         {held ? `Plays ${lines.length - held} of ${lines.length} tracks.` : `Plays all ${lines.length} tracks.`} Tap one
         to {held ? "hold it or let it go" : "hold it as it is"}.
       </p>
-      <div className="tracks" role="group" aria-label="Tracks it plays">
-        {lines.map(({ line, track, isOn }) => (
-          <button
-            key={line}
-            type="button"
-            className="used"
-            aria-pressed={isOn}
-            aria-label={`Play track ${track}`}
-            onClick={() => toggleHeld(line)}
-          >
-            {track}
-          </button>
-        ))}
-      </div>
     </div>
   );
 };

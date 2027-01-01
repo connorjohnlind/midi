@@ -16,19 +16,33 @@ import {
 } from "@connorjohnlind/midi";
 import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
+import { chords } from "../chords/chords.ts";
+import { chooseTab } from "../../tab.ts";
 import { registerSurface } from "../../surface.ts";
-import { bass, bassPlayer, bassTake, edit, editFigure, kickLine, past, redraw, setMuted, undo } from "./bass.ts";
+import {
+  bass,
+  bassPlayer,
+  bassTake,
+  edit,
+  editFigure,
+  kickLine,
+  past,
+  redraw,
+  setBass,
+  setMuted,
+  undo,
+} from "./bass.ts";
 
-export type BassPage = "shape" | "ground" | "chords";
-/** How the page is set. */
-export const tools = createValue({
-  page: "shape" as BassPage,
-  /** Whether chords are looked for over the open note, or over all of them. */
-  scope: "note" as "note" | "all",
-  /** Which others of each idea are shown, from 0. */
-  take: 0,
-});
-export const setTools = (part: Partial<ReturnType<typeof tools.get>>) => tools.set({ ...tools.get(), ...part });
+export type BassPage = "shape" | "ground";
+/** The page that is open. It stays when you look at another tab. */
+export const page = createValue<BassPage>("shape");
+
+/** Opens this tab on a note of the ground. */
+export function openGround(index: number) {
+  chooseTab("bass");
+  page.set("ground");
+  setBass({ selected: index });
+}
 
 /** How many draws one turn of the dial shows. */
 const DRAWS = 100;
@@ -55,8 +69,8 @@ const LEAD_WORDS: Record<LeadIn, { label: string; hint: string }> = {
 
 const figure = () => bass.get().figure;
 const draw = () => bass.get().draw;
-/** The chords decide the ground when they lead, so its knobs are quiet. */
-const isLed = () => bass.get().lead === "chords";
+/** The chords decide the ground when it follows them, so its knobs are quiet. */
+const isLed = () => bass.get().follows;
 
 type FigureRange = "even" | "around" | "jumps" | "kick" | "hold" | "slide" | "change";
 const range = (id: FigureRange, short: string, label: string, start: number, hint: string, isSilent = false) =>
@@ -107,7 +121,7 @@ export const shapeKnobs = (): SurfaceKnob[] => [
     ...{ short: "Move", label: "Moves", min: 1, max: MOST_GROUND, isSilent: isLed() },
     get: () => draw().count,
     set: (count) => redraw({ count }),
-    hint: isLed() ? "the chords lead" : "notes to rest on",
+    hint: isLed() ? "as the chords go" : "notes to rest on",
   }),
   rangeKnob({
     ...{ short: "Rch", label: "Reach", isSilent: isLed(), start: 0.6 },
@@ -197,5 +211,5 @@ registerSurface("bass", {
   parts: () => [{ short: "Bass", label: "Bass", muted: bass.get().muted, setMuted }],
   player: bassPlayer,
   take: bassTake,
-  sources: [bass, past, tools, harmony.key],
+  sources: [bass, past, page, chords, harmony.key],
 });

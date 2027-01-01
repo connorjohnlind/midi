@@ -1,4 +1,5 @@
 import type { ControllerSetup, Key } from "@connorjohnlind/midi";
+import type { TabName } from "./tab.ts";
 import type { SavedBeat } from "./tabs/drums/state.ts";
 import type { OldDrums } from "./tabs/drums/oldSet.ts";
 import type { SavedBass } from "./tabs/bass/bass.ts";
@@ -17,6 +18,13 @@ export type Settings = OldDrums &
     controllerSetup: ControllerSetup;
     /** Whether the knobs are shown on an E16's own screen. */
     e16Screen: boolean;
+    /** The box each tab sends to, by name. */
+    outputs: Partial<Record<TabName, string>>;
+    /** The tabs that play the active track of their box. */
+    autoTabs: Partial<Record<TabName, boolean>>;
+    /** The Auto Channel of each device by name. */
+    autoByDevice: Record<string, number>;
+    /** Saved by an earlier version, for every tab. */
     output: string;
     /** Milliseconds to send ahead, for each device by name. */
     earlyByDevice: Record<string, number>;

@@ -4,9 +4,7 @@
  */
 import {
   type ChordType,
-  HIGHEST_NOTE,
   identify,
-  type LoopChord,
   LOWEST_NOTE,
   nameOf,
   neededTones,
@@ -15,7 +13,6 @@ import {
   tonesOf,
   travel,
   typeOf,
-  VOICES,
   voicings,
 } from "./chords.ts";
 import type { GroundNote } from "./bass.ts";
@@ -145,18 +142,17 @@ const STUCK = 30;
 const STARTS = 4;
 
 /**
- * Chords over a whole ground that move as little as they can from one to the next, and back to the first. `fixed` keeps
- * the chords that are there. Another `take` finds another way.
+ * Chords over a whole ground that move as little as they can from one to the next, and back to the first. Another
+ * `take` finds another way.
  */
 export function chordsOverAll(
   ground: GroundNote[],
   scale: number[],
   way: OverWay,
-  { fixed = false, take = 0 } = {},
+  { take = 0 } = {},
 ): number[][] | null {
   const byNote = new Map<number, Costed[]>();
-  const optionsFor = ({ note, over }: GroundNote, held: number | null): Costed[] => {
-    if (fixed && over) return [{ over, name: "", role: "root", root: 0, type: typeOf(""), strange: 0, cost: 0 }];
+  const optionsFor = (note: number, held: number | null): Costed[] => {
     const known = byNote.get(note) ?? allOver(note, scale, VOICINGS);
     byNote.set(note, known);
     return known
@@ -166,7 +162,7 @@ export function chordsOverAll(
       .slice(0, MOST_CANDIDATES);
   };
   const best = (held: number | null) => {
-    const options = ground.map((note) => optionsFor(note, held));
+    const options = ground.map(({ note }) => optionsFor(note, held));
     return options.every((each) => each.length) ? cheapest(ground, options) : [];
   };
   const ranked =
@@ -215,14 +211,10 @@ function cheapest(ground: GroundNote[], options: Costed[][]): { path: number[][]
   });
 }
 
-/** A ground with its chords as a loop for the Chords tab, or null while a chord is missing. */
-export function loopFrom(ground: GroundNote[]): LoopChord[] | null {
-  const loop = ground.flatMap(({ note, length, over }) => {
-    if (!over) return [];
-    let bass = note;
-    while (bass < LOWEST_NOTE) bass += 12;
-    while (bass >= over[0]) bass -= 12;
-    return [{ length, notes: [bass, ...over], pins: Array<boolean>(VOICES).fill(false) }];
-  });
-  return loop.length === ground.length && loop.every(({ notes }) => notes.at(-1)! <= HIGHEST_NOTE) ? loop : null;
+/** A chord with four voices over a bass note, which goes down by octaves until it is under them. */
+export function withBass(bass: number, voices: number[]): number[] {
+  let note = bass;
+  while (note < LOWEST_NOTE) note += 12;
+  while (note >= voices[0]) note -= 12;
+  return [note, ...voices];
 }

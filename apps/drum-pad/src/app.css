@@ -415,6 +415,73 @@ button.lane-name {
   padding-inline: 4px !important;
   white-space: nowrap;
 }
+/* The 16 tracks, eight to a row as the box has them. */
+.tracks {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+.tracks button {
+  height: 32px;
+  padding: 0;
+  border: 1px dashed var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: 600 12px/1 var(--font-sans);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tracks .used {
+  border-style: solid;
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.tracks .silent {
+  color: var(--text-secondary);
+}
+.tracks.moving button {
+  border-color: var(--accent);
+}
+.tracks [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.tracks button {
+  position: relative;
+  min-width: 0;
+}
+/* The button before the 16 is as high as both rows of a phone. */
+.tracks.led {
+  grid-template-columns: 1.3fr repeat(8, minmax(0, 1fr));
+}
+.tracks .auto {
+  grid-row: span 2;
+  height: auto;
+}
+/* Which part of the tab plays there. */
+.tracks small {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+@media (min-width: 800px) {
+  .tracks {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+  }
+  .tracks.led {
+    grid-template-columns: 40px repeat(16, minmax(0, 1fr));
+  }
+  .tracks button {
+    height: 28px;
+  }
+  .tracks .auto {
+    grid-row: auto;
+  }
+}
 /* A titled part of a page of controls. */
 .groups {
   display: grid;

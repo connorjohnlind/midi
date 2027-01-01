@@ -7,16 +7,18 @@ holds different workflows that paint onto it.**
 | --- | --- |
 | Drums | Rows of steps with no fixed instrument |
 | Bass | The notes it rests on with their chords, one bar as a piano roll, and a row of steps for the kick and the bass |
-| Melodics | An overview of every line, one bar of the chosen line as a piano roll, and a row of steps for each line |
-| Chords | The chord chart over three pianos of 25 keys |
+| Chords | The chord chart over three pianos of 25 keys, and the notes of the Bass tab |
+| Melody | An overview of every line, one bar of the chosen line as a piano roll, and a row of steps for each line |
 
 - **Opening a page never changes the canvas.** It shows what is heard, whichever page is open.
 - **The canvas can show and edit whatever a page makes.** When it can't, change the canvas for every page.
 - **A new idea is one more page to explore.** It doesn't replace the others.
 - **No menus between you and the music.** Choices stay visible, one tap away. Settings can use menus.
+- **The 16 tracks are in one place.** A row under the page names chooses a track on Drums and a channel on the other tabs, and each tab has its own device.
+- **A tab never changes what another one wrote.** Where two don't fit, both say so and you choose.
 - **Each tab stands alone.** Make one part, record it into the box, and move on.
 
-Designs for the [Bass](bass.md), [Melodics](melodics.md) and [Chords](chords.md) tabs, with a mock of Chords
+Designs for the [Bass](bass.md), [Chords](chords.md) and [Melody](melody.md) tabs, with a mock of Chords
 and the code that makes a clip of each of its ideas.
 
 | Folder | Holds |

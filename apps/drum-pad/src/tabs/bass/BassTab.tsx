@@ -1,6 +1,5 @@
 import { STEPS } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
-import type { ComponentType } from "react";
 import { BarsSelect, Lane, MuteButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { Places } from "../../KnobPanel.tsx";
@@ -9,6 +8,9 @@ import { StepGrid } from "../../StepGrid.tsx";
 import { knobsChanged } from "../../surface.ts";
 import { TabPage } from "../../TabPage.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
+import { ChannelTracks } from "../../Tracks.tsx";
+import { chords, chordsPlayer } from "../chords/chords.ts";
+import { openOver } from "../chords/controls.ts";
 import { kit } from "../drums/state.ts";
 import {
   bass,
@@ -17,16 +19,13 @@ import {
   canUndo,
   groundNow,
   kickAt,
-  keepTrying,
   kickLine,
-  type Lead,
-  loopNow,
-  overPlayer,
+  meetings,
   past,
   placeAt,
   select,
-  sendToChords,
-  setLead,
+  setBass,
+  setFollows,
   setMuted,
   soundsIn,
   takeBars,
@@ -34,47 +33,48 @@ import {
   undo,
 } from "./bass.ts";
 import { BassRoll } from "./BassRoll.tsx";
-import { chords } from "../chords/chords.ts";
-import { ChordsPage } from "./ChordsPage.tsx";
-import { type BassPage, setTools, shapeKnobs, throwDice, tools } from "./controls.ts";
+import { type BassPage, page, shapeKnobs, throwDice } from "./controls.ts";
 import { GroundPage } from "./GroundPage.tsx";
-import { chordName, GroundStrip } from "./GroundStrip.tsx";
+import { GroundStrip, namesOf } from "./GroundStrip.tsx";
 import { clearHand, hasHand, tapStep } from "./hand.ts";
 import "../melodics/melodics.css";
 import "./bass.css";
 
-const LEADS: { value: Lead; label: string }[] = [
-  { value: "bass", label: "Bass leads" },
-  { value: "chords", label: "Chords lead" },
+const SOURCES = [
+  { value: "own", label: "Own notes" },
+  { value: "chords", label: "Follow chords" },
 ];
 const PAGES: { value: BassPage; label: string }[] = [
   { value: "shape", label: "Shape" },
   { value: "ground", label: "Ground" },
-  { value: "chords", label: "Chords" },
 ];
 
-/** The bass: a slow line of notes it rests on, and what it plays around them. Chords can come from it, or lead it. */
+/** The bass: a slow line of notes it rests on, and what it plays around them. It goes its own way, or with the chords. */
 export const BassTab = () => {
-  const { lead, muted, selected } = useValue(bass);
+  const { follows, muted, selected, figure, channel } = useValue(bass);
+  const shownPage = useValue(page);
   useValue(chords);
   useValue(kit);
   useValue(past);
   useValue(harmony.key);
   const isOn = useIsOn(bassPlayer);
-  const isOver = useIsOn(overPlayer);
+  const areChordsOn = useIsOn(chordsPlayer);
   const { phase } = useValue(bassTake.state);
-  const step = useSongStep(isOn || isOver || phase === "recording");
+  const step = useSongStep(isOn || areChordsOn || phase === "recording");
   const bars = useValue(takeBars);
 
   const ground = groundNow();
   const total = ground.reduce((sum, { length }) => sum + length, 0);
-  // While nothing plays, the bar where the open note starts.
-  const startOf = (index: number) => ground.slice(0, index).reduce((sum, { length }) => sum + length, 0);
   const open = Math.min(selected, ground.length - 1);
-  const bar = step === null ? Math.floor(startOf(open) / STEPS) : Math.floor(step / STEPS);
-  const place = placeAt(step ?? bar * STEPS);
-  const isHere = step !== null;
+  // While nothing plays, the bar where the open note starts.
+  const startOfOpen = ground.slice(0, open).reduce((sum, { length }) => sum + length, 0);
+  const bar = Math.floor((step ?? startOfOpen) / STEPS);
   const from = bar * STEPS;
+  const place = placeAt(step ?? startOfOpen);
+  // The chords can loop at another length, so each time round can meet others.
+  const round = place.start - ground.slice(0, place.index).reduce((sum, { length }) => sum + length, 0);
+  const met = meetings(ground, round);
+  const now = step === null ? null : place.index;
   const sounds = soundsIn(bar);
   const hasKick = kickLine() >= 0;
   const grid = (levelAt: (at: number) => "accent" | "normal" | undefined) =>
@@ -86,18 +86,17 @@ export const BassTab = () => {
       take={bassTake}
       length={takeSteps()}
       lengthMenu={<BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />}
-      along={lead === "bass" ? { chords: overPlayer } : undefined}
       head={
         <>
           <p className="bar-now">
             Bar {(bar % Math.max(1, Math.ceil(total / STEPS))) + 1}
-            <small>{chordName(ground[place.index]) ?? "no chord"}</small>
+            <small>{namesOf(met[place.index])}</small>
           </p>
           <Toggle
-            options={LEADS}
-            value={lead}
-            onValueChange={(next) => setLead(next as Lead)}
-            ariaLabel="Who leads"
+            options={SOURCES}
+            value={follows ? "chords" : "own"}
+            onValueChange={(next) => setFollows(next === "chords")}
+            ariaLabel="Where the notes it rests on come from"
             uniformWidth
             fullWidth
           />
@@ -127,21 +126,28 @@ export const BassTab = () => {
           <Button type="button" variant="ghost" disabled={!canUndo()} onClick={undo}>
             Undo
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            title="Put these chords in the Chords tab. Undo there brings back the ones it had"
-            disabled={lead === "chords" || !loopNow()}
-            onClick={sendToChords}
-          >
-            To Chords
+          <Button type="button" variant="ghost" title="Look for chords over this bass" onClick={() => openOver()}>
+            Find chords
           </Button>
         </>
       }
-      controls={<Controls step={step} />}
+      controls={
+        <section className="card half" aria-label="Controls">
+          <Toggle
+            options={PAGES}
+            value={shownPage}
+            onValueChange={(next) => page.set(next as BassPage)}
+            ariaLabel="Way to work"
+            uniformWidth
+            fullWidth
+          />
+          <ChannelTracks name="bass" channel={channel} onChoose={(next) => setBass({ channel: next })} />
+          {shownPage === "ground" ? <GroundPage met={met} from={round} now={now} /> : <Shape />}
+        </section>
+      }
     >
       <div className="melody-canvas">
-        <GroundStrip ground={ground} selected={open} now={isHere ? place.index : null} onSelect={select} />
+        <GroundStrip ground={ground} met={met} selected={open} now={now} onSelect={select} />
         <BassRoll bar={bar} step={step} />
       </div>
       <div className="lane-list">
@@ -149,15 +155,15 @@ export const BassTab = () => {
           <StepGrid
             label="Kick"
             muted={!hasKick}
-            current={isHere ? step - from : null}
+            current={step === null ? null : step - from}
             steps={grid((at) => (hasKick && kickAt(at) ? "normal" : undefined))}
           />
         </Lane>
-        <Lane name="Bass" text={`${bass.get().figure.steps} steps`}>
+        <Lane name="Bass" text={`${figure.steps} steps`}>
           <StepGrid
             label="Bass"
             muted={muted}
-            current={isHere ? step - from : null}
+            current={step === null ? null : step - from}
             steps={grid((at) => {
               const sound = sounds.find((each) => each.step === at);
               return sound && (sound.accent ? "accent" : "normal");
@@ -176,32 +182,5 @@ const Shape = () => {
     <div className="melody-page">
       <Places name="bass" knobs={shapeKnobs()} />
     </div>
-  );
-};
-const SHOWN: Record<BassPage, ComponentType<{ step: number | null }>> = {
-  shape: Shape,
-  ground: GroundPage,
-  chords: ChordsPage,
-};
-
-const Controls = ({ step }: { step: number | null }) => {
-  const { page } = useValue(tools);
-  const Shown = SHOWN[page];
-  return (
-    <section className="card half" aria-label="Controls">
-      <Toggle
-        options={PAGES}
-        value={page}
-        onValueChange={(next) => {
-          // What is being tried goes along to the next page.
-          keepTrying();
-          setTools({ page: next as BassPage });
-        }}
-        ariaLabel="Way to work"
-        uniformWidth
-        fullWidth
-      />
-      <Shown step={step} />
-    </section>
   );
 };

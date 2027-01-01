@@ -4,7 +4,8 @@ import { type ReactNode, useState } from "react";
 import { ChannelSelect } from "./components.tsx";
 import { ControllerSettings } from "./ControllerSettings.tsx";
 import { DeviceSelect, Tempo, TimingSelect } from "./DeviceSettings.tsx";
-import { harmony } from "./services.ts";
+import { device, harmony } from "./services.ts";
+import { TAB_OPTIONS, type TabName } from "./tab.ts";
 import { save, saved } from "./settings.ts";
 import { bass, setBass } from "./tabs/bass/bass.ts";
 import { chords, setOutput } from "./tabs/chords/chords.ts";
@@ -66,10 +67,11 @@ export const ProjectSettings = () => {
       </div>
       {isOpen && (
         <>
+          <AutoChannels />
           <DrumsSettings />
           <BassSettings />
-          <MelodicsSettings />
           <ChordsSettings />
+          <MelodicsSettings />
           <Group title="Controllers">
             <ControllerSettings />
             <KeyboardSelect />
@@ -86,6 +88,28 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
     <div className="settings">{children}</div>
   </section>
 );
+
+/** The Auto Channel of every box, which reaches the track that is active there. */
+const AutoChannels = () => {
+  const { picks } = useValue(device.state);
+  const boxes = new Map<string, TabName>(
+    TAB_OPTIONS.flatMap(({ value }) => (picks[value] ? [[picks[value].name, value] as const] : [])),
+  );
+  return (
+    boxes.size > 0 && (
+      <Group title="Auto Channel, as the box has it">
+        {[...boxes].map(([box, name]) => (
+          <ChannelSelect
+            key={box}
+            label={box}
+            value={device.autoOf(name)}
+            onValueChange={(channel) => device.setAutoOf(name, channel)}
+          />
+        ))}
+      </Group>
+    )
+  );
+};
 
 const DrumsSettings = () => {
   const { channel, firstNote } = useValue(drums);
@@ -120,7 +144,7 @@ const BassSettings = () => (
 const MelodicsSettings = () => {
   const { lines } = useValue(melodics.state);
   return (
-    <Group title="Melodics">
+    <Group title="Melody">
       {lines.map(({ channel }, id) => (
         <ChannelSelect
           key={id}

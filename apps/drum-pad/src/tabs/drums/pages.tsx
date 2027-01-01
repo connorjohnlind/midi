@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
 import { AnchorPage } from "./AnchorPage.tsx";
-import { Chips, moving, Tracks, useLineChoices } from "./Chips.tsx";
+import { Chips, DrumTracks, moving, useLineChoices } from "./Chips.tsx";
 import { chaosKnobs, lineKnobs, reactKnobs } from "./controls.ts";
 import { labelOf, takeBars } from "./drums.ts";
 import { PlayPage } from "./PlayPage.tsx";
@@ -253,8 +253,6 @@ const PAGES = {
   Patterns: PatternsPage,
 };
 type PageName = keyof typeof PAGES;
-/** The pages where it matters which track is open. The others work on all of them. */
-const OF_ONE_TRACK: PageName[] = ["Shape", "Anchor", "Chaos", "Patterns"];
 /** The page that is open. It stays when you look at another tab. */
 const page = createValue<PageName>("Shape");
 
@@ -275,7 +273,8 @@ export const DrumPages = () => {
         uniformWidth
         fullWidth
       />
-      {OF_ONE_TRACK.includes(name) && <Tracks />}
+      {/* On Play, the same row says which tracks it plays. */}
+      {name !== "Play" && <DrumTracks />}
       <Page />
     </section>
   );

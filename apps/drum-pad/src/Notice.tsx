@@ -11,7 +11,7 @@ const LONGEST_PATTERN = 128;
 /** What to do before the page can reach a box, or nothing. */
 export const ConnectionNotice = () => {
   const { state, message } = useValue(connection);
-  const { output } = useValue(device.state);
+  const output = useValue(device.state).picks[useValue(tab)];
   const text = message || (state === "open" && !output ? "Plug in the box or connect it over Bluetooth." : "");
   return text && <Line>{text}</Line>;
 };
@@ -55,7 +55,7 @@ const Line = ({ children }: { children: string }) => (
 
 function useSyncProblem(isOn: boolean, withoutClock: string) {
   const sync = useSync();
-  const { output } = useValue(device.state);
+  const output = useValue(device.state).picks[useValue(tab)];
   return isOn && output ? syncProblem(sync, withoutClock) : "";
 }
 

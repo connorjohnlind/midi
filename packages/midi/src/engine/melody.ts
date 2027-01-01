@@ -152,7 +152,7 @@ type Change =
   | { kind: "add"; pitch: number };
 /**
  * How often each kind of change comes, in the shares measured where a phrase of
- * these artists returns with some of it changed. `design/melodics.md` has the numbers.
+ * these artists returns with some of it changed. `design/melody.md` has the numbers.
  */
 const SHARES = { pitch: 0.36, drop: 0.26, add: 0.25, move: 0.13 };
 /** How much sooner the end of a phrase changes than its start. */

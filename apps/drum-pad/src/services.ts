@@ -1,12 +1,17 @@
 import { createHarmony, createValue, midiPermission, type MidiPort, openMidi, Transport } from "@connorjohnlind/midi";
 import { createDevice } from "./device.ts";
+import type { TabName } from "./tab.ts";
 import { latest, save, saved, type Settings } from "./settings.ts";
 
 const CHECK_MS = 250;
 
-/** What every tab shares: one box, one clock, one swing and one harmony. */
+/** What every tab shares: one clock, one swing and one harmony. */
 export const device = createDevice();
-export const transport = new Transport((data, time) => device.send(data, time));
+export const transport = new Transport(() => {});
+/** The transport, for what a tab plays on its own box. */
+export const transportOf = (name: TabName): Pick<Transport, "add"> => ({
+  add: (play) => transport.add(play, { send: device.sendFrom(name), early: () => device.early(name) }),
+});
 export const harmony = createHarmony(saved.key);
 const tempoIn = ({ swing, macros, bpm }: Settings) => ({ swing: swing ?? macros?.swing ?? 0, bpm: bpm ?? 120 });
 export const savedTempo = () => tempoIn(latest());
@@ -30,7 +35,6 @@ bpm.onChange((value) => {
   save("bpm", value);
 });
 harmony.key.onChange((key) => save("key", key));
-device.state.onChange(() => (transport.early = device.early()));
 device.onLeave(() => transport.endNotes());
 
 /** Each may take a message, so the clock never sees it. */

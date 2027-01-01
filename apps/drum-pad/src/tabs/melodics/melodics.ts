@@ -11,7 +11,7 @@ import {
   STEPS,
   type WrittenLine,
 } from "@connorjohnlind/midi";
-import { harmony, transport } from "../../services.ts";
+import { harmony, transportOf } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { createTakeBars, fromTheTop } from "../../takeBars.ts";
 import { melodyFrom, readMelodics } from "./saved.ts";
@@ -171,12 +171,12 @@ export function keepBar(bar: number, ids: LineId[] = linesNow().map((_, id) => i
 }
 
 /** Plays the lines that aren't muted once for the box to record. */
-export const melodicsTake = createTake(transport, {
+export const melodicsTake = createTake(transportOf("melodics"), {
   length: takeSteps,
   begin: () => {
     melodicsPlayer.stop();
     return fromTheTop(melodics.play, takeSteps());
   },
 });
-export const melodicsPlayer = transport.add(melodics.play);
+export const melodicsPlayer = transportOf("melodics").add(melodics.play);
 melodicsPlayer.onChange(() => melodicsPlayer.on && melodicsTake.cancel());

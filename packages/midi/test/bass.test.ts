@@ -13,15 +13,15 @@ import {
   groundIndexAt,
   type GroundNote,
   KEYS_ABOVE,
-  loopFrom,
   OVER_WAYS,
   STEPS,
+  withBass,
 } from "@connorjohnlind/midi";
 
 const LOW = 24;
 const C_MINOR = [0, 2, 3, 5, 7, 8, 10];
 const key = { root: 0, scale: C_MINOR };
-const bars = (...notes: number[]): GroundNote[] => notes.map((note) => ({ note, length: STEPS, over: null }));
+const bars = (...notes: number[]): GroundNote[] => notes.map((note) => ({ note, length: STEPS }));
 const around = (ground: GroundNote[], kickAt?: (step: number) => boolean) => ({
   kickAt,
   groundAt: (step: number): Ground => {
@@ -141,19 +141,8 @@ test("every way finds chords for the whole bass and leaves its notes alone", () 
     const overs = chordsOverAll(GROUND, C_MINOR, way);
     assert.ok(overs, way);
     assert.equal(overs.length, GROUND.length);
-    const loop = loopFrom(GROUND.map((each, i) => ({ ...each, over: overs[i] })));
-    assert.deepEqual(
-      loop?.map(({ notes }) => notes[0]),
-      GROUND.map(({ note }) => note),
-    );
+    GROUND.forEach(({ note }, i) => assert.equal(withBass(note, overs[i])[0], note));
   }
   const held = chordsOverAll(GROUND, C_MINOR, "held")!;
   assert.equal(new Set(held.map((over) => over.at(-1))).size, 1);
-});
-
-test("filling the rest keeps the chords that are there", () => {
-  const [first] = chordsOver(36, C_MINOR, null).third;
-  const ground = GROUND.with(0, { ...GROUND[0], over: first.over });
-  assert.deepEqual(chordsOverAll(ground, C_MINOR, "smooth", { fixed: true })?.[0], first.over);
-  assert.equal(loopFrom(ground), null);
 });

@@ -12,6 +12,7 @@ import {
   type SurfaceKnob,
 } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
+import { chooseTab } from "../../tab.ts";
 import { goToPage, knobPage, registerSurface } from "../../surface.ts";
 import {
   addChord,
@@ -22,6 +23,7 @@ import {
   keepPlay,
   lastChange,
   playKnobs,
+  selectChord,
   setMuted,
   setPlayKnob,
   setPulse,
@@ -226,16 +228,22 @@ export const pulseKnobs = (): (SurfaceKnob | null)[] => [
 ];
 
 /** The pages of the screen, with the page of an E16 that has the same work. Ideas need the screen. */
-const SURFACE_PAGES = { shape: "core", write: "core", pulse: "write" } as const;
+const SURFACE_PAGES = { shape: "core", write: "core", bass: "core", pulse: "write" } as const;
 
 /** Opens a page. A chord is changed from what is heard, so it is written into the loop first. */
 function open(page: ChordsPage) {
-  if (page === "write" || tools.get().scope === "chord") keepPlay();
+  if (page === "write" || page === "bass" || tools.get().scope === "chord") keepPlay();
   setTools({ page });
 }
 export function showPage(page: ChordsPage) {
   open(page);
   goToPage(SURFACE_PAGES[page]);
+}
+/** Opens this tab where chords are looked for over the bass, for one chord or for the one that is open. */
+export function openOver(index = chords.get().selected) {
+  chooseTab("chords");
+  showPage("bass");
+  selectChord(Math.min(index, chords.get().loop.length - 1));
 }
 export function setScope(scope: "chord" | "loop") {
   if (scope === "chord") keepPlay();

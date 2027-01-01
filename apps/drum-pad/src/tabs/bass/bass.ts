@@ -3,6 +3,7 @@ import {
   type BassFigure,
   type BassSound,
   chordAt,
+  chordIndexAt,
   createTake,
   createValue,
   drawGround,
@@ -12,8 +13,8 @@ import {
   type GroundNote,
   type GroundSettings,
   livingBar,
-  type LoopChord,
-  loopFrom,
+  KEYS_ABOVE,
+  nameOf,
   Notes,
   nearest,
   onKeys,
@@ -23,22 +24,13 @@ import {
   STEPS,
   type StepTime,
   TAKE_GAP_TICKS,
+  withBass,
 } from "@connorjohnlind/midi";
-import { device, harmony, transport } from "../../services.ts";
+import { device, harmony, transportOf } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 import { createTakeBars, fromTheTop } from "../../takeBars.ts";
-import {
-  bassElsewhere,
-  changeLoop,
-  chords,
-  chordsPlayer,
-  chordsTake,
-  performanceAt,
-  readChordsFrom,
-  setBars,
-} from "../chords/chords.ts";
-import { aheadOf, channelOf } from "../chords/player.ts";
-
+import { bassElsewhere, chordsPlayer, isLoopWritten, performanceAt } from "../chords/chords.ts";
+import { aheadOf } from "../chords/player.ts";
 import { kit, ROUND_BARS } from "../drums/state.ts";
 
 const FIRST_CHANNEL = 11;
@@ -48,41 +40,46 @@ const SAME_CHANGE_MS = 900;
 const HEARD_MS = 900;
 /** How far a note that slides rings into the next one. */
 const SLIDE_TICKS = 2;
-const OVER_VELOCITY = 84;
 /** The kick is on the first track of the drums. */
 const KICK_PAD = 0;
 const OCTAVE = 12;
 
-/** Which part the other one follows. */
-export type Lead = "bass" | "chords";
-export type Written = { figure: BassFigure; ground: GroundNote[]; draw: GroundSettings };
-export type SavedBass = Written & { lead: Lead; channel: number; muted: boolean };
+export type Written = {
+  figure: BassFigure;
+  ground: GroundNote[];
+  draw: GroundSettings;
+  /** Whether it rests on the basses of the chords in place of its own notes. */
+  follows: boolean;
+};
+export type SavedBass = Written & {
+  channel: number;
+  muted: boolean;
+  /** Whether anything was written here, so that the chords show the bass under them. */
+  isWritten: boolean;
+};
 type BassState = SavedBass & {
   /** The open note of the ground. */
   selected: number;
-  /** The ground with chords that are being tried. */
-  trying: { id: string; ground: GroundNote[] } | null;
 };
 
 const FIRST_DRAW: GroundSettings = { count: 4, reach: 0.6, way: "free", seed: 10 };
+/** Below this the ground is one held note, which chords may move over. */
+const HELD_REACH = 0.08;
 const keyNow = () => ({ root: harmony.key.get().root, scale: scaleOf(harmony.key.get()) });
 const drawn = (draw: GroundSettings, low: number, before: GroundNote[] = []): GroundNote[] =>
-  drawGround(draw, keyNow(), low).map((note, i) => {
-    const was = before[i];
-    // A chord stays with a note that stays.
-    return { note, length: was?.length ?? STEPS, over: was?.note === note ? was.over : null };
-  });
+  drawGround(draw, keyNow(), low).map((note, i) => ({ note, length: before[i]?.length ?? STEPS }));
 const first = (): SavedBass => ({
   figure: FIGURE_START,
   draw: FIRST_DRAW,
   ground: drawn(FIRST_DRAW, FIGURE_START.low),
-  lead: "bass",
+  follows: false,
   channel: FIRST_CHANNEL,
   muted: false,
+  isWritten: false,
 });
 
-export const bass = createValue<BassState>({ ...first(), ...saved.bass, selected: 0, trying: null });
-bass.onChange(({ selected: _selected, trying: _trying, ...rest }) => save("bass", rest));
+export const bass = createValue<BassState>({ ...first(), ...saved.bass, selected: 0 });
+bass.onChange(({ selected: _selected, ...rest }) => save("bass", rest));
 export const setBass = (part: Partial<BassState>) => bass.set({ ...bass.get(), ...part });
 
 // Undo
@@ -90,83 +87,110 @@ export const setBass = (part: Partial<BassState>) => bass.set({ ...bass.get(), .
 export const past = createValue<Written[]>([]);
 let last = { kind: "", time: -Infinity };
 /** Changes what is written. Changes of one `kind` close together are undone as one, and "" is never joined. */
-export function edit(kind: string, part: Partial<Written> & Partial<BassState>) {
-  const { figure, ground, draw } = bass.get();
+export function edit(kind: string, part: Partial<BassState>) {
+  const { figure, ground, draw, follows } = bass.get();
   const now = performance.now();
   if (!kind || kind !== last.kind || now - last.time > SAME_CHANGE_MS)
-    past.set([...past.get(), { figure, ground, draw }].slice(-MOST_PAST));
+    past.set([...past.get(), { figure, ground, draw, follows }].slice(-MOST_PAST));
   last = { kind, time: now };
   const length = (part.ground ?? ground).length;
-  setBass({ trying: null, ...part, selected: Math.min(part.selected ?? bass.get().selected, length - 1) });
+  setBass({ isWritten: true, ...part, selected: Math.min(part.selected ?? bass.get().selected, length - 1) });
 }
 export function undo() {
-  if (bass.get().trying) return setBass({ trying: null });
   const before = past.get().at(-1);
   if (!before) return;
   past.set(past.get().slice(0, -1));
   last = { kind: "", time: -Infinity };
   setBass({ ...before, selected: Math.min(bass.get().selected, before.ground.length - 1) });
 }
-export const canUndo = () => bass.get().trying !== null || past.get().length > 0;
+export const canUndo = () => past.get().length > 0;
 
 export const editFigure = (kind: string, part: Partial<BassFigure>) =>
   edit(kind, { figure: { ...bass.get().figure, ...part } });
-/** Draws the ground again with other settings. A note that stays keeps its chord and every note its length. */
+/** Draws the ground again with other settings. A drawn note goes to the chord that is there, and a length stays. */
 export function redraw(part: Partial<GroundSettings>, figure = bass.get().figure) {
   const draw = { ...bass.get().draw, ...part };
-  edit("ground", { figure, draw, ground: drawn(draw, figure.low, bass.get().ground) });
+  const ground = drawn(draw, figure.low, bass.get().ground);
+  edit("ground", { figure, draw, ground: draw.reach < HELD_REACH ? ground : ground.map((_, i) => fitted(ground, i)) });
 }
 
-// What the bass rests on
+// What the bass rests on, and the chords over it
 
-/** The ground that leads now: the bass's own, with what is being tried in it, or the basses of the chords. */
-export function groundNow(): GroundNote[] {
-  const { lead, trying, ground, figure } = bass.get();
-  if (lead === "bass") return trying?.ground ?? ground;
-  return performanceAt(0).loop.map(({ notes: [low, ...over], length }) => ({
-    note: onKeys(low, figure.low),
-    length,
-    over,
-  }));
-}
+/** Whether there are chords to go with: written ones, or any that play. */
+export const hasChords = () => chordsPlayer.on || isLoopWritten();
+/** The basses of the chords, as a ground. */
+const chordBasses = (): GroundNote[] =>
+  performanceAt(0).loop.map(({ notes, length }) => ({ note: onKeys(notes[0], bass.get().figure.low), length }));
+/** The ground there is now: the bass's own, or the basses of the chords. */
+export const groundNow = () => (bass.get().follows ? chordBasses() : bass.get().ground);
 /** Where a step is in the ground. The chords can be ahead of the song, with Push. */
 export function placeAt(step: number) {
-  const ahead = bass.get().lead === "chords" ? aheadOf(performanceAt(step)) : 0;
+  const ahead = bass.get().follows ? aheadOf(performanceAt(step)) : 0;
   const { index, start, end } = groundIndexAt(groundNow(), step + ahead);
   return { index, start: start - ahead, end: end - ahead };
 }
 
-/** A ground as a loop of chords. A note without one stands for itself and its fifth. */
-const asLoop = (ground: GroundNote[]): LoopChord[] =>
-  ground.map(({ note, length, over }) => ({ length, notes: [note, ...(over ?? [note + OCTAVE + 7])], pins: [] }));
-let known: { ground: GroundNote[]; key: object; each: Omit<Ground, "start" | "end">[] } | null = null;
-/** What each note of the ground gives the bass, worked out once for each ground. */
-function told(): Omit<Ground, "start" | "end">[] {
-  const { lead, trying, ground: own } = bass.get();
-  const source = lead === "bass" ? (trying?.ground ?? own) : null;
-  const key = harmony.key.get();
-  if (source && known?.ground === source && known.key === key) return known.each;
-  const ground = source ?? groundNow();
-  const scale = scaleOf(key);
-  let start = 0;
-  const loop = asLoop(ground);
-  const each = ground.map(({ note, over, length }, i) => {
-    const chord = over && chordAt(loop, start);
-    start += length;
-    return {
-      note,
-      next: ground[(i + 1) % ground.length].note,
-      tones: chord && chord.tones,
-      // The key's own notes, unless the chord leaves it.
-      scale: chord && !chord.tones.every((tone) => scale.includes(tone)) ? chord.scale : scale,
-    };
-  });
-  if (source) known = { ground: source, key, each };
-  return each;
+/** The chord over a step of the song, or null while there are none. */
+export function chordOver(step: number) {
+  if (!hasChords() && !bass.get().follows) return null;
+  const performance = performanceAt(step);
+  const ahead = aheadOf(performance);
+  const { loop } = performance;
+  const { index, end } = chordIndexAt(loop, step + ahead);
+  return { index, end: end - ahead, chord: chordAt(loop, step + ahead), voices: loop[index].notes };
 }
+
+/** What a note of the ground meets: the chords over it, and those it isn't a note of. */
+export type Meeting = { note: number; chords: { index: number; name: string; over: string; isIn: boolean }[] };
+/** How each note of a ground gets on with the chords over it, from a step where the ground starts. */
+export function meetings(ground: GroundNote[], from = 0): Meeting[] {
+  let start = from;
+  return ground.map(({ note, length }) => {
+    const end = start + length;
+    const met: Meeting["chords"] = [];
+    for (let at = start; at < end;) {
+      const over = chordOver(at);
+      if (!over) break;
+      const { chord, voices } = over;
+      if (met.at(-1)?.index !== over.index)
+        met.push({
+          index: over.index,
+          name: nameOf(withBass(note, voices.slice(1))),
+          over: chord.name,
+          isIn: chord.tones.includes(note % OCTAVE),
+        });
+      at = over.end;
+    }
+    start = end;
+    return { note, chords: met };
+  });
+}
+/** A note of a ground moved to the nearest one that is in most of the chords over it. */
+function fitted(ground: GroundNote[], index: number): GroundNote {
+  const { low } = bass.get().figure;
+  const { note } = ground[index];
+  const misses = (other: number) =>
+    meetings(ground.with(index, { ...ground[index], note: other }))[index].chords.filter(({ isIn }) => !isIn).length;
+  const nearest = Array.from({ length: KEYS_ABOVE + 1 }, (_, i) => low + i).sort(
+    (a, b) => misses(a) - misses(b) || Math.abs(a - note) - Math.abs(b - note) || a - b,
+  );
+  return { ...ground[index], note: nearest[0] };
+}
+
 const groundAt = (step: number): Ground => {
+  const ground = groundNow();
   const { index, start, end } = placeAt(step);
-  return { ...told()[index], start, end };
+  const chord = chordOver(step)?.chord ?? null;
+  const scale = scaleOf(harmony.key.get());
+  return {
+    note: ground[index].note,
+    next: ground[(index + 1) % ground.length].note,
+    start,
+    end,
+    tones: chord && chord.tones,
+    // The key's own notes, unless the chord leaves it.
+    scale: chord && !chord.tones.every((tone) => scale.includes(tone)) ? chord.scale : scale,
+  };
 };
 
 /** Whether the drums have a kick to listen to. */
@@ -206,7 +230,7 @@ function createBassPlay(isMuted: () => boolean): Play {
 
 export const takeBars = createTakeBars("bassTakeBars");
 export const takeSteps = () => takeBars.get() * STEPS;
-export const bassTake = createTake(transport, {
+export const bassTake = createTake(transportOf("bass"), {
   length: takeSteps,
   begin: () => {
     bassPlayer.stop();
@@ -216,45 +240,10 @@ export const bassTake = createTake(transport, {
     );
   },
 });
-export const bassPlayer = transport.add(createBassPlay(() => bass.get().muted));
+export const bassPlayer = transportOf("bass").add(createBassPlay(() => bass.get().muted));
 
-/** The chords that were chosen over the bass, held, while the bass leads. */
-export const overPlayer = transport.add((step, at, notes) => {
-  if (bass.get().lead !== "bass") return;
-  const { index, start, end } = placeAt(step);
-  const ground = groundNow();
-  const { over } = ground[index];
-  const now = over?.join() ?? "";
-  if (step !== start && now === sounds) return;
-  sounds = now;
-  held.forEach((note) => notes.end(note, at.tick - TAKE_GAP_TICKS));
-  const output = chords.get();
-  held = (over ?? []).map((note, i) =>
-    notes.start(
-      { channel: channelOf(i + 1, output), note, velocity: OVER_VELOCITY, time: at.time },
-      at.tickOf(end) - TAKE_GAP_TICKS,
-    ),
-  );
-});
-let held: SoundingNote[] = [];
-let sounds = "";
-
-/** Two sets of chords never play at once, so the loop of the Chords tab leads when it plays with the bass. */
-function settle() {
-  if (chordsPlayer.on && (bassPlayer.on || overPlayer.on) && bass.get().lead === "bass") setLead("chords");
-  const isPlaying = bassPlayer.on && !bass.get().muted;
-  if (bassElsewhere.get() !== isPlaying) bassElsewhere.set(isPlaying);
-}
-export function setLead(lead: Lead) {
-  setBass({ lead, trying: null });
-  if (lead === "bass" && chordsPlayer.on) {
-    chordsPlayer.stop();
-    overPlayer.start();
-  } else if (lead === "chords" && overPlayer.on) {
-    overPlayer.stop();
-    if (!chordsPlayer.on) chordsPlayer.start();
-  }
-}
+/** One bass at a time: while this one plays, the chords leave theirs out. */
+const settle = () => bassElsewhere.set(bassPlayer.on && !bass.get().muted);
 export const setMuted = (muted: boolean) => {
   setBass({ muted });
   settle();
@@ -263,110 +252,66 @@ bassPlayer.onChange(() => {
   if (bassPlayer.on) bassTake.cancel();
   settle();
 });
-overPlayer.onChange(() => {
-  sounds = "";
-  settle();
-});
-chordsPlayer.onChange(settle);
 
-// The other tabs follow the chords of the bass while it leads and plays.
-readChordsFrom((step) => {
-  if (bass.get().lead !== "bass" || !(bassPlayer.on || overPlayer.on) || chordsTake.isOn()) return null;
-  const ground = groundNow();
-  const { index } = placeAt(step);
-  return ground[index].over ? chordAt(asLoop(ground), step) : null;
-});
+/** The bass's own notes, for the chords to show under them, or null while it follows them or has no part in the song. */
+export const ownGround = () => {
+  const { follows, ground, isWritten } = bass.get();
+  return !follows && (isWritten || bassPlayer.on) ? ground : null;
+};
 
 // Hearing by hand
 
-const heard = new Notes(device.send, () => 0);
+const heard = new Notes(device.sendFrom("bass"), () => 0);
 let silencing: ReturnType<typeof setTimeout> | undefined;
 device.onLeave(() => heard.endAll());
-/** Plays a note of the ground with its chord once, unless the bass plays already. */
-export function hear({ note, over }: Pick<GroundNote, "note" | "over">) {
-  if (bassPlayer.on || overPlayer.on || bassTake.isOn()) return;
+/** Plays a note once, unless the bass plays already. */
+export function hear(note: number) {
+  if (bassPlayer.on || bassTake.isOn()) return;
   clearTimeout(silencing);
   heard.endAll();
-  const output = chords.get();
-  const time = performance.now();
-  heard.start({ channel: bass.get().channel, note, velocity: 100, time });
-  over?.forEach((each, i) =>
-    heard.start({ channel: channelOf(i + 1, output), note: each, velocity: OVER_VELOCITY, time }),
-  );
+  heard.start({ channel: bass.get().channel, note, velocity: 100, time: performance.now() });
   silencing = setTimeout(() => heard.endAll(), HEARD_MS);
 }
 
-// The ground by hand
+// The ground by hand. A change while it follows the chords starts from their basses, and makes them its own.
 
 const changeGround = (kind: string, ground: GroundNote[], part: Partial<BassState> = {}) =>
-  edit(kind, { ground, ...part });
+  edit(kind, { ground, follows: false, ...part });
 export function select(index: number) {
   setBass({ selected: index });
-  hear(groundNow()[index]);
+  hear(groundNow()[index].note);
 }
 export function setGroundNote(index: number, note: number) {
-  const { ground } = bass.get();
-  const next = { ...ground[index], note, over: ground[index].note === note ? ground[index].over : null };
-  changeGround("", ground.with(index, next), { selected: index });
-  hear(next);
+  const ground = groundNow();
+  changeGround("", ground.with(index, { ...ground[index], note }), { selected: index });
+  hear(note);
 }
 export function setGroundLength(index: number, length: number) {
-  const { ground } = bass.get();
+  const ground = groundNow();
   changeGround("length", ground.with(index, { ...ground[index], length }), { selected: index });
 }
 export function addGroundNote() {
-  const { ground, selected } = bass.get();
-  changeGround("", ground.toSpliced(selected + 1, 0, { ...ground[selected] }), { selected: selected + 1 });
+  const ground = groundNow();
+  const at = Math.min(bass.get().selected, ground.length - 1);
+  changeGround("", ground.toSpliced(at + 1, 0, { ...ground[at] }), { selected: at + 1 });
 }
 export function removeGroundNote() {
-  const { ground, selected } = bass.get();
-  if (ground.length > 1) changeGround("", ground.toSpliced(selected, 1), { selected: Math.max(0, selected - 1) });
-}
-/** Takes the basses of the chords as the bass's own ground, to go on from there. */
-export function takeFromChords() {
   const ground = groundNow();
-  changeGround("", ground);
-  setLead("bass");
+  const at = Math.min(bass.get().selected, ground.length - 1);
+  if (ground.length > 1) changeGround("", ground.toSpliced(at, 1), { selected: Math.max(0, at - 1) });
+}
+export const setFollows = (follows: boolean) => edit("", { follows });
+/** Writes the basses of the chords in place of the bass's own notes, to go on from there. */
+export const takeBasses = () => changeGround("", chordBasses());
+/** Moves a note to the nearest one in the chord over it. */
+export function moveToChord(index: number) {
+  const ground = groundNow();
+  const next = fitted(ground, index);
+  changeGround("", ground.with(index, next), { selected: index });
+  hear(next.note);
 }
 
-// Chords over the ground
-
-/** Plays a ground with other chords. The next one starts from the same place. */
-export function tryGround(id: string, ground: GroundNote[], index: number | null) {
-  setBass({ trying: { id, ground } });
-  if (bassPlayer.on && !overPlayer.on) overPlayer.start();
-  if (index !== null) hear(ground[index]);
-  else if (!bassPlayer.on) {
-    bassPlayer.start();
-    overPlayer.start();
-  }
-}
-export function keepTrying() {
-  const { trying } = bass.get();
-  if (trying) changeGround("", trying.ground);
-}
-export const clearChords = () =>
-  changeGround(
-    "",
-    bass.get().ground.map((each) => ({ ...each, over: null })),
-  );
-
-/** The ground as a loop, when each of its notes has a chord. */
-export const loopNow = () => loopFrom(groundNow());
-/** Puts the chords in the Chords tab, which leads from then on. Undo there brings the loop it had back. */
-export function sendToChords() {
-  const loop = loopNow();
-  if (!loop) return;
-  keepTrying();
-  const wasOn = overPlayer.on;
-  changeLoop(loop);
-  if (chords.get().bars) setBars(0);
-  setBass({ lead: "chords" });
-  overPlayer.stop();
-  if (wasOn && !chordsPlayer.on) chordsPlayer.start();
-}
-
-// Another key moves the ground and its chords along. Between major and minor the chords go, since they would be others.
+// Another key moves the ground along. What was never changed stays unwritten.
 let keyBefore = harmony.key.get();
 harmony.key.onChange((key) => {
   const up = (key.root - keyBefore.root + OCTAVE) % OCTAVE;
@@ -374,12 +319,12 @@ harmony.key.onChange((key) => {
   const isSameMode = key.mode === keyBefore.mode;
   const scale = scaleOf(key);
   keyBefore = key;
-  const { ground, figure } = bass.get();
+  const { ground, figure, isWritten } = bass.get();
   edit("key", {
-    ground: ground.map(({ note, length, over }) => ({
+    isWritten,
+    ground: ground.map(({ note, length }) => ({
       note: onKeys(isSameMode ? note + by : nearest(scale, note + by), figure.low),
       length,
-      over: isSameMode && over ? over.map((each) => each + by) : null,
     })),
   });
 });

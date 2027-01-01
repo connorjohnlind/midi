@@ -1,7 +1,8 @@
 import { createValue } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
+import { Tracks } from "../../Tracks.tsx";
 import { moveTo } from "./drums.ts";
-import { chooseTrack, inOrder, kit, PADS } from "./state.ts";
+import { chooseTrack, inOrder, kit } from "./state.ts";
 
 type ChipsProps<T> = {
   label: string;
@@ -54,35 +55,29 @@ export function useLineChoices() {
 /** Whether the next track that is tapped gets the open line. */
 export const moving = createValue(false);
 
-/**
- * The 16 tracks of the box, on every page. The open one is the line that is open at the left, and an unused one adds a
- * line there.
- */
-export const Tracks = () => {
+/** The 16 tracks of the box. The open one is the line that is open at the left, and an unused one adds a line there. */
+export const DrumTracks = () => {
   const isMoving = useValue(moving);
   const { parts, chosen, beat } = useValue(kit);
   return (
-    <div className={isMoving ? "tracks moving" : "tracks"} role="group" aria-label="Tracks">
-      {Array.from({ length: PADS }, (_, pad) => {
-        const line = parts.findIndex((part) => part.pad === pad);
+    <Tracks
+      label="Tracks"
+      isMoving={isMoving}
+      trackAt={(track) => {
+        const line = parts.findIndex(({ pad }) => pad === track - 1);
         const isUsed = line >= 0;
-        return (
-          <button
-            key={pad}
-            type="button"
-            className={isUsed ? (beat.home[line].some(Boolean) ? "used" : "used silent") : ""}
-            aria-pressed={parts[chosen].pad === pad}
-            aria-label={isUsed ? `Track ${pad + 1}` : `Add track ${pad + 1}`}
-            onClick={() => {
-              if (!isMoving) return chooseTrack(pad);
-              moveTo(chosen, pad);
-              moving.set(false);
-            }}
-          >
-            {pad + 1}
-          </button>
-        );
-      })}
-    </div>
+        return {
+          label: isUsed ? `Track ${track}` : `Add track ${track}`,
+          isOpen: parts[chosen].pad === track - 1,
+          isUsed,
+          isSilent: isUsed && !beat.home[line].some(Boolean),
+        };
+      }}
+      onChoose={(track) => {
+        if (!isMoving) return chooseTrack(track - 1);
+        moveTo(chosen, track - 1);
+        moving.set(false);
+      }}
+    />
   );
 };

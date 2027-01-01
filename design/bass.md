@@ -1,6 +1,6 @@
 # Bass tab
 
-The **Bass** tab writes the lowest line of a track, and the chords can come from it. It is a tab of its own because a bass has two jobs that no melody has: it decides what the harmony rests on, and it shares the low end with the kick.
+The **Bass** tab writes the lowest line of a track, and [chords](chords.md) can come from it. It is a tab of its own because a bass has two jobs that no melody has: it decides what the harmony rests on, and it shares the low end with the kick.
 
 The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `bass.ts` writes the bass, and `bassChords.ts` finds chords over it.
 
@@ -8,7 +8,7 @@ The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `b
 
 | Layer | What it is | Speed |
 | --- | --- | --- |
-| **Ground** | The notes the bass rests on, up to 8, each with a length and, if you like, a chord over it | Slow |
+| **Ground** | The notes the bass rests on, up to 8, each with a length | Slow |
 | **Figure** | The rhythm, and the notes played around the ground | Fast |
 
 - **The figure moves with the ground.** A note placed by hand is kept as a distance from the ground, so it goes along to the next one. A melody keeps its pitch instead.
@@ -17,16 +17,24 @@ The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `b
 
 ## Who leads
 
-| Lead | The ground | The chords |
-| --- | --- | --- |
-| **Bass leads** | Written here | Chosen over each of its notes, or none at all |
-| **Chords lead** | The lowest notes of the Chords tab, read as they play | Written in Chords |
+Neither tab. Each owns its notes, and only you change them.
 
-- **The two never fight.** Only one set of chords plays, and while this tab plays, the Chords tab leaves its own bass out.
-- **To Chords** hands the chords over, and the bass follows them from then on. **Go on from these notes** takes the basses of the chords back as the ground.
-- **The other tabs hear whoever leads.** Melodics follows the chords over the bass while the bass leads and plays.
+| | Own notes | Follow chords |
+| --- | --- | --- |
+| **The ground** | Written here | The lowest notes of the Chords tab, read as they play |
+| **When a chord changes** | The ground stays, and what is generated around it fits the new chord | The ground goes along |
+| **When you change a note** | It changes | The chords' basses become its own notes, with your change |
+
+- **What you wrote stays, what is generated adapts.** Around, Lead in and a ground drawn with the knobs choose from the chord that is there. A note chosen by hand never moves by itself.
+- **A bass note in the chord is an inversion, not a clash.** C under A♭ is named A♭/C in both tabs.
+- **A note that isn't in the chord is marked and keeps playing.** It gets a dashed edge in both tabs, because it can be what you want. To settle it, leave it, **Move the bass** to the nearest note of the chord, or **Change the chord** to one that has it.
+- **Replacing the bass is a choice of its own.** **Copy the chords'** writes their lowest notes over yours, and Undo brings yours back.
+- **One bass at a time.** While this tab plays, the Chords tab leaves its own bass out. Mute this one to hear the other.
+- **Each keeps its own length.** A bass of 2 bars under chords of 3 meets other chords each time, and the names follow.
 
 ## Chords over a bass
+
+These are on the **Over bass** page of Chords. They go over this tab's notes, or over the chords' own bass when nothing is written here.
 
 The same bass note means something else under every chord. So chords are grouped by what the note is in them, not by their names:
 
@@ -46,7 +54,7 @@ Over the whole bass, a search goes through every chord over every note and takes
 | Way | What it looks for |
 | --- | --- |
 | Settled | The bass as the root |
-| Smooth | The least movement of the voices. With some chords already chosen, it fills the rest |
+| Smooth | The least movement of the voices |
 | Floating | The bass as anything but the root |
 | One note on top | The same top note over every chord |
 | Open | Chords with no third |
@@ -71,7 +79,7 @@ Over the whole bass, a search goes through every chord over every note and takes
 | Accents | How many loud steps in a bar, spread evenly |
 | Change | How much is new each round. At 0 it repeats |
 
-When the chords lead, Moves, Reach and Way rest. Kick rests while no kick plays on track 1 of Drums.
+When the bass follows the chords, Moves, Reach and Way rest. Kick rests while no kick plays on track 1 of Drums.
 
 ## What the numbers follow
 
