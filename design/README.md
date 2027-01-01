@@ -1,29 +1,14 @@
 # Design
 
-Designs for the [Melodics](melodics.md) and
-[Chords](chords.md) tabs, with their mocks and the code that makes a clip of each idea.
+Designs for the [Melodics](melodics.md) and [Chords](chords.md) tabs, with a mock of Chords
+and the code that makes a clip of each of its ideas.
 
 | Folder | Holds |
 | --- | --- |
-| `mock/` | A page for each tab, at phone width. The scripts below draw them |
-| `melodics/` | The five Melodics clips |
+| `mock/` | The Chords page, at phone width. The scripts below draw it |
 | `chords/` | The four Chords clips |
 
-Both write their clips and stills to `local/`, which is never committed.
-
-## Melodics clips
-
-- The rules are in `packages/midi/src/engine/lanes.ts`.
-- `clips.js`: what each clip plays and which knob moves.
-- `synth.csd`: the sounds, in Csound.
-- `render.js`: plays, films and joins them.
-
-You need Node with Playwright and Chromium, Csound and ffmpeg. Add clip names to
-make only those, such as `polymeter`.
-
-```sh
-node melodics/render.js
-```
+They write their clips and stills to `local/`, which is never committed.
 
 ## Chords clips
 

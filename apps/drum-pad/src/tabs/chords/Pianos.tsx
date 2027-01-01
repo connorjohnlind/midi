@@ -6,15 +6,13 @@ import { Keyboard, type KeyMark } from "../../Keyboard.tsx";
 import { KeyDots } from "../../KeyDots.tsx";
 import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
-import { melodics, melodicsPlayer } from "../melodics/melodics.ts";
+import { soundingAt as melodyAt, melodics, melodicsPlayer } from "../melodics/melodics.ts";
 import { chords, chordsPlayer, dueAt, performanceAt, remember, selectVoice, setNotes, togglePin } from "./chords.ts";
 import { isShown, shiftWindow, windowFor } from "./keys.ts";
 import { soundingAt } from "./player.ts";
 import { type DrawingProps, moveTo } from "./views.tsx";
 
 const KEYS = 25;
-/** How long a melody note stays lit, in 16ths. */
-const LIT = 2;
 const TOP_VOICE = VOICES - 1;
 
 type Part = { name: string; usual: number; voices: number[] };
@@ -121,15 +119,9 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
   const step = useSongStep(isOn || isChordsOn);
   const lit = new Set<number>();
   if (isOn && step !== null) {
-    lines.forEach(({ muted }, i) => {
-      const id = i as 0 | 1;
-      for (let at = step; !muted && at > step - LIT && at >= 0; at--) {
-        const note =
-          melodics.sourceOf(id) === "written" ? melodics.writtenAt(id, at)?.note : melodics.noteOf(id, at)?.note;
-        if (note === undefined) continue;
-        lit.add(note);
-        break;
-      }
+    lines.forEach(({ muted }, id) => {
+      const sound = muted ? null : melodyAt(id, step);
+      if (sound) lit.add(sound.note);
     });
   }
   const tones = step === null ? loop[selected].notes.map((note) => note % 12) : harmony.chordAt(step).tones;

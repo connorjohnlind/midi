@@ -3,9 +3,8 @@
  * listens to other parts. Pure functions: the same input always gives the same bar.
  */
 import type { Chord } from "./harmony.ts";
-import { mod, moveBy } from "./lanes.ts";
-import { KEYS_ABOVE, onKeys } from "./phrase.ts";
-import { euclid, random, STEPS } from "./rhythm.ts";
+import { euclid, mix, random, STEPS } from "./rhythm.ts";
+import { KEYS_ABOVE, mod, moveBy, nearest, onKeys, rubs, stepsBetween } from "./scale.ts";
 
 export const MOST_MELODY_STEPS = 128;
 
@@ -14,6 +13,8 @@ export type MelodyNote = {
   at: number;
   length: number;
   pitch: number;
+  /** How hard it was written, from 1 to 127. It counts while the melody has no accents. */
+  velocity?: number;
   /** Placed by hand: it always plays, at its own place and pitch. */
   pinned?: boolean;
 };
@@ -23,11 +24,18 @@ export type Melody = {
   notes: MelodyNote[];
   /** How long it is before it starts over. */
   steps: number;
+  /** How many steps later than it was made it starts. The notes are already moved. */
+  shift: number;
+  /** How far its notes are spread out evenly: 0 is as written, and 1 as evenly as whole steps allow. */
+  even: number;
   /** The lowest of its 25 keys. */
   low: number;
-  /** Which changes the journey brings, and in which order. */
+  /** Which changes come, and in which order. */
   seed: number;
-  /** How far it goes when the journey is at its farthest. At 1 every note has changed once. */
+  /**
+   * How much it changes. On a road, 1 has changed every note once at the far end. With none, each round after
+   * the first changes its own notes, up to half of them.
+   */
   leash: number;
   changes: "notes" | "rhythm" | "both";
   /**
@@ -36,8 +44,8 @@ export type Melody = {
    * the whole line with the chord.
    */
   harmony: "stay" | "fit" | "chord" | "follow";
-  /** Whether its hits keep to the hits of another part, or keep off them. */
-  listen: "free" | "with" | "around";
+  /** Whether its hits keep to the drums, keep off them, or keep off the other lines. */
+  listen: "free" | "with" | "around" | "lines";
   /** How much it thins out in the bars where the drums are full. */
   give: number;
   /** 0.5 is as written. Below it notes go, the weakest places first, and above it notes are added. */
@@ -48,17 +56,19 @@ export type Melody = {
   color: number;
   /** How many notes give their pitch before the first one comes round again, or null for all. */
   pitchLoop: number | null;
-  /** Repeats at its own length, from the start of the song. */
+  /** Repeats at its own length, from the start of the song. Without any, notes are as loud as they were written. */
   accents: boolean[];
 };
 
 /** What a melody can hear. */
 export type Around = {
   chordAt: (step: number) => Pick<Chord, "root" | "tones" | "scale">;
-  /** The shared journey: 0 at home, and 1 at its farthest. */
-  strayAt: (bar: number) => number;
-  /** The other part's own hits, from before it listened to anything. */
+  /** How far along the shared road a bar is, from 0 at home to 1, or null when there is no road. */
+  strayAt: (bar: number) => number | null;
+  /** The drums' own hits, from before they listened to anything. */
   hitAt?: (step: number) => boolean;
+  /** The other lines' own hits, in the same way. */
+  lineAt?: (step: number) => boolean;
   /** How full the drums are, from 0 to 1. */
   busyAt?: (bar: number) => number;
 };
@@ -69,15 +79,19 @@ export type MelodySound = {
   length: number;
   note: number;
   accent: boolean;
+  /** From 1 to 127. */
+  velocity: number;
   /** The written note that gives its place. */
   index: number;
-  /** Added by Density. */
+  /** Not a written note: added by Density or by a change. */
   isAdded: boolean;
-  /** Whether the journey has changed it. */
+  /** Whether a round or the road has changed it. */
   isStray: boolean;
 };
 
 export const newMelodySettings = (): Omit<Melody, "notes" | "steps" | "low" | "seed"> => ({
+  shift: 0,
+  even: 0,
   leash: 0.5,
   changes: "both",
   harmony: "fit",
@@ -91,49 +105,124 @@ export const newMelodySettings = (): Omit<Melody, "notes" | "steps" | "low" | "s
 });
 
 /* The numbers that keep one random choice apart from another. */
-const SALT = { order: 1, kind: 2, by: 3, give: 4, color: 5, weight: 6, start: 7, walk: 8, size: 9, turn: 10, hold: 11 };
+const SALT = {
+  order: 1,
+  kind: 2,
+  by: 3,
+  give: 4,
+  color: 5,
+  weight: 6,
+  start: 7,
+  walk: 8,
+  size: 9,
+  turn: 10,
+  hold: 11,
+  source: 12,
+  round: 13,
+};
+const ACCENTED = 112;
+const PLAIN = 78;
+const AS_WRITTEN = 100;
 
-/** What the journey does to one note: scale steps for its pitch, or 16ths for its place. */
-type Change = { by: number; move: number };
-const PITCH_MOVES = [-2, -1, 1, 2];
-const PLACE_MOVES = [-2, -1, 1, 2];
-/** How often a change is one of rhythm when both can change. */
-const RHYTHM_SHARE = 0.4;
+/** What a round or the road does to one note. */
+type Change =
+  | { kind: "pitch"; pitch: number }
+  | { kind: "degrees"; by: number }
+  | { kind: "move"; by: number }
+  | { kind: "drop" }
+  | { kind: "add"; pitch: number };
+/**
+ * How often each kind of change comes, in the shares measured where a phrase of
+ * these artists returns with some of it changed. `design/melodics.md` has the numbers.
+ */
+const SHARES = { pitch: 0.36, drop: 0.26, add: 0.25, move: 0.13 };
+/** How much sooner the end of a phrase changes than its start. */
+const END_FIRST = 0.4;
+/** How often another pitch is one that the phrase already has. */
+const FROM_PHRASE = 0.5;
+/** In half steps, how far away such a pitch is at most. */
+const CLOSE = 4;
+const MOVES = [-2, -1, 1, 2];
+const MOST_REACH = 3;
+/** The share of its notes a round changes at most. */
+const MOST_A_ROUND = 0.5;
+
+function changeOf({ notes, seed, changes }: Melody, i: number): Change {
+  const { pitch } = notes[i];
+  const chance = (salt: number) => random(seed, salt, i);
+  const pick = <T>(list: T[], salt: number) => list[Math.floor(chance(salt) * list.length)];
+  const close = [...new Set(notes.map((note) => note.pitch))].filter(
+    (each) => each !== pitch && Math.abs(each - pitch) <= CLOSE,
+  );
+  const kinds = (["pitch", "drop", "add", "move"] as const).filter(
+    (kind) => changes === "both" || (kind === "pitch") === (changes === "notes"),
+  );
+  let left = chance(SALT.kind) * kinds.reduce((sum, kind) => sum + SHARES[kind], 0);
+  const kind = kinds.find((each) => (left -= SHARES[each]) < 0) ?? kinds[0];
+  if (kind === "drop") return { kind };
+  if (kind === "move") return { kind, by: pick(MOVES, SALT.by) };
+  // An added note repeats the pitch, or brings one from close by.
+  if (kind === "add") return { kind, pitch: changes === "both" ? pick([pitch, ...close], SALT.by) : pitch };
+  return close.length && chance(SALT.source) < FROM_PHRASE
+    ? { kind, pitch: pick(close, SALT.by) }
+    : { kind: "degrees", by: pick(MOVES, SALT.by) };
+}
 
 /**
- * The changes in place at a distance from home. A greater distance holds all the
- * changes of a smaller one, so each bar grows out of the one before.
+ * The notes that are changed, `amount` of them. A greater amount holds all the
+ * changes of a smaller one, so along a road each bar grows out of the one before.
  */
-function changesAt({ notes, seed, leash, changes }: Melody, stray: number): Map<number, Change> {
-  const free = notes.flatMap(({ pinned }, i) => (pinned ? [] : [i]));
-  const order = free.sort((a, b) => random(seed, SALT.order, a) - random(seed, SALT.order, b));
-  const count = Math.round(Math.max(0, Math.min(1, stray * leash)) * order.length);
-  return new Map(
-    order.slice(0, count).map((i) => {
-      const isRhythm = changes === "rhythm" || (changes === "both" && random(seed, SALT.kind, i) < RHYTHM_SHARE);
-      const moves = isRhythm ? PLACE_MOVES : PITCH_MOVES;
-      const move = moves[Math.floor(random(seed, SALT.by, i) * moves.length)];
-      return [i, isRhythm ? { by: 0, move } : { by: move, move: 0 }];
-    }),
-  );
+function changesOf(melody: Melody, amount: number): Map<number, Change> {
+  const { notes, steps, seed } = melody;
+  if (!amount) return new Map();
+  const rank = new Map(notes.map(({ at }, i) => [i, random(seed, SALT.order, i) - (END_FIRST * at) / steps]));
+  const order = notes.flatMap(({ pinned }, i) => (pinned ? [] : [i])).sort((a, b) => rank.get(a)! - rank.get(b)!);
+  return new Map(order.slice(0, Math.round(amount * order.length)).map((i) => [i, changeOf(melody, i)]));
+}
+
+/** The changes of one round. The first round is always home. */
+function changesIn(melody: Melody, round: number, stray: number | null): Map<number, Change> {
+  const { seed, leash } = melody;
+  if (stray !== null) return changesOf(melody, Math.min(1, stray * leash));
+  if (!round || !leash) return new Map();
+  return changesOf({ ...melody, seed: Math.floor(random(seed, SALT.round, round) * 2 ** 31) }, leash * MOST_A_ROUND);
 }
 
 /** Strong places first, in an order that never changes. */
 const weightOf = (at: number) =>
   (at % 16 === 0 ? 0 : at % 8 === 0 ? 1 : at % 4 === 0 ? 2 : at % 2 === 0 ? 3 : 4) + random(at, SALT.weight) * 0.9;
 
-type Hit = { step: number; index: number; turn: number; change?: Change; isAdded: boolean };
+/** Where each note starts once the melody is spread evenly. A pinned one keeps its place. */
+function placesOf({ notes, steps, even }: Melody): number[] {
+  const count = notes.filter(({ at }) => at < steps).length;
+  const first = notes[0]?.at ?? 0;
+  return notes.map(({ at, pinned }, i) =>
+    pinned || at >= steps ? at : Math.round(mix(at, Math.min(steps - 1, first + (i * steps) / count), even)),
+  );
+}
+
+type Hit = {
+  step: number;
+  index: number;
+  turn: number;
+  change?: Change;
+  isAdded: boolean;
+  /** Set for a note a change adds. */
+  pitch?: number;
+};
 
 /** Where the hits of a bar fall. Each one stays in the bar it was written for. */
-function hitsIn(melody: Melody, bar: number, { strayAt, hitAt, busyAt }: Partial<Around>): Hit[] {
+function hitsIn(melody: Melody, bar: number, around: Partial<Around>): Hit[] {
+  const { strayAt, hitAt, lineAt, busyAt } = around;
   const { notes, steps, seed, density, listen, give } = melody;
   const start = bar * STEPS;
   const end = start + STEPS;
-  const changes = changesAt(melody, strayAt?.(bar) ?? 0);
   const written: Hit[] = [];
+  const places = placesOf(melody);
   for (let pass = Math.floor(start / steps); pass * steps < end; pass++) {
+    const changes = changesIn(melody, pass, strayAt ? strayAt(bar) : 0);
     notes.forEach(({ at }, index) => {
-      const step = pass * steps + at;
+      const step = pass * steps + places[index];
       if (step < start || step >= end || at >= steps) return;
       written.push({ step, index, turn: pass * notes.length + index, change: changes.get(index), isAdded: false });
     });
@@ -142,25 +231,38 @@ function hitsIn(melody: Melody, bar: number, { strayAt, hitAt, busyAt }: Partial
   const free = written.filter((hit) => !isPinned(hit));
 
   const thinner = Math.min(1, density * 2);
+  // A bar with notes never falls silent.
   const least = written.length > free.length || !free.length ? 0 : 1;
   const strongest = [...free].sort((a, b) => weightOf(a.step) - weightOf(b.step));
   const kept = new Set(strongest.slice(0, Math.max(least, Math.round(free.length * thinner))));
   const busy = busyAt?.(bar) ?? 0;
-  const stays = (hit: Hit) => kept.has(hit) && random(seed, SALT.give, hit.index) >= give * busy;
+  const isLeft = (hit: Hit) =>
+    hit.change?.kind !== "drop" || (least > 0 && free.every(isDropped) && hit === strongest[0]);
+  const stays = (hit: Hit) => kept.has(hit) && isLeft(hit) && random(seed, SALT.give, hit.index) >= give * busy;
 
   const taken = new Map(written.filter(isPinned).map((hit) => [hit.step, hit]));
+  const heardAt = listen === "lines" ? lineAt : hitAt;
   const allows = (step: number) =>
     step >= start &&
     step < end &&
     !taken.has(step) &&
-    (listen === "free" || !hitAt || hitAt(step) === (listen === "with"));
+    (listen === "free" || !heardAt || heardAt(step) === (listen === "with"));
   // Notes that keep their place go first, so one that moves never pushes them away.
-  const inOrder = free.filter(stays).sort((a, b) => +!!a.change?.move - +!!b.change?.move);
+  const inOrder = free.filter(stays).sort((a, b) => +!!moveOf(a) - +!!moveOf(b));
   for (const hit of inOrder) {
-    const move = hit.change?.move ?? 0;
-    const tries = [move, -move, 0, 1, -1, 2, -2, 3, -3];
-    const by = tries.find((by) => allows(hit.step + by));
+    const move = moveOf(hit);
+    const by = [move, -move, ...NEARBY].find((by) => allows(hit.step + by));
     if (by !== undefined) taken.set(hit.step + by, { ...hit, step: hit.step + by });
+  }
+  // Notes that a change adds come where the next one leaves the most room.
+  for (const hit of inOrder) {
+    if (hit.change?.kind !== "add") continue;
+    const at = [...taken.values()].find(({ index, turn }) => index === hit.index && turn === hit.turn)?.step;
+    if (at === undefined) continue;
+    const next = Math.min(end, ...[...taken.keys()].filter((step) => step > at));
+    const middle = at + Math.max(1, Math.round((next - at) / 2));
+    const step = [middle, middle - 1, middle + 1].find((each) => each > at && each < next && allows(each));
+    if (step !== undefined) taken.set(step, { ...hit, step, isAdded: true, pitch: hit.change.pitch });
   }
 
   if (density > 0.5 && notes.length) {
@@ -176,10 +278,13 @@ function hitsIn(melody: Melody, bar: number, { strayAt, hitAt, busyAt }: Partial
   return [...taken.values()].sort((a, b) => a.step - b.step);
 }
 
-/** Whether a melody has a hit of its own at a step, for another part to listen to. It leaves out what the melody itself listens to. */
-export function ownHitAt(melody: Melody, step: number, strayAt?: Around["strayAt"]): boolean {
-  return hitsIn(melody, Math.floor(step / STEPS), { strayAt }).some((hit) => hit.step === step);
-}
+const NEARBY = [0, ...Array.from({ length: MOST_REACH }, (_, i) => [i + 1, -i - 1]).flat()];
+const isDropped = ({ change }: Hit) => change?.kind === "drop";
+const moveOf = ({ change }: Hit) => (change?.kind === "move" ? change.by : 0);
+
+/** The steps a melody hits in a bar by itself, for another part to listen to. It leaves out what the melody itself listens to. */
+export const ownHitsIn = (melody: Melody, bar: number, strayAt?: Around["strayAt"]): number[] =>
+  hitsIn(melody, bar, { strayAt }).map(({ step }) => step);
 
 /** Everything a melody starts in a bar. */
 export function melodyBar(melody: Melody, bar: number, around: Around): MelodySound[] {
@@ -190,11 +295,13 @@ export function melodyBar(melody: Melody, bar: number, around: Around): MelodySo
   return hits.map((hit, i) => {
     const { step, index, change, isAdded } = hit;
     const gap = (hits[i + 1]?.step ?? after) - step;
+    const accent = accents.length > 0 && accents[step % accents.length];
     return {
       step,
       length: Math.min(isAdded ? 1 : notes[index].length, gap),
       note: noteFor(melody, hit, around),
-      accent: accents.length > 0 && accents[step % accents.length],
+      accent,
+      velocity: accents.length ? (accent ? ACCENTED : PLAIN) : (notes[index].velocity ?? AS_WRITTEN),
       index,
       isAdded,
       isStray: !!change,
@@ -217,16 +324,15 @@ function nextHit(melody: Melody, bar: number, around: Around): number {
   return last * STEPS;
 }
 
-/** A half step above a note of the chord, which is the one clash that always rubs. */
-const rubs = (pc: number, tones: number[]) => !tones.includes(pc) && tones.some((tone) => mod(pc - tone, 12) === 1);
-
-function noteFor(melody: Melody, { step, index, turn, change, isAdded }: Hit, { chordAt }: Around): number {
+function noteFor(melody: Melody, { step, index, turn, change, isAdded, pitch }: Hit, { chordAt }: Around): number {
   const { notes, low, seed, leaps, color, harmony, pitchLoop } = melody;
   const own = notes[index];
-  if (own.pinned && !isAdded) return onKeys(own.pitch, low);
+  if (own.pinned && !isAdded) return own.pitch;
   const { root, tones, scale } = chordAt(step);
-  let note = (pitchLoop ? notes[turn % Math.min(pitchLoop, notes.length)] : own).pitch;
-  note = moveBy(note, change?.by ?? 0, scale);
+  const written = pitch ?? (pitchLoop ? notes[turn % Math.min(pitchLoop, notes.length)] : own).pitch;
+  let note = written;
+  if (change?.kind === "pitch") note = change.pitch;
+  if (change?.kind === "degrees") note = moveBy(note, change.by, scale);
   if (leaps !== 0.5) {
     const middle = middleOf(notes);
     const by = leaps < 0.5 ? 0.2 + 1.6 * leaps : 1 + (leaps - 0.5) * 3;
@@ -240,7 +346,8 @@ function noteFor(melody: Melody, { step, index, turn, change, isAdded }: Hit, { 
   if (Math.abs(color - 0.5) * 2 > random(seed, SALT.color, index)) {
     note = nearest(color < 0.5 || harmony === "chord" || !open.length ? tones : open, note);
   }
-  return onKeys(note, low);
+  // A note from a link can lie off the keys, and stays there until something changes it.
+  return note === written ? note : onKeys(note, low);
 }
 
 /** The shorter way from the key's root to the chord's in scale steps, so a line that follows stays near where it was written. */
@@ -251,26 +358,6 @@ function followBy(root: number, scale: number[]): number {
 
 const middleOf = (notes: MelodyNote[]) =>
   notes.map(({ pitch }) => pitch).sort((a, b) => a - b)[Math.floor(notes.length / 2)];
-
-/** The closest note of some pitch classes, the lower one of two. */
-export function nearest(pitchClasses: number[], note: number): number {
-  for (let by = 0; by < 12; by++) {
-    if (pitchClasses.includes(mod(note - by, 12))) return note - by;
-    if (pitchClasses.includes(mod(note + by, 12))) return note + by;
-  }
-  return note;
-}
-
-/** How many scale steps lead from one note to another, below 0 when it is lower. */
-export function stepsBetween(from: number, to: number, scale: number[]): number {
-  const way = Math.sign(to - from);
-  let count = 0;
-  for (let note = from; note !== to;) {
-    note += way;
-    if (note === to || scale.includes(mod(note, 12))) count += way;
-  }
-  return count;
-}
 
 /** Puts a note in, in place of one that starts there. A note that would reach over it ends there. */
 export function putNote(melody: Melody, note: MelodyNote): Melody {
@@ -292,29 +379,32 @@ export const removeNote = (melody: Melody, at: number): Melody => ({
 export const withPins = (from: Melody, to: Melody): Melody =>
   from.notes
     .filter(({ at, pinned }) => pinned && at < to.steps)
-    .reduce(putNote, { ...to, notes: to.notes.map(({ at, length, pitch }) => ({ at, length, pitch })) });
+    .reduce(putNote, { ...to, notes: to.notes.map(({ pinned: _, ...note }) => note) });
 
 /**
- * Makes what plays from a bar on the new home, one whole melody long. The notes
+ * Makes the round that plays at a bar the new home. The notes
  * are written as heard, and the knobs that shaped them go back to the middle.
  */
 export function keepFrom(melody: Melody, bar: number, around: Around, seed: number): Melody {
   const { steps, notes: written, harmony } = melody;
-  const start = bar * STEPS;
   const bars = Math.ceil(steps / STEPS);
-  const notes = Array.from({ length: bars }, (_, i) => melodyBar(melody, bar + i, around))
+  // One that starts over between two bars is taken from this bar on.
+  const first = steps % STEPS ? bar : bar - (bar % bars);
+  const start = first * STEPS;
+  const notes = Array.from({ length: bars }, (_, i) => melodyBar(melody, first + i, around))
     .flat()
     .filter(({ step }) => step < start + steps)
-    .map(({ step, length, note, index, isAdded }) => {
+    .map(({ step, length, note, velocity, index, isAdded }) => {
       const at = mod(step, steps);
       const pinned = written[index].pinned && !isAdded;
       const { root, scale } = around.chordAt(step);
       // Following the chord comes after what is written, so it is taken out again here.
       const pitch = harmony === "follow" && !pinned ? moveBy(note, -followBy(root, scale), scale) : note;
-      return { at, length: Math.min(length, steps - at), pitch, ...(pinned && { pinned }) };
+      const loud = melody.accents.length ? {} : { velocity };
+      return { at, length: Math.min(length, steps - at), pitch, ...loud, ...(pinned && { pinned }) };
     })
     .sort((a, b) => a.at - b.at);
-  return { ...melody, notes, seed, density: 0.5, leaps: 0.5, color: 0.5, pitchLoop: null };
+  return { ...melody, notes, seed, shift: 0, even: 0, density: 0.5, leaps: 0.5, color: 0.5, pitchLoop: null };
 }
 
 /**

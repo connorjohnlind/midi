@@ -1,7 +1,7 @@
-import { type LineId, type Mode, NOTE_NAMES } from "@connorjohnlind/midi";
-import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
+import { type Mode, NOTE_NAMES } from "@connorjohnlind/midi";
+import { Button, Select, useValue } from "@connorjohnlind/ui";
 import { type ReactNode, useState } from "react";
-import { ChannelSelect, Choice } from "./components.tsx";
+import { ChannelSelect } from "./components.tsx";
 import { ControllerSettings } from "./ControllerSettings.tsx";
 import { DeviceSelect, Tempo, TimingSelect } from "./DeviceSettings.tsx";
 import { harmony } from "./services.ts";
@@ -9,7 +9,7 @@ import { save, saved } from "./settings.ts";
 import { chords, setOutput } from "./tabs/chords/chords.ts";
 import { changeDrums, drums, OWN_CHANNELS } from "./tabs/drums/drums.ts";
 import { melodics } from "./tabs/melodics/melodics.ts";
-import { keyboardChannel } from "./tabs/melodics/phrase.ts";
+import { keyboardChannel, LINE_NAMES } from "./tabs/melodics/actions.ts";
 
 const KEYS = (["minor", "major"] as Mode[]).flatMap((mode) =>
   NOTE_NAMES.map((name, root) => ({ value: `${root} ${mode}`, label: `${name} ${mode}` })),
@@ -30,18 +30,6 @@ const HELD_NOTES = [
 const SPLIT = [
   { value: "one", label: "Share a channel" },
   { value: "each", label: "A channel each" },
-];
-const MOVES = [
-  { value: "off", label: "Every step" },
-  { value: "on", label: "Every hit" },
-];
-const OFF_ON = [
-  { value: "off", label: "Off" },
-  { value: "on", label: "On" },
-];
-const LINES: { id: LineId; name: string }[] = [
-  { id: 0, name: "Line A" },
-  { id: 1, name: "Line B" },
 ];
 
 /** What the whole project shares, the same under every tab. The channels and the rest open below. */
@@ -118,43 +106,15 @@ const DrumsSettings = () => {
 };
 
 const MelodicsSettings = () => {
-  const { lines, linked, restart } = useValue(melodics.state);
-  const change = (part: { linked?: boolean; restart?: boolean }) =>
-    melodics.state.set({ ...melodics.state.get(), ...part });
+  const { lines } = useValue(melodics.state);
   return (
     <Group title="Melodics">
-      {LINES.map(({ id, name }) => (
+      {lines.map(({ channel }, id) => (
         <ChannelSelect
           key={id}
-          label={`${name} channel`}
-          value={lines[id].channel}
-          onValueChange={(channel) => melodics.change(id, { channel })}
-        />
-      ))}
-      <Switch label="Restart every 8 bars" value={restart} onValueChange={(next) => change({ restart: next })} />
-      <Switch
-        label="B plays A’s notes"
-        value={linked}
-        disabled={lines.some(({ written }) => written)}
-        onValueChange={(next) => change({ linked: next })}
-      />
-      {LINES.map(({ id, name }) => (
-        <Switch
-          key={id}
-          label={`${name}’s row moves`}
-          options={MOVES}
-          value={lines[id].everyHit}
-          onValueChange={(everyHit) => melodics.change(id, { everyHit })}
-        />
-      ))}
-      {LINES.map(({ id, name }) => (
-        <Switch
-          key={id}
-          label={`Chords move ${name}`}
-          value={melodics.followsChords(id)}
-          // Only notes you wrote have something to move.
-          disabled={!melodics.slotsOf(id)}
-          onValueChange={(next) => melodics.setFollows(id, next)}
+          label={`${LINE_NAMES[id]} channel`}
+          value={channel}
+          onValueChange={(next) => melodics.change(id, { channel: next })}
         />
       ))}
     </Group>
@@ -198,25 +158,4 @@ const KeyboardSelect = () => (
     value={useValue(keyboardChannel)}
     onValueChange={keyboardChannel.set}
   />
-);
-
-type SwitchProps = {
-  label: string;
-  value: boolean;
-  options?: { value: string; label: string }[];
-  disabled?: boolean;
-  onValueChange: (value: boolean) => void;
-};
-const Switch = ({ label, value, options = OFF_ON, disabled = false, onValueChange }: SwitchProps) => (
-  <Choice label={label}>
-    <Toggle
-      options={options.map((option) => ({ ...option, disabled }))}
-      value={value ? "on" : "off"}
-      onValueChange={(next) => onValueChange(next === "on")}
-      ariaLabel={label}
-      size="xs"
-      uniformWidth
-      fullWidth
-    />
-  </Choice>
 );

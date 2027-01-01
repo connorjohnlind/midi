@@ -3,18 +3,9 @@
  * one. Each returns null when it has nothing to change, and leaves the notes
  * placed by hand where they are.
  */
-import { mod, moveBy } from "./lanes.ts";
-import {
-  type Around,
-  type Melody,
-  type MelodyNote,
-  MOST_MELODY_STEPS,
-  nearest,
-  stepsBetween,
-  withPins,
-} from "./melody.ts";
-import { KEYS_ABOVE, onKeys } from "./phrase.ts";
-import { STEPS } from "./rhythm.ts";
+import { type Around, type Melody, type MelodyNote, MOST_MELODY_STEPS, withPins } from "./melody.ts";
+import { random, STEPS } from "./rhythm.ts";
+import { gcd, KEYS_ABOVE, mod, moveBy, nearest, onKeys, rubs, stepsBetween } from "./scale.ts";
 
 /** The chords it plays over, and the key's home note as a pitch class. */
 export type MoveOver = Pick<Around, "chordAt"> & { home: number };
@@ -24,6 +15,8 @@ type Move = (melody: Melody, over: MoveOver) => Melody | null;
 const LONG = 3;
 /** Scale steps down to the next chord note but one, which keeps the color of the phrase. */
 const LOWER = -2;
+/** Keeps these draws apart from the ones a melody makes with the same seed. */
+const HABITS = 31;
 
 const scaleAt = ({ chordAt }: MoveOver, at: number) => chordAt(at).scale;
 const pitches = ({ notes }: Melody) => notes.map(({ pitch }) => pitch);
@@ -83,9 +76,48 @@ const MOVES = {
   holdColor: (melody, { chordAt }) =>
     withPitches(melody, ({ at, length, pitch }) => {
       const { tones, scale } = chordAt(at);
-      const open = scale.filter((pc) => !tones.includes(pc) && !tones.some((tone) => mod(pc - tone, 12) === 1));
+      const open = scale.filter((pc) => !tones.includes(pc) && !rubs(pc, tones));
       return length < LONG || !open.length ? pitch : nearest(open, pitch);
     }),
+  /** Every note is the one pitch that fits the most chords, so the chords do the moving. */
+  oneNote: (melody, { chordAt }) => {
+    if (new Set(pitches(melody)).size < 2) return null;
+    const chords = melody.notes.map(({ at }, i) => chordAt(at + i * STEPS));
+    const fit = (pitch: number) =>
+      chords.filter(({ tones }) => tones.includes(mod(pitch, 12))).length -
+      chords.filter(({ tones }) => rubs(mod(pitch, 12), tones)).length;
+    const best = [...new Set(pitches(melody))].reduce((a, b) => (fit(b) > fit(a) ? b : a));
+    return { ...withPitches(melody, () => best), harmony: "stay" };
+  },
+  /**
+   * A Markov chain that knows only this phrase: from each note it goes somewhere
+   * the phrase has already gone from there.
+   */
+  ownHabits: (melody) => {
+    const all = pitches(melody);
+    if (new Set(all).size < 3) return null;
+    let at = all[0];
+    return withPitches({ ...melody, seed: melody.seed + 1 }, (_, i) => {
+      if (!i) return at;
+      const next = all.flatMap((pitch, place) => (pitch === at ? [all[(place + 1) % all.length]] : []));
+      at = next[Math.floor(random(melody.seed, HABITS, i) * next.length)];
+      return at;
+    });
+  },
+  /** The notes of the chord in order, on every second step. */
+  arpeggio: (melody, { chordAt }) => ({
+    ...melody,
+    harmony: "chord",
+    density: 0.5,
+    pitchLoop: null,
+    notes: Array.from({ length: Math.ceil(melody.steps / 2) }, (_, i) => {
+      const { root, tones } = chordAt(i * 2);
+      const above = [...tones].sort((a, b) => mod(a - root, 12) - mod(b - root, 12));
+      const from = nearest([root], melody.low + 9);
+      const pitch = from + mod(above[i % above.length] - root, 12);
+      return { at: i * 2, length: Math.min(2, melody.steps - i * 2), pitch: onKeys(pitch, melody.low) };
+    }),
+  }),
   /** Keeps the three pitches heard most, one of them home. */
   threeNotes: (melody, { home }) => {
     const heard = new Map<number, number>();
@@ -169,5 +201,3 @@ export function moveMelody(melody: Melody, move: MelodyMove, over: MoveOver): Me
   const next = made && withPins(melody, made);
   return next && JSON.stringify(next) !== JSON.stringify(melody) ? next : null;
 }
-
-const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);

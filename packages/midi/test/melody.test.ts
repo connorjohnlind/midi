@@ -9,12 +9,20 @@ import {
   melodyNoteAt,
   newMelody,
   newMelodySettings,
-  ownHitAt,
+  ownHitsIn,
   putNote,
   withPins,
 } from "../src/engine/melody.ts";
 import { MELODY_MOVES, moveMelody } from "../src/engine/melodyMoves.ts";
-import { KEYS_ABOVE } from "../src/engine/phrase.ts";
+import {
+  moveTogether,
+  resizeMelody,
+  shiftMelody,
+  slowMelody,
+  speedMelody,
+  TOGETHER_MOVES,
+} from "../src/engine/melodyTogether.ts";
+import { KEYS_ABOVE } from "../src/engine/scale.ts";
 
 const HOME = homeChord({ root: 0, mode: "minor" });
 const { scale } = HOME;
@@ -71,19 +79,52 @@ test("the same input gives the same bars, in any order", () => {
   assert.deepEqual(melodyNoteAt(line, forward[2][0].step, AROUND), forward[2][0]);
 });
 
-test("each step away adds changes to the ones already there", () => {
+test("each step away keeps the changes already there", () => {
+  let far = 0;
   for (const seed of SEEDS) {
-    const line = melody({ seed });
+    const line = { ...newMelody(seed, HOME, LOW), leash: 1 };
+    const at = (stray: number) => melodyBar(line, 1, { chordAt, strayAt: () => stray });
     const changed = [0, 0.25, 0.5, 0.75, 1].map(
-      (stray) =>
-        new Set(melodyBar(line, 0, { chordAt, strayAt: () => stray }).flatMap((s) => (s.isStray ? [s.index] : []))),
+      (stray) => new Set(at(stray).flatMap(({ isStray, isAdded, index }) => (isStray && !isAdded ? [index] : []))),
     );
-    assert.deepEqual(
-      changed.map(({ size }) => size),
-      [0, 1, 2, 3, 4],
-    );
+    assert.equal(changed[0].size, 0);
     changed.slice(1).forEach((set, i) => assert.ok([...changed[i]].every((index) => set.has(index))));
+    const plain = at(0).map(({ step, note }) => `${step} ${note}`);
+    far += at(1).filter(({ step, note }) => !plain.includes(`${step} ${note}`)).length / at(1).length;
+    assert.ok(at(1).length > 0);
   }
+  assert.ok(far / SEEDS.length > 0.5, `${far / SEEDS.length}`);
+});
+
+test("changes come in the measured shares, more at the end, and half the new pitches are the phrase's own", () => {
+  const count = { pitch: 0, dropped: 0, added: 0, moved: 0 };
+  let known = 0;
+  let early = 0;
+  let late = 0;
+  for (let seed = 0; seed < 400; seed++) {
+    const line: Melody = { ...newMelody(seed, HOME, LOW), leash: 1, harmony: "stay" };
+    const own = new Map(line.notes.map(({ at, pitch }) => [at, pitch]));
+    const sounds = [0, 1].flatMap((bar) => melodyBar(line, bar, { chordAt: () => HOME, strayAt: () => 0.4 }));
+    const played = new Set(sounds.flatMap(({ isAdded, index }) => (isAdded ? [] : [index])));
+    line.notes.forEach(({ at }, i) => {
+      const isChanged = !played.has(i) || sounds.some(({ index, isStray }) => index === i && isStray);
+      if (!played.has(i)) count.dropped++;
+      if (isChanged && at < line.steps / 2) early++;
+      else if (isChanged) late++;
+    });
+    for (const { step, note, isAdded, isStray, index } of sounds) {
+      if (isAdded) count.added++;
+      else if (isStray && step !== line.notes[index].at) count.moved++;
+      else if (isStray && note !== own.get(step)) {
+        count.pitch++;
+        if ([...own.values()].includes(note)) known++;
+      }
+    }
+  }
+  const { pitch, dropped, added, moved } = count;
+  assert.ok(pitch > dropped && pitch > added && dropped > moved && added > moved, JSON.stringify(count));
+  assert.ok(late > early * 1.3, `${early} ${late}`);
+  assert.ok(known / pitch > 0.45, `${known / pitch}`);
 });
 
 test("a leash of 0 never leaves home", () => {
@@ -98,6 +139,7 @@ test("changing only the notes keeps the rhythm, and only the rhythm keeps the no
     assert.deepEqual(steps(tuned, AROUND), steps(tuned, AT_HOME));
     const moved = { ...line, leash: 1, changes: "rhythm" as const, harmony: "stay" as const };
     for (const { note, index } of bars(moved, AROUND).flat()) assert.equal(note, line.notes[index].pitch);
+    assert.notDeepEqual(steps(moved, AROUND), steps(moved, AT_HOME));
   }
 });
 
@@ -149,11 +191,12 @@ test("listening keeps hits on another part, or off it", () => {
 });
 
 test("two melodies can listen to each other's own hits", () => {
-  const a = melody({ listen: "around" });
-  const b = melody({ listen: "around", seed: 9 });
+  const a = melody({ listen: "lines" });
+  const b = melody({ listen: "lines", seed: 9 });
   const plain = heard({ ...b, listen: "free" }, AROUND).map(([step]) => step);
-  for (let step = 0; step < 128; step++) assert.equal(ownHitAt(b, step, strayAt), plain.includes(step));
-  const sounds = bars(a, { ...AROUND, hitAt: (step) => ownHitAt(b, step, strayAt) }).flat();
+  const own = Array.from({ length: 8 }, (_, bar) => ownHitsIn(b, bar, strayAt)).flat();
+  assert.deepEqual(own, plain);
+  const sounds = bars(a, { ...AROUND, lineAt: (step) => own.includes(step) }).flat();
   assert.ok(sounds.every(({ step }) => !plain.includes(step)));
 });
 
@@ -177,6 +220,16 @@ test("Density keeps the strong places, and adds without moving what is written",
   assert.ok([0, 3, 6, 12].every((step) => steps(0.7).includes(step)));
 });
 
+test("spreading evenly ends as even as whole steps allow, and leaves pinned notes", () => {
+  const steps = (even: number, notes = melody().notes) =>
+    bars(melody({ even, notes, harmony: "stay" }), AT_HOME, 1)
+      .flat()
+      .map(({ step }) => step);
+  assert.deepEqual(steps(0), [0, 3, 6, 12]);
+  assert.deepEqual(steps(1), [0, 4, 8, 12]);
+  assert.ok(steps(1, melody().notes.with(1, { at: 3, length: 3, pitch: 70, pinned: true })).includes(3));
+});
+
 test("a pitch loop turns over the same rhythm", () => {
   const notes = heard(melody({ harmony: "stay", pitchLoop: 3 }), AT_HOME, 2).map(([, note]) => note);
   assert.deepEqual(notes, [67, 70, 65, 67, 70, 65, 67, 70]);
@@ -195,6 +248,21 @@ test("a note placed by hand never changes", () => {
   }
 });
 
+test("with no road, each round after the first changes its own notes, and Change at 0 repeats", () => {
+  const line = newMelody(5, HOME, LOW);
+  const around: Around = { chordAt: () => HOME, strayAt: () => null };
+  const rounds = (leash: number) =>
+    [0, 1, 2, 3, 4].map((round) =>
+      [0, 1]
+        .flatMap((bar) => melodyBar({ ...line, leash }, round * 2 + bar, around))
+        .map(({ step, note }) => `${step % 32} ${note}`)
+        .join(),
+    );
+  assert.equal(new Set(rounds(0)).size, 1);
+  assert.equal(rounds(0.6)[0], rounds(0)[0]);
+  assert.equal(new Set(rounds(0.6)).size, 5);
+});
+
 test("a kept bar plays the same once it is home", () => {
   for (const seed of SEEDS)
     for (const harmony of ["stay", "fit", "chord", "follow"] as const) {
@@ -202,7 +270,8 @@ test("a kept bar plays the same once it is home", () => {
       for (const bar of [2, 3]) {
         const kept = keepFrom(line, bar, AROUND, 99);
         const notes = (each: Melody, around: Around) =>
-          [bar, bar + 1].flatMap((at) => melodyBar(each, at, around).map(({ step, note }) => [step, note]));
+          // A bar in the second half of the round brings its first half too.
+          [2, 3].flatMap((at) => melodyBar(each, at, around).map(({ step, note }) => [step, note]));
         assert.deepEqual(notes(kept, AT_HOME), notes(line, AROUND), `${harmony} ${seed} ${bar}`);
       }
     }
@@ -248,4 +317,72 @@ test("moves change the phrase, and stay on its keys", () => {
   assert.deepEqual(pitches(moveMelody(melody(), "backwards", over)), [62, 65, 70, 67]);
   assert.deepEqual(pitches(moveMelody(melody(), "newEnding", over)), [67, 70, 65, 62, 67, 70, 62, 60]);
   assert.equal(moveMelody(melody({ notes: [] }), "backwards", over), null);
+  const one = moveMelody(newMelody(3, HOME, LOW), "oneNote", over)!;
+  assert.equal(
+    new Set(
+      bars(one, AT_HOME)
+        .flat()
+        .map(({ note }) => note),
+    ).size,
+    1,
+  );
+});
+
+test("a tune by its own habits only takes steps the phrase already takes", () => {
+  for (const seed of SEEDS) {
+    const line = newMelody(seed, HOME, LOW);
+    const next = moveMelody(line, "ownHabits", { chordAt, home: 0 });
+    if (!next) continue;
+    const pairs = (each: Melody) =>
+      each.notes.map(({ pitch }, i, all) => `${pitch} ${all[(i + 1) % all.length].pitch}`);
+    const known = pairs(line);
+    assert.ok(
+      pairs(next)
+        .slice(0, -1)
+        .every((pair) => known.includes(pair)),
+    );
+  }
+});
+
+test("moves over several lines leave the first as it is, and every line on its keys", () => {
+  const lines = [0, 1, 2].map((i) => newMelody(i + 5, HOME, 36 + 12 * i));
+  const pinned = { at: 5, length: 1, pitch: 61, pinned: true };
+  lines[1] = putNote(lines[1], pinned);
+  const make = (move: (typeof TOGETHER_MOVES)[number]) => moveTogether(lines, 0, [1, 2], move, { chordAt, home: 0 });
+  for (const move of TOGETHER_MOVES) {
+    const made = make(move);
+    if (!made) continue;
+    assert.equal(made[0], lines[0]);
+    assert.ok(made[1].notes.some(({ at, pitch }) => at === 5 && pitch === 61));
+    for (const { notes, steps, low } of made.slice(1)) {
+      let end = 0;
+      for (const { at, length, pitch } of notes.filter((note) => note.at < steps)) {
+        assert.ok(at >= end && length > 0, move);
+        assert.ok(pitch >= low && pitch <= low + KEYS_ABOVE, move);
+        end = at + length;
+      }
+    }
+  }
+  assert.deepEqual(
+    make("slideApart")?.map(({ steps }) => steps),
+    [32, 31, 30],
+  );
+  const gaps = make("fillGaps")!;
+  const starts = gaps.flatMap(({ notes }) => notes.filter((note) => !note.pinned).map(({ at }) => at));
+  assert.equal(new Set(starts).size, starts.length);
+});
+
+test("a shorter line keeps the notes past its end, and shifting there and back changes nothing", () => {
+  const line = melody();
+  assert.deepEqual(resizeMelody(resizeMelody(line, 7), 16), line);
+  assert.deepEqual(resizeMelody(shiftMelody(shiftMelody(resizeMelody(line, 12), 3), -3), 16), line);
+  assert.deepEqual(
+    resizeMelody(line, 24).notes.map(({ at }) => at),
+    [0, 3, 6, 12, 16, 19, 22],
+  );
+  assert.deepEqual(
+    shiftMelody(line, 3).notes.map(({ at }) => at),
+    [3, 6, 9, 15],
+  );
+  assert.deepEqual(speedMelody(slowMelody(line)!), line);
 });

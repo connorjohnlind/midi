@@ -1,135 +1,142 @@
-import { cellAt, lanesOf, type LineId, STEPS } from "@connorjohnlind/midi";
+import { type LineId, MOST_LINES, STEPS } from "@connorjohnlind/midi";
 import { Button, type StepLevel, Toggle, useValue } from "@connorjohnlind/ui";
-import { useEffect } from "react";
 import { BarsSelect, Lane, MuteButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
-import { harmony, swing } from "../../services.ts";
-import { goToPage } from "../../surface.ts";
+import { barOf, heldBar, journey } from "../../journey.ts";
+import { harmony } from "../../services.ts";
+import { isPlaying, playAll } from "../../surface.ts";
 import { StepGrid } from "../../StepGrid.tsx";
 import { TabPage } from "../../TabPage.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
-import { LINE_NAMES, shownLine } from "./controls.ts";
-import { melodics, melodicsPlayer, melodicsTake, startRow, takeBars } from "./melodics.ts";
-import { NotesLane } from "./NotesLane.tsx";
-import { openLine, songStepNow } from "./phrase.ts";
-import { PhraseEditor, PhraseTools } from "./PhraseEditor.tsx";
-import { WrittenNotes } from "./WrittenNotes.tsx";
+import { drums } from "../drums/drums.ts";
+import { chosenLines, clearLines, LINE_NAMES, nextTune, shownBar, tapStep, tools } from "./actions.ts";
+import { Controls } from "./Controls.tsx";
+import { chooseLine } from "./controls.ts";
+import {
+  canUndo,
+  keepBar,
+  melodics,
+  melodicsPlayer,
+  melodicsTake,
+  past,
+  soundsIn,
+  takeBars,
+  takeSteps,
+  trying,
+  undo,
+} from "./melodics.ts";
+import { Roll } from "./Roll.tsx";
 import "./melodics.css";
 
 const LINES = [
-  { value: "0", label: "A" },
-  { value: "1", label: "B" },
+  ...LINE_NAMES.map((name, i) => ({ value: String(i), label: name.replace("Line ", "") })),
+  { value: String(MOST_LINES), label: "All" },
 ];
+
 export const MelodicsTab = () => {
-  const id = useValue(shownLine);
+  const { line, forAll } = useValue(tools);
   const { lines } = useValue(melodics.state);
   useValue(harmony.key);
-  const sharedSwing = useValue(swing);
+  useValue(drums);
+  useValue(trying);
+  useValue(past);
+  useValue(heldBar);
+  useValue(journey);
   const isOn = useIsOn(melodicsPlayer);
   const { phase } = useValue(melodicsTake.state);
-  const songStep = useSongStep(isOn || phase === "recording");
+  const step = useSongStep(isOn || phase === "recording");
   const bars = useValue(takeBars);
-
-  const { muted, everyHit } = lines[id];
-  const source = melodics.sourceOf(id);
-  const isPhrase = source === "phrase";
-  const written = source === "written" ? lines[id].written! : null;
-  const row = melodics.rowOf(id);
-  const knobs = { ...lines[id].knobs, swing: sharedSwing };
-  const lanes = lanesOf(row, knobs);
-  const step = songStep === null ? null : melodics.laneStep(songStep);
-  const note = songStep === null || muted ? null : melodics.noteOf(id, songStep);
-  // During rests the row waits in "every hit", so only a note shows its place.
-  const cell = note?.cell ?? (step === null || everyHit ? null : cellAt(step, knobs));
-
-  useEffect(() => {
-    openLine.set(isPhrase ? id : null);
-    return () => openLine.set(null);
-  }, [id, isPhrase]);
-
-  const lane = (name: string, steps: boolean[], level: StepLevel) => (
-    <Lane name={name} text={`${steps.length} steps`}>
-      <StepGrid
-        label={`${name}: ${steps.filter(Boolean).length} of ${steps.length} steps`}
-        steps={steps.map((on) => ({ level: on ? level : undefined }))}
-        current={step === null ? null : step % steps.length}
-      />
-    </Lane>
-  );
-  const name = LINE_NAMES[id];
+  const bar = shownBar(step);
+  const { muted } = lines[line];
 
   return (
     <TabPage
       player={melodicsPlayer}
       take={melodicsTake}
-      length={bars * STEPS}
+      length={takeSteps()}
       lengthMenu={<BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />}
       head={
         <>
+          <p className="bar-now">
+            Bar {barOf(bar * STEPS) + 1}
+            <small>{harmony.chordAt(bar * STEPS).name}</small>
+          </p>
           <Toggle
             options={LINES}
-            value={String(id)}
-            onValueChange={(next) => shownLine.set(Number(next) as LineId)}
+            value={String(forAll ? MOST_LINES : line)}
+            onValueChange={(next) => chooseLine(Number(next))}
             ariaLabel="Line"
             uniformWidth
             fullWidth
           />
-          <Toggle
-            options={[
-              { value: "given", label: lines[id].written ? "From link" : "Row" },
-              { value: "own", label: "My notes" },
-            ]}
-            value={isPhrase ? "own" : "given"}
-            onValueChange={(next) => {
-              melodics.usePhrase(id, next === "own", songStepNow());
-              // The knobs that make a row, or one for each note.
-              goToPage(next === "own" ? "write" : "core");
-            }}
-            ariaLabel="What the line plays"
-            uniformWidth
-            fullWidth
-          />
-          <MuteButton name={name} muted={muted} onClick={() => melodics.change(id, { muted: !muted })} />
+          <MuteButton name={LINE_NAMES[line]} muted={muted} onClick={() => melodics.change(line, { muted: !muted })} />
         </>
       }
       foot={
-        isPhrase ? (
-          <PhraseTools id={id} isLink={Boolean(lines[id].written)} />
-        ) : (
-          <>
-            <Button type="button" variant="ghost" disabled={source !== "row"} onClick={() => startRow(id)}>
-              New row
-            </Button>
-            <Button type="button" variant="ghost" disabled={!melodics.canGoBack(id)} onClick={() => melodics.back(id)}>
-              Back
-            </Button>
-          </>
-        )
+        <>
+          <Button
+            type="button"
+            onClick={() => {
+              nextTune();
+              if (!isPlaying()) playAll();
+            }}
+          >
+            New
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            title="Make this round the tune"
+            disabled={!lines[line].melody.notes.length}
+            onClick={() => keepBar(bar, chosenLines())}
+          >
+            Keep
+          </Button>
+          <Button type="button" variant="ghost" disabled={!lines[line].melody.notes.length} onClick={clearLines}>
+            Clear
+          </Button>
+          <Button type="button" variant="ghost" disabled={!canUndo()} onClick={undo}>
+            Undo
+          </Button>
+        </>
       }
+      controls={<Controls />}
     >
-      {isPhrase ? (
-        <PhraseEditor id={id} step={songStep} />
-      ) : written ? (
-        <WrittenNotes line={written} step={songStep} muted={muted} />
-      ) : (
-        <div className="lane-list" style={{ opacity: muted ? 0.5 : 1 }}>
-          <Lane name="Notes" text={`${lanes.notes} steps`}>
-            <NotesLane
-              row={row}
-              knobs={knobs}
-              length={lanes.notes}
-              current={cell}
-              sounding={note !== null}
-              onChange={(next, isMore) => melodics.setRow(id, next, !isMore)}
-            />
-          </Lane>
-          {lane("Gate", lanes.gate, "normal")}
-          {lane("Mask", lanes.mask, "soft")}
-          {lane("Accent", lanes.accent, "normal")}
-          {lane("Slide", lanes.slide, "normal")}
-          {lane("Octave", lanes.octave, "normal")}
-        </div>
-      )}
+      <Roll id={line} bar={bar} step={step} />
+      <div className="lane-list">
+        {lines.map((_, id) => (
+          <Hits key={id} id={id} bar={bar} step={step} />
+        ))}
+      </div>
     </TabPage>
+  );
+};
+
+/** Where one line starts its notes in a bar, over the others, so their gaps can be seen. */
+const Hits = ({ id, bar, step }: { id: LineId; bar: number; step: number | null }) => {
+  const { line } = useValue(tools);
+  const { melody, muted } = melodics.state.get().lines[id];
+  const sounds = new Map(soundsIn(id, bar).map((sound) => [sound.step - bar * STEPS, sound]));
+  const levelOf = (at: number): StepLevel | undefined => {
+    const sound = sounds.get(at);
+    return sound && (sound.isAdded ? "soft" : sound.accent ? "accent" : "normal");
+  };
+  return (
+    <Lane name={LINE_NAMES[id]} text={`${melody.steps} steps`} isChosen={id === line} onChoose={() => chooseLine(id)}>
+      <StepGrid
+        label={LINE_NAMES[id]}
+        muted={muted}
+        current={step === null || Math.floor(step / STEPS) !== bar ? null : step % STEPS}
+        steps={Array.from({ length: STEPS }, (_, at) => {
+          const sound = sounds.get(at);
+          return {
+            level: levelOf(at),
+            label: `Step ${at + 1}`,
+            hasDot: sound && !sound.isAdded && melody.notes[sound.index].pinned,
+          };
+        })}
+        onTap={(at) => tapStep(id, bar * STEPS + at)}
+      />
+    </Lane>
   );
 };
