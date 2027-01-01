@@ -48,7 +48,7 @@ A line is a few pitches that turn over a rhythm of another length, as on a modul
 
 ### Ideas
 
-A tap plays an idea, and another keeps it. The next one starts from the tune you had, not from the one you just heard. An idea that would change nothing is left out.
+A tap plays an idea, and **Keep** takes it. The next one starts from the tune you had, not from the one you just heard. An idea that would change nothing is left out.
 
 | Notes | What it does |
 | --- | --- |

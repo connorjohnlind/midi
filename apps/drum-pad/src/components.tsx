@@ -65,7 +65,8 @@ export const Choice = ({ label, children }: { label: string; children: ReactNode
 
 type LaneProps = {
   name: string;
-  text: string;
+  /** Its length, or that it is muted. */
+  text?: string;
   isChosen?: boolean;
   /** Makes the name a button. */
   onChoose?: () => void;
@@ -78,7 +79,7 @@ export const Lane = ({ name, text, isChosen, onChoose, children }: LaneProps) =>
     <div className={isChosen ? "lane chosen" : "lane"}>
       <Name className="lane-name" {...(onChoose && { type: "button", "aria-pressed": isChosen, onClick: onChoose })}>
         {name}
-        <small>{text}</small>
+        {text !== undefined && <small>{text}</small>}
       </Name>
       {children}
     </div>

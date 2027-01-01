@@ -209,7 +209,7 @@
 .round svg {
   display: block;
   width: 100%;
-  height: 40px;
+  height: 28px;
 }
 .round rect {
   fill: rgb(255 255 255 / 0.35);
@@ -219,15 +219,6 @@
 }
 .round .reacts {
   fill: #3fb8a5;
-}
-.round button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 @media (max-width: 420px) {
   .drum-controls > [role="radiogroup"] button {
@@ -319,10 +310,5 @@
   }
   .chips button {
     height: 28px;
-  }
-}
-@container half (max-height: 440px) {
-  .page > p {
-    display: none;
   }
 }

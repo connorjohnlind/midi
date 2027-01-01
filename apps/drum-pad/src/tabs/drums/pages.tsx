@@ -93,8 +93,12 @@ const ChaosPage = () => {
 /** Lines that set each other off. It is for finding hits nobody would place, so it starts with a surprise. */
 const ReactPage = () => {
   useValue(knobsChanged);
-  const { parts } = useValue(kit);
-  const isOn = chainsNow().some(({ every }) => every);
+  const { beat, first, parts } = useValue(kit);
+  const taken = useValue(takeBars);
+  const chains = chainsNow();
+  const isOn = chains.some(({ every }) => every);
+  const rounds = chains.map((chain) => (chain.every ? chainRound(beat, chain, first) : null));
+  const bars = Math.max(0, ...rounds.map((round) => (round?.cues.length ? round.bars : 0)));
   return (
     <div className="page">
       <div className="page-row">
@@ -104,19 +108,18 @@ const ReactPage = () => {
         <Button type="button" variant="ghost" disabled={!isOn} onClick={clearChains}>
           All off
         </Button>
+        <Button type="button" variant="ghost" disabled={taken >= bars} onClick={() => takeBars.set(bars)}>
+          {bars ? `Record ${bars} ${bars === 1 ? "bar" : "bars"}` : "Record all"}
+        </Button>
       </div>
       <Places knobs={reactKnobs()} name="react" />
-      <Rounds />
+      <Rounds rounds={rounds} />
     </div>
   );
 };
 
-/** Where every reaction lands over the 8 bars its count lasts, and how much to record. */
-const Rounds = () => {
-  const { beat, first } = useValue(kit);
-  const taken = useValue(takeBars);
-  const rounds = chainsNow().map((chain) => (chain.every ? chainRound(beat, chain, first) : null));
-  const bars = Math.max(0, ...rounds.map((round) => (round?.cues.length ? round.bars : 0)));
+/** Where every reaction lands over the 8 bars its count lasts. */
+const Rounds = ({ rounds }: { rounds: (ReturnType<typeof chainRound> | null)[] }) => {
   return (
     <div className="round">
       <svg viewBox="0 0 128 32" preserveAspectRatio="none" aria-hidden="true">
@@ -136,17 +139,6 @@ const Rounds = () => {
           )),
         ])}
       </svg>
-      <p className="page-note">
-        {!bars ? (
-          "Each row is one reaction: when a track has hit so many times, another one does something."
-        ) : taken < bars ? (
-          <button type="button" onClick={() => takeBars.set(bars)}>
-            Record {bars} bars to catch all of it
-          </button>
-        ) : (
-          `Where each one lands in 8 bars. Recording ${taken} ${taken === 1 ? "bar catches" : "bars catches"} all of it.`
-        )}
-      </p>
     </div>
   );
 };
@@ -182,9 +174,7 @@ const PatternsPage = () => {
         onChoose={(next) => shelf.set({ genre, kind: next })}
       />
       {own.length === 1 ? (
-        <p className="page-note">
-          Goes on <strong>{labelOf(parts[chosen])}</strong>, the one that is open.
-        </p>
+        <p className="page-note">On {labelOf(parts[chosen])}</p>
       ) : (
         <div className="sends">
           {own.map((part) => (

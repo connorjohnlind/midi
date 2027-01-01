@@ -65,8 +65,3 @@
     flex-grow: 2;
   }
 }
-@container half (max-height: 500px) {
-  .written > p {
-    display: none;
-  }
-}

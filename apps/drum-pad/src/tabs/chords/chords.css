@@ -306,6 +306,75 @@
   gap: 8px;
 }
 
+/* Small cards: a name, a word, and the keys. */
+.idea-list.small section {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding-bottom: 8px;
+}
+.idea-list.small h3 {
+  grid-column: 1 / -1;
+  padding-bottom: 2px;
+}
+.idea-list.small section > button {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 12px/14px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.idea-list.small section > button:hover {
+  border-color: var(--border-hover);
+}
+.idea-list.small section > button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+/* One line. The word falls out of it where the name needs the room. */
+.idea-list.small section > button span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  height: 14px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.idea-list.small button :is(b, small) {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.idea-list.small button small {
+  font-size: 11px;
+}
+.idea-list.small .keyboard {
+  --keyboard-height: 20px;
+}
+.idea-list.small .path {
+  display: block;
+  width: 100%;
+  height: 20px;
+}
+/* The title and the buttons share one line on every screen. */
+.ideas header.one-line {
+  gap: 8px;
+  min-height: 20px;
+}
+.ideas header.one-line h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ideas header.one-line .keep {
+  margin-right: 0;
+}
 /* A quiet button among the ideas. */
 .idea-list .plain {
   min-height: 32px;
@@ -316,11 +385,6 @@
   color: var(--text-primary);
   font: 600 12px/1 var(--font-sans);
   cursor: pointer;
-}
-.idea-list h3:has(.plain) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 
 /* Chords over one note, a row for each thing the note can be in them. */

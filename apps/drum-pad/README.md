@@ -138,7 +138,16 @@ On **Anchor**, the anchor is written first, and each line fits around the ones b
 track's knob, or use the button, to make it the anchor. The knob is how far that line goes: 0 holds the
 beat, 50 goes as far as Broken does, and 100 is as broken as it gets. A wild anchor pulls the others with it.
 Each track also moves in some way, whatever sound it has: it **drives**, **answers**, **flows**,
-**colors**, or **stays** as it is while the others fit around it.
+**colors**, or **stays**.
+
+| A track  | What it does |
+| -------- | ------------ |
+| Drives   | Lands where the bar falls |
+| Answers  | Comes back at the others |
+| Flows    | Runs along |
+| Colors   | Turns up where little happens |
+| Stays    | Keeps what it plays, and the others fit around it |
+
 The rules are in `packages/midi/src/engine/beatWriter.ts`.
 
 | Chaos knob | What it does, from off to 100                                                      |
@@ -457,7 +466,9 @@ that into the loop. Going back to one chord, or to Write, keeps it too.
 
 **Write has three parts.** **This chord** puts another in its place. **Next chord** lists places to go
 from here, in rows: ambiguous, close, darker, along a line, a shape that slides, outside the key, and the
-way back. **Whole loop** changes every chord at once. Each idea says what it does and why it works.
+way back. **Whole loop** changes every chord at once. **Others** draws new ones,
+**Keep** takes the one you hear, and **Cancel** goes back. Point at a card to read what it does, or see
+[the whole list](../../design/chords.md#the-ideas-of-write).
 Nothing is looked up. The page works the ideas out from the notes you have, by the rules in
 `src/tabs/chords/ideas.ts`, again after every change.
 
@@ -496,7 +507,7 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 | --------- | -------------- |
 | **Shape** | A generator: a few pitches that turn over a rhythm of another length. The buttons under it open the other pages |
 | **Keys**  | Which notes the line may play over each chord |
-| **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
+| **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, and **Keep** takes it |
 
 | Knob of Shape          | What it does |
 | ---------------------- | ------------ |
