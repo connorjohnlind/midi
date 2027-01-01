@@ -1,46 +1,48 @@
 import type { ControllerSetup, Journey, Key } from "@connorjohnlind/midi";
 import type { SavedBeat } from "./tabs/drums/living/state.ts";
+import type { OldDrums } from "./tabs/drums/oldSet.ts";
 import type { SavedMelodics } from "./tabs/melodics/saved.ts";
 
 const SETTINGS_KEY = "drum-pad";
 
 /** What the page remembers between visits. */
-export type Settings = Partial<{
-  tab: string;
-  /** Whether the channels under the tabs are open. */
-  settingsOpen: boolean;
-  /** The name of the knob controller, or "" for none. */
-  controller: string;
-  controllerSetup: ControllerSetup;
-  /** Whether the knobs are shown on an E16's own screen. */
-  e16Screen: boolean;
-  output: string;
-  /** Milliseconds to send ahead, for each device by name. */
-  earlyByDevice: Record<string, number>;
-  /** Saved by an earlier version. */
-  trimByDevice: Record<string, number>;
-  /** Saved by an earlier version. */
-  timingByDevice: Record<string, { delay: number; trim: number }>;
-  bpm: number;
-  swing: number;
-  key: Key;
-  /** Saved by an earlier version. */
-  macros: { swing: number };
-  journey: Journey;
-  channel: string;
-  notes: string;
-  beat: SavedBeat;
-  /** For each line of the drums. */
-  drumMutes: boolean[];
-  drumsTakeBars: number;
-  /** An earlier version saved another shape, which `readMelodics` reads too. */
-  melodics: SavedMelodics;
-  melodicsTakeBars: number;
-  /** The channel of a MIDI keyboard, or 0 for any on an input of its own. */
-  keyboardChannel: number;
-  /** The Chords tab decides its shape. */
-  chords: unknown;
-}>;
+export type Settings = OldDrums &
+  Partial<{
+    tab: string;
+    /** Whether the channels under the tabs are open. */
+    settingsOpen: boolean;
+    /** The name of the knob controller, or "" for none. */
+    controller: string;
+    controllerSetup: ControllerSetup;
+    /** Whether the knobs are shown on an E16's own screen. */
+    e16Screen: boolean;
+    output: string;
+    /** Milliseconds to send ahead, for each device by name. */
+    earlyByDevice: Record<string, number>;
+    /** Saved by an earlier version. */
+    trimByDevice: Record<string, number>;
+    /** Saved by an earlier version. */
+    timingByDevice: Record<string, { delay: number; trim: number }>;
+    bpm: number;
+    swing: number;
+    key: Key;
+    /** Saved by an earlier version. */
+    macros: { swing: number };
+    journey: Journey;
+    channel: string;
+    notes: string;
+    beat: SavedBeat;
+    /** For each line of the drums. */
+    drumMutes: boolean[];
+    drumsTakeBars: number;
+    /** An earlier version saved another shape, which `readMelodics` reads too. */
+    melodics: SavedMelodics;
+    melodicsTakeBars: number;
+    /** The channel of a MIDI keyboard, or 0 for any on an input of its own. */
+    keyboardChannel: number;
+    /** The Chords tab decides its shape. */
+    chords: unknown;
+  }>;
 
 export const saved: Settings = load();
 

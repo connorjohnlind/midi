@@ -15,6 +15,7 @@ import { transport } from "../../services.ts";
 import { latest, save, saved, type Settings } from "../../settings.ts";
 import { createTakeBars } from "../../takeBars.ts";
 import { arrive, growFrom, keepBeat, leave, living, openBeat, putBackBeat, startRound } from "./living/state.ts";
+import { readOldBeat } from "./oldSet.ts";
 import { barsOf, type DrumPattern } from "./pattern.ts";
 
 /** Line 1 plays middle C on channel 1, line 2 on channel 2, and so on. */
@@ -28,7 +29,10 @@ export type DrumsState = {
   /** The note line 1 plays, or `OWN_CHANNELS`. */
   firstNote: number;
 };
-const mutesIn = ({ drumMutes }: Settings) => LIVING_LINES.map((_, line) => drumMutes?.[line] ?? false);
+const mutesIn = (own: Settings) => {
+  const mutes = own.drumMutes ?? (own.beat ? [] : readOldBeat(own)?.muted);
+  return LIVING_LINES.map((_, line) => mutes?.[line] ?? false);
+};
 export const drums = createValue<DrumsState>({
   muted: mutesIn(saved),
   channel: Number(saved.channel ?? 1),

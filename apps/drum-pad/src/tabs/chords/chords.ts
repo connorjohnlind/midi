@@ -118,6 +118,9 @@ export const playedLoop = (state: ChordsState): LoopChord[] => fitLoop(shownLoop
 /** The Play knobs as they are now. */
 export const playKnobs = ({ play }: ChordsState): PlayKnobs => play;
 
+/** How many times round the loop are remembered: more than the map shows at once. */
+const MOST_ROUNDS = 64;
+
 /** What plays at any step: the loop with the Play knobs on top, some 16ths ahead of the song. */
 export function createPerformance(state: ChordsState, home: number): (step: number, moved?: number) => Performance {
   const { channel, bassChannel, split, strikeAgain, muted } = state;
@@ -130,7 +133,7 @@ export function createPerformance(state: ChordsState, home: number): (step: numb
   const rounds = new Map<number, LoopChord[]>();
   const loopIn = (round: number) => {
     const mutated = rounds.get(round) ?? strayLoop(loop, road, round * steps);
-    if (rounds.size > 4) rounds.clear();
+    if (rounds.size > MOST_ROUNDS) rounds.clear();
     rounds.set(round, mutated);
     return mutated;
   };
@@ -489,20 +492,26 @@ export function setLength(steps: number) {
   edit({ length, ...(linger && { linger: linger.map((late) => Math.min(late, Math.floor(length / 2))) }) });
 }
 
-/** Whether every chord can be made this many times as long. */
-export const canScale = (by: number) =>
-  chords.get().loop.every(({ length }) => Number.isInteger(length * by) && length * by <= LONGEST_CHORD);
-/** Makes every chord longer or shorter by as much, and the loop with them. */
-export function scaleLoop(by: number) {
-  const { loop, bars } = chords.get();
-  if (!canScale(by)) return;
-  remember();
+function fitsScaled(loop: LoopChord[], by: number) {
+  return loop.every(({ length }) => Number.isInteger(length * by) && length * by <= LONGEST_CHORD);
+}
+/** A loop with every chord this many times as long, or as it is where that doesn't fit. */
+function scaled(loop: LoopChord[], bars: number, by: number): Written {
+  if (by === 1 || !fitsScaled(loop, by)) return { loop, bars };
   const next = loop.map((chord) => ({
     ...chord,
     length: chord.length * by,
     linger: chord.linger?.map((late) => Math.floor(late * by)),
   }));
-  change({ loop: next, bars: LOOP_BARS.includes(bars * by) ? bars * by : barsFor(next), trying: null });
+  return { loop: next, bars: LOOP_BARS.includes(bars * by) ? bars * by : 0 };
+}
+export const canScale = (by: number) => fitsScaled(chords.get().loop, by);
+/** Makes every chord longer or shorter by as much, and the loop with them. */
+export function scaleLoop(by: number) {
+  const { loop, bars } = chords.get();
+  if (!canScale(by)) return;
+  remember();
+  change({ ...scaled(loop, bars, by), trying: null });
 }
 
 /** Adds a copy of the selected chord after it, and selects the copy. */
@@ -600,7 +609,7 @@ function restore(value: unknown): Partial<Saved> {
   // Earlier versions could fit the length to the chords, and saved a word for it.
   const written = (loop?: LoopChord[], bars?: number): Written | null =>
     Array.isArray(loop) && loop.length > 0 && loop.length <= MAX_CHORDS && loop.every(isChord)
-      ? { loop, bars: LOOP_BARS.includes(bars!) ? bars! : barsFor(loop) }
+      ? scaled(loop, LOOP_BARS.includes(bars!) ? bars! : barsFor(loop), oldScale((play ?? {}) as OldPlay))
       : null;
   return {
     ...rest,
@@ -611,8 +620,18 @@ function restore(value: unknown): Partial<Saved> {
   };
 }
 
+/** Knobs of earlier versions. Hits were even, in a row of `span` steps that began at `start`, and came with `gate`. */
+type OldPlay = { density?: number; start?: number; span?: number; gate?: number; pace?: number };
+/** How many times as long every chord lasted with Pace, which is now written into the loop. */
+function oldScale({ pace = 0.5 }: OldPlay) {
+  return [2, 1, 0.5][Math.round(pace * 2)];
+}
+
 /** The Play knobs from an earlier visit, without the ones that are gone. */
-function restorePlay(play: Partial<PlayKnobs> = {}): PlayKnobs {
+function restorePlay(play: Partial<PlayKnobs> & OldPlay = {}): PlayKnobs {
+  const { density, start = play.shift ?? 0, span = 14 / 30, gate = 1 } = play;
+  const isOld = "gate" in play || "pace" in play || density;
+  const own = isOld ? { ...play, hits: density || play.hits, even: 1, cycle: span, shift: start, ring: gate } : play;
   const ids = Object.keys(PLAY_START) as PlayKnobId[];
-  return Object.fromEntries(ids.map((id) => [id, play[id] ?? PLAY_START[id]])) as PlayKnobs;
+  return Object.fromEntries(ids.map((id) => [id, own[id] ?? PLAY_START[id]])) as PlayKnobs;
 }

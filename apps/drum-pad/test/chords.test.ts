@@ -614,8 +614,8 @@ test("Keep writes what is heard into the loop, and Undo brings the knobs back", 
   assert.equal(chords.get().play.hits, 0.25, "only the knobs Keep moved come back");
 });
 
-test("knobs saved by an earlier version leave no trace", () => {
-  saved.chords = { loop: [Cm, E], bars: 1, play: { gate: 0.3, color: 0.75 } };
+test("knobs that are gone leave no trace", () => {
+  saved.chords = { loop: [Cm, E], bars: 1, play: { drop: 0.3, color: 0.75 } };
   putBackLoop();
   assert.deepEqual(chords.get().play, { ...PLAY_START, color: 0.75 });
 });

@@ -32,7 +32,7 @@ const LENGTHS = ROAD_BARS.map((bars) => ({ value: bars, label: barsText(bars) })
 export const JourneyMap = () => {
   const road = useValue(journey);
   const held = useValue(heldBar);
-  const step = useSongStep(true);
+  const step = useSongStep(true, STEPS);
   const now = step === null ? null : barOf(step);
   const { shape, bars, distance } = road;
   const isLeading = shape !== "stay";

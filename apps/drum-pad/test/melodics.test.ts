@@ -211,22 +211,35 @@ test("a MIDI keyboard writes only while the keys are open, on its channel, and n
   );
 });
 
-test("notes from an earlier version stay, on their channels, and its generated rows give way to new tunes", () => {
+test("notes from an earlier version and its rows play as they did, on their channels", () => {
   const key = harmony.key.get();
   const { root } = homeChord(key);
-  const knobs = { register: 0.5 };
+  const knobs = {
+    ...{ density: 0.5, shift: 0, polymeter: 0.35, drop: 0, accent: 0.5, gate: 0.3, slide: 0.15, notes: 0.45 },
+    ...{ range: 0.5, order: 0, register: 0.5, transpose: 0, pace: 0.4, chords: 0.4 },
+  };
+  const some = Array.from({ length: 12 }, (_, i) => (i * 0.37) % 1);
+  const row = {
+    seed: 14,
+    cells: some,
+    pitches: some,
+    octaves: some,
+    slides: some,
+    moves: [0, 0.2, -0.4, 0.6],
+    hits: 7,
+  };
   const slot = { degree: 0, alter: 0, on: true, length: 4 };
   const { lines } = readMelodics(
     {
       lines: [
-        { channel: 5, muted: true, knobs, phrase: { slots: [slot, { ...slot, on: false }, slot], isOn: true } },
-        { channel: 6, muted: false, knobs, phrase: { slots: [slot], isOn: false } },
+        { channel: 5, muted: true, row, knobs, phrase: { slots: [slot, { ...slot, on: false }, slot], isOn: true } },
+        { channel: 6, muted: false, row, knobs, phrase: { slots: [slot], isOn: false } },
       ],
     },
     key,
   );
   assert.equal(lines.length, 4);
-  const [{ channel, muted, melody }, row] = lines;
+  const [{ channel, muted, melody }, second] = lines;
   assert.deepEqual([channel, muted, melody.steps, melody.leash], [5, true, 12, 0]);
   assert.deepEqual(
     melody.notes.map(({ at, pitch, pinned }) => [at, pitch % 12, pinned]),
@@ -235,8 +248,12 @@ test("notes from an earlier version stay, on their channels, and its generated r
       [8, root, true],
     ],
   );
-  assert.deepEqual([row.channel, row.melody.leash], [6, newMelodySettings().leash]);
-  assert.ok(row.melody.notes.length > 1);
+  assert.deepEqual([second.channel, second.melody.leash], [6, 0]);
+  assert.deepEqual(
+    second.melody.notes.slice(0, 7).map(({ at }) => at),
+    [0, 3, 5, 7, 10, 12, 14],
+  );
+  assert.ok(second.melody.notes.every(({ pitch }) => Number.isInteger(pitch)));
 });
 
 test("a tried idea is not lost when it is kept and another is tried", () => {

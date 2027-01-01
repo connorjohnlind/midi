@@ -31,7 +31,8 @@ import {
 } from "@connorjohnlind/midi";
 import { barOf, heldBar, journey } from "../../../journey.ts";
 import { harmony } from "../../../services.ts";
-import { latest, save, saved } from "../../../settings.ts";
+import { latest, save, saved, type Settings } from "../../../settings.ts";
+import { readOldBeat } from "../oldSet.ts";
 
 const MOST_UNDOS = 50;
 const ONE_TURN_MS = 800;
@@ -101,7 +102,7 @@ function savedBeat(): SavedBeat {
     locks: Object.fromEntries(moved.filter(([bar]) => Number(bar) >= 0)),
   };
 }
-export const living = createValue(readBeat(saved.beat));
+export const living = createValue(readSaved(saved));
 export const keepBeat = () => save("beat", savedBeat());
 const change = (part: Partial<LivingState>) => living.set({ ...living.get(), ...part });
 
@@ -328,35 +329,49 @@ const forget = () => {
 /** Brings back the beat that was saved. */
 export function putBackBeat() {
   forget();
-  living.set(readBeat(latest().beat));
+  living.set(readSaved(latest()));
 }
 /** Plays bars as they are written, over and over, with the knobs off. */
 export function openBeat(bars: number[][][], length: number) {
   forget();
-  const [figure] = bars;
+  living.set(
+    readBeat(
+      writtenBeat(
+        bars,
+        LIVING_LINES.map(() => length),
+      ),
+    ),
+  );
+}
+/** What was saved, by this version or by one before the six lines. */
+function readSaved(own: Settings): LivingState {
+  const old = own.beat ? null : readOldBeat(own);
+  return readBeat(old ? writtenBeat(old.bars, old.lengths) : own.beat);
+}
+/** Written bars as a beat with the knobs off. `lengths` are the steps after which each line starts over. */
+function writtenBeat(bars: number[][][], lengths: number[]): SavedBeat {
   const written = (bar: number[][]): LivingBar =>
     bar.map((line) =>
       line.map((velocity) => (velocity ? { velocity, full: velocity, why: "home", late: 0, roll: null } : null)),
     );
-  const rounds = Array.from({ length: journey.get().bars }, (_, bar) => [bar, written(bars[bar % bars.length])]);
-  living.set(
-    readBeat({
-      seed: FIRST_SEED,
-      figure,
-      rings: LIVING_LINES.map(() => ({ length, amount: null, turn: 0, even: 0 })),
-      phases: LIVING_LINES.map(() => 0),
-      kept: null,
-      web: LIVING_LINES.map(() => ({ how: "free", to: 0 })),
-      chains: [],
-      feel: "rush",
-      taps: noTaps(),
-      // Bars that differ are kept as they are. Free one to let it change.
-      locks: bars.length > 1 ? Object.fromEntries(rounds) : {},
-      knobs: WAYS[0].knobs,
-      isPlain: true,
-      way: 0,
-      picks: {},
-      isLoop: true,
-    }),
-  );
+  const count = Math.max(bars.length, journey.get().bars);
+  const rounds = Array.from({ length: count }, (_, bar) => [bar, written(bars[bar % bars.length])]);
+  return {
+    seed: FIRST_SEED,
+    figure: bars[0],
+    rings: lengths.map((length) => ({ length, amount: null, turn: 0, even: 0 })),
+    phases: LIVING_LINES.map(() => 0),
+    kept: null,
+    web: LIVING_LINES.map(() => ({ how: "free", to: 0 })),
+    chains: [],
+    feel: "rush",
+    taps: noTaps(),
+    // Bars that differ are kept as they are. Free one to let it change.
+    locks: bars.length > 1 ? Object.fromEntries(rounds) : {},
+    knobs: WAYS[0].knobs,
+    isPlain: true,
+    way: 0,
+    picks: {},
+    isLoop: true,
+  };
 }

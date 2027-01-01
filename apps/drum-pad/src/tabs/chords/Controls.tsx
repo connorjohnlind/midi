@@ -1,5 +1,5 @@
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
-import type { ReactNode } from "react";
+import type { ComponentType } from "react";
 import { Group } from "../../Group.tsx";
 import { Places } from "../../KnobPanel.tsx";
 import { LinesPage } from "../../LinesPage.tsx";
@@ -70,4 +70,4 @@ const Shape = () => {
   );
 };
 
-const SHOWN: Record<ChordsPage, () => ReactNode> = { write: Write, pulse: PulsePage, shape: Shape, mix: LinesPage };
+const SHOWN: Record<ChordsPage, ComponentType> = { write: Write, pulse: PulsePage, shape: Shape, mix: LinesPage };

@@ -9,6 +9,7 @@ import {
   weave,
 } from "@connorjohnlind/midi";
 import { Button, useValue } from "@connorjohnlind/ui";
+import { memo } from "react";
 import { Icon, SPEAKER_OFF, SPEAKER_ON } from "./components.tsx";
 import { useSongStep } from "./hooks.ts";
 import "./linesPage.css";
@@ -41,10 +42,10 @@ function fit(how: "apart" | "together") {
 }
 
 /** Every line of every part, to shape as many as you pick with one gesture. It is the same page on each tab. */
-export const LinesPage = () => {
+export const LinesPage = memo(() => {
   useValue(knobsChanged);
   const chosen = useValue(picked);
-  const step = useSongStep(true);
+  const from = useSongStep(true, SHOWN) ?? 0;
   const parts = everyPart();
   const lines = shaped().map(({ line }) => line);
   const cycles = lines.map(({ cycle }) => cycle);
@@ -63,7 +64,7 @@ export const LinesPage = () => {
             >
               {label}
             </button>
-            {line ? <Strip line={line} step={step} /> : <span />}
+            {line ? <Strip line={line} from={from} /> : <span />}
             <span className="line-cycle">{line?.cycle}</span>
             <button
               type="button"
@@ -111,7 +112,7 @@ export const LinesPage = () => {
       </div>
     </div>
   );
-};
+});
 
 const within = (steps: number) => Math.max(1, Math.min(LONGEST_CYCLE, steps));
 
@@ -154,23 +155,24 @@ const Stepper = ({ label, onStep }: { label: string; onStep: (by: 1 | -1) => voi
   </div>
 );
 
-/** The next bars of a line, with a mark where it starts over. */
-const Strip = ({ line, step }: { line: WovenLine; step: number | null }) => {
-  const from = step === null ? 0 : Math.floor(step / SHOWN) * SHOWN;
-  const steps = Array.from({ length: SHOWN }, (_, i) => from + i);
-  return (
-    <svg className="strip" viewBox={`0 0 ${SHOWN} 10`} preserveAspectRatio="none" aria-hidden="true">
-      {steps.map((at) => {
-        const velocity = line.velocityAt(at);
-        const x = at - from;
-        return (
-          <g key={x}>
-            {at % line.cycle === 0 && <rect className="start" x={x} width={0.2} height={10} />}
-            {velocity > 0 && <rect x={x + 0.1} y={2} width={0.8} height={6} opacity={0.35 + (0.65 * velocity) / 127} />}
-          </g>
-        );
-      })}
-      {step !== null && <rect className="now" x={step - from} width={0.3} height={10} />}
-    </svg>
-  );
+/** Some bars of a line, with a mark where it starts over. */
+const Strip = ({ line, from }: { line: WovenLine; from: number }) => (
+  <svg className="strip" viewBox={`0 0 ${SHOWN} 10`} preserveAspectRatio="none" aria-hidden="true">
+    {Array.from({ length: SHOWN }, (_, x) => {
+      const velocity = line.velocityAt(from + x);
+      return (
+        <g key={x}>
+          {(from + x) % line.cycle === 0 && <rect className="start" x={x} width={0.2} height={10} />}
+          {velocity > 0 && <rect x={x + 0.1} y={2} width={0.8} height={6} opacity={0.35 + (0.65 * velocity) / 127} />}
+        </g>
+      );
+    })}
+    <Now />
+  </svg>
+);
+
+/** Where the song is. It is the only part of a strip that is drawn again at every step. */
+const Now = () => {
+  const step = useSongStep(true);
+  return step === null ? null : <rect className="now" x={step % SHOWN} width={0.3} height={10} />;
 };

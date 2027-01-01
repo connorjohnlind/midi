@@ -40,11 +40,11 @@ Start says what to do when the two can't play together.
 Every tab has the same parts in the same places. On a laptop they are two halves of one size,
 and on a phone the second is under the first.
 
-| Left: what the tab plays | Right: the 16 knobs |
-| --- | --- |
-| **A** and **B**, what is open, and its mute | The page of knobs |
-| The steps, notes or pianos | Four rows of four, in the places an E16 has them |
-| The buttons that change it | |
+| Left: what the tab plays                    | Right: the 16 knobs                              |
+| ------------------------------------------- | ------------------------------------------------ |
+| **A** and **B**, what is open, and its mute | The page of knobs                                |
+| The steps, notes or pianos                  | Four rows of four, in the places an E16 has them |
+| The buttons that change it                  |                                                  |
 
 The knobs have four pages, the same as on [an E16's screen](#show-the-knobs-on-an-oxi-e16), and
 the two change together:
@@ -71,26 +71,26 @@ page opened, stop it and press play again so the page knows where the bar starts
 There is one pattern of six lines, on the left, and four ways to work on it. Changing page changes
 nothing you hear.
 
-| Page          | What it is for |
-| ------------- | -------------- |
-| **Patterns**  | Try beats one after the other. The kick and snare come from one genre and what is on top from any other |
-| **Chaos**     | Take the pattern apart with eight knobs while it plays |
-| **React**     | Make one line set off another |
+| Page          | What it is for                                                                                                             |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Patterns**  | Try beats one after the other. The kick and snare come from one genre and what is on top from any other                    |
+| **Chaos**     | Take the pattern apart with eight knobs while it plays                                                                     |
+| **React**     | Make one line set off another                                                                                              |
 | **All lines** | Shape many lines at once, also of other parts: how much they play, how evenly, how long each one lasts and where it starts |
 
 **A chosen pattern plays exactly as it is,** with every knob off. The first knob you turn starts from
 there. **Knobs on** and **Knobs off** compare the two. The patterns are common figures of each genre,
 written here, and not the beat of any one song: `packages/midi/src/engine/drumPatterns.ts`.
 
-| Knob    | What it does, from off to 100                                                      |
-| ------- | ---------------------------------------------------------------------------------- |
-| Change  | Moves, adds and takes away hits, each bar from the one before, and how far from the pattern it can go |
-| Loose   | Lets Change move the main beats too. Beat 1 of the kick always stays               |
-| Cut     | Swaps quarters of a bar, and sticks on a few steps before a new chord or every fourth bar |
-| Rolls   | Turns some hits into quick repeats                                                 |
-| Lengths | Gives one line after another its own length, so they drift apart. The kick never does |
-| React   | How often lines answer, double or leave room for each other. It also lets them fade in and out |
-| Echo    | Repeats the stab, then the percussion and the snare, 3 steps later, softer each time |
+| Knob    | What it does, from off to 100                                                                                               |
+| ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Change  | Moves, adds and takes away hits, each bar from the one before, and how far from the pattern it can go                       |
+| Loose   | Lets Change move the main beats too. Beat 1 of the kick always stays                                                        |
+| Cut     | Swaps quarters of a bar, and sticks on a few steps before a new chord or every fourth bar                                   |
+| Rolls   | Turns some hits into quick repeats                                                                                          |
+| Lengths | Gives one line after another its own length, so they drift apart. The kick never does                                       |
+| React   | How often lines answer, double or leave room for each other. It also lets them fade in and out                              |
+| Echo    | Repeats the stab, then the percussion and the snare, 3 steps later, softer each time                                        |
 | Time    | First each line gets its own time, such as an early snare over a late kick. Past 40, the bar also slows down and catches up |
 
 **Mutate, Pocket and Dub** set all eight at once and leave the pattern alone. **New beat** then draws
@@ -106,11 +106,11 @@ takes the knobs off, without echoes, rolls or late hits. **Undo** takes back the
 
 Channel and Pads play, under **Channels**, set what the pads send:
 
-| Pads play           | Notes sent | On the Digitakt II               |
-| ------------------- | ---------- | -------------------------------- |
-| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
-| Channels 1–16 | Middle C, each pad on its own channel | Each pad plays the track on its channel |
-| Notes from middle C | 60–75      | Pads play one sound up the scale |
+| Pads play           | Notes sent                            | On the Digitakt II                      |
+| ------------------- | ------------------------------------- | --------------------------------------- |
+| Tracks 1–16         | 0–15                                  | Each pad triggers its own track         |
+| Channels 1–16       | Middle C, each pad on its own channel | Each pad plays the track on its channel |
+| Notes from middle C | 60–75                                 | Pads play one sound up the scale        |
 
 ## Open a song from a link
 
@@ -126,15 +126,15 @@ https://midi.connorlind.com/#drums?bpm=122&BD=1,5,9,13&CP=5:110,13:110&CH=1:60,3
 https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab3,C4,Eb4,G4:16
 ```
 
-| Part | In | Meaning |
-| --- | --- | --- |
-| `bpm=122` | All | A whole number from 30 to 300. Without it, the page keeps its own tempo. A box's clock always wins |
-| `swing=58` | All | Percent from 50, straight, to 80, as Elektron boxes show it. Above 67, a triplet feel, it plays as 67 |
-| `steps=32` | Drums | The drums' length in 16ths, up to 64. Without it, as many whole bars as the hits need |
-| `BD=1,5:60` | Drums | One drum and its steps, counted from 1. `:60` is a velocity from 1 to 127, or 100 without it |
-| `chord=C2,G3,C4,Eb4,G4:16` | Chords | Five notes from low to high, the bass first, between E1 and E6, where C4 is middle C. `:16` is the length in 16ths, or 16 without it |
-| `lineA=1:A1:3,7:E2:2:80` | Melodies | The notes of line A: step, note, length in 16ths and velocity. Without the last two, 1 and 100. `lineB` is the second |
-| `lineSteps=48` | Melodies | How long the lines loop, up to 128. Without it, 1, 2, 4 or 8 bars, the fewest that hold every start |
+| Part                       | In       | Meaning                                                                                                                              |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `bpm=122`                  | All      | A whole number from 30 to 300. Without it, the page keeps its own tempo. A box's clock always wins                                   |
+| `swing=58`                 | All      | Percent from 50, straight, to 80, as Elektron boxes show it. Above 67, a triplet feel, it plays as 67                                |
+| `steps=32`                 | Drums    | The drums' length in 16ths, up to 64. Without it, as many whole bars as the hits need                                                |
+| `BD=1,5:60`                | Drums    | One drum and its steps, counted from 1. `:60` is a velocity from 1 to 127, or 100 without it                                         |
+| `chord=C2,G3,C4,Eb4,G4:16` | Chords   | Five notes from low to high, the bass first, between E1 and E6, where C4 is middle C. `:16` is the length in 16ths, or 16 without it |
+| `lineA=1:A1:3,7:E2:2:80`   | Melodies | The notes of line A: step, note, length in 16ths and velocity. Without the last two, 1 and 100. `lineB` is the second                |
+| `lineSteps=48`             | Melodies | How long the lines loop, up to 128. Without it, 1, 2, 4 or 8 bars, the fewest that hold every start                                  |
 
 - **`#song` takes any of the parts,** at least one. `#drums` and `#chords` take only their own.
 - **Drums:** up to 16, each with its own name of up to six letters and one digit, starting
@@ -229,16 +229,16 @@ Then, whenever a part is ready:
 A controller with 16 knobs, such as the OXI E16, can turn the page's knobs. It is
 optional. Once one is connected, **Knob controller** at the bottom of the page picks it.
 
-| Channel | Knobs |
-| --- | --- |
-| 1 | Drums, Chaos: 1 to 8, in the page's order |
-| 2 | Melodics line A: 1 to 16, as on [an E16](#show-the-knobs-on-an-oxi-e16) |
-| 3 | Melodics line B: 1 to 16 |
-| 4 | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
-| 5 | Chords, Write: 1 to 16 |
-| 6 | Mix: mutes, on every tab |
-| 7, 8 | Melodics, the notes of the bar on line A and on line B: turn to change the note, press to take it out |
-| 9, 10 | Melodics, the lengths of those notes, for line A and line B |
+| Channel | Knobs                                                                                                                            |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1       | Drums, Chaos: 1 to 8, in the page's order                                                                                        |
+| 2       | Melodics line A: 1 to 16, as on [an E16](#show-the-knobs-on-an-oxi-e16)                                                          |
+| 3       | Melodics line B: 1 to 16                                                                                                         |
+| 4       | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
+| 5       | Chords, Write: 1 to 16                                                                                                           |
+| 6       | Mix: mutes, on every tab                                                                                                         |
+| 7, 8    | Melodics, the notes of the bar on line A and on line B: turn to change the note, press to take it out                            |
+| 9, 10   | Melodics, the lengths of those notes, for line A and line B                                                                      |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
   in order.
@@ -267,38 +267,38 @@ OXI's firmware. Nothing is installed on it, and its own scene comes back when yo
 off or close the page. Chrome asks for one more permission the first time. Use the E16's
 first USB port.
 
-| Do | What happens |
-| --- | --- |
-| Turn a knob | Changes its value, shown at the top of the screen |
-| Tap a knob | Its own action, such as choosing a line |
-| Hold a knob | Resets it |
+| Do            | What happens                                                                   |
+| ------------- | ------------------------------------------------------------------------------ |
+| Turn a knob   | Changes its value, shown at the top of the screen                              |
+| Tap a knob    | Its own action, such as choosing a line                                        |
+| Hold a knob   | Resets it                                                                      |
 | Hold and turn | Its second value, when it has one. **More** has the same values as plain knobs |
-| Tap Shift | Goes between playing and writing |
-| Hold Shift | Shows the map. Press a knob to go there |
+| Tap Shift     | Goes between playing and writing                                               |
+| Hold Shift    | Shows the map. Press a knob to go there                                        |
 
-| Map | | | |
-| --- | --- | --- | --- |
-| Drums | Melodics | Chords | Mix |
-| Core | Write | More | |
-| Play this tab, or stop it | Record this tab | Play every tab, or stop them | |
+| Map                       |                 |                              |     |
+| ------------------------- | --------------- | ---------------------------- | --- |
+| Drums                     | Melodics        | Chords                       | Mix |
+| Core                      | Write           | More                         |     |
+| Play this tab, or stop it | Record this tab | Play every tab, or stop them |     |
 
-| Drums | | | |
-| --- | --- | --- | --- |
-| 1 Change | 2 Loose | 3 Cut | 4 Rolls |
-| 5 Lengths | 6 React | 7 Echo | 8 Time |
+| Drums                              |                             |               |                |
+| ---------------------------------- | --------------------------- | ------------- | -------------- |
+| 1 Change                           | 2 Loose                     | 3 Cut         | 4 Rolls        |
+| 5 Lengths                          | 6 React                     | 7 Echo        | 8 Time         |
 | 9 Kick and snare: the next pattern | 10 On top: the next pattern | 11 Genre of 9 | 12 Genre of 10 |
-| 13 Knobs on or off | 14 Keep bar | 15 New beat | 16 Undo |
+| 13 Knobs on or off                 | 14 Keep bar                 | 15 New beat   | 16 Undo        |
 
 On Melodics, turn 1 to hear one idea after another from the group that is open, and tap it to keep
 the one that plays. Writing has a knob for each note of the bar: turn for the note, tap to take it
 out, hold and turn for its length, and hold to pin it.
 
-| Melodics | | | |
-| --- | --- | --- | --- |
-| 1 Idea, tap to keep | 2 New tune | 3 Leaps | 4 Color, second: what happens when the chord changes |
-| 5 Octave | 6 Density, second: what it listens to | 7 Even | 8 Length |
-| 9 Later | 10 Note loop | 11 Accents | 12 Give way to full drums |
-| 13 Change, second: notes, rhythm or both | 14 Undo | 15 Line A to D, or all | 16 Mute |
+| Melodics                                 |                                       |                        |                                                      |
+| ---------------------------------------- | ------------------------------------- | ---------------------- | ---------------------------------------------------- |
+| 1 Idea, tap to keep                      | 2 New tune                            | 3 Leaps                | 4 Color, second: what happens when the chord changes |
+| 5 Octave                                 | 6 Density, second: what it listens to | 7 Even                 | 8 Length                                             |
+| 9 Later                                  | 10 Note loop                          | 11 Accents             | 12 Give way to full drums                            |
+| 13 Change, second: notes, rhythm or both | 14 Undo                               | 15 Line A to D, or all | 16 Mute                                              |
 
 - **Not tried on a real E16 yet.** It was built from OXI's protocol and tested against a
   simulated one. If the E16 doesn't answer, its plain scene goes on working as above.
@@ -308,12 +308,12 @@ out, hold and turn for its length, and hold to pin it.
 On **Chords** the first page has these. Spread, Linger, Shade, Drift and Voices are the
 second values of Register, Strum, Color, Pace and Gate.
 
-| | | | |
-| --- | --- | --- | --- |
-| Hits. Tap: mute | Start. Tap: chords wait for a hit, or are also struck as they start | Span. Tap: back to 16 | Drop |
-| Swing | Accent | Gate | Strum |
-| Mutate | Undo: tap or turn left | Push | Pace |
-| Color | Register | | Keep: tap |
+|                 |                                                                     |                       |           |
+| --------------- | ------------------------------------------------------------------- | --------------------- | --------- |
+| Hits. Tap: mute | Start. Tap: chords wait for a hit, or are also struck as they start | Span. Tap: back to 16 | Drop      |
+| Swing           | Accent                                                              | Gate                  | Strum     |
+| Mutate          | Undo: tap or turn left                                              | Push                  | Pace      |
+| Color           | Register                                                            |                       | Keep: tap |
 
 Steps of the row are tapped in on the page.
 
@@ -408,15 +408,15 @@ They are two separate loops. The marks under the chord names show every strike.
 
 ### Doors and other tools
 
-| Tool | What it does to the selected chord |
-| --- | --- |
-| Doors | Moves out of the chord before, from near, sharing two notes, to farthest, sharing none. Tap one to hear the move, then Keep |
-| Shade | The same chord from darker and brighter scales, around its root or in the project's key |
-| Color | The chord types on its root, from bare to clouded, or any root and type |
-| Bass | Other bass notes under it. Hold puts its bass under every chord |
-| Line | Walks one voice down or up through the chords after it, or holds it, and finds chords that hold each note |
-| Bridge | Puts chords between it and another one, each a small step on. They share its time, so the loop keeps its length |
-| Shift | Moves the whole shape, with the bass or without |
+| Tool   | What it does to the selected chord                                                                                          |
+| ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Doors  | Moves out of the chord before, from near, sharing two notes, to farthest, sharing none. Tap one to hear the move, then Keep |
+| Shade  | The same chord from darker and brighter scales, around its root or in the project's key                                     |
+| Color  | The chord types on its root, from bare to clouded, or any root and type                                                     |
+| Bass   | Other bass notes under it. Hold puts its bass under every chord                                                             |
+| Line   | Walks one voice down or up through the chords after it, or holds it, and finds chords that hold each note                   |
+| Bridge | Puts chords between it and another one, each a small step on. They share its time, so the loop keeps its length             |
+| Shift  | Moves the whole shape, with the bass or without                                                                             |
 
 They are on the page called **Doors**, beside the pages of knobs, next to the pianos. Doors, Line and Bridge are shown
 and heard first, and change the loop only when you tap Keep, below them.
@@ -427,30 +427,30 @@ and heard first, and change the loop only when you tap Keep, below them.
 change, except on the voices and Bass, where it pins the note, on Chord, which it plays, on
 Reach, which it puts back, and on Door and Line, which it keeps.
 
-| | | | |
-| --- | --- | --- | --- |
-| Voice 1, the lowest | Voice 2 | Voice 3 | Voice 4 |
-| Bass | Shade | Color | Shift |
-| Chord: which is selected | Door | Reach: how far doors go | Register: the lowest voice over the top, or back |
-| Line, for the selected voice | Spread: from close to wide | Linger: how long the selected voice stays on the chord before | Length |
+|                              |                            |                                                               |                                                  |
+| ---------------------------- | -------------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
+| Voice 1, the lowest          | Voice 2                    | Voice 3                                                       | Voice 4                                          |
+| Bass                         | Shade                      | Color                                                         | Shift                                            |
+| Chord: which is selected     | Door                       | Reach: how far doors go                                       | Register: the lowest voice over the top, or back |
+| Line, for the selected voice | Spread: from close to wide | Linger: how long the selected voice stays on the chord before | Length                                           |
 
 **Core** and **More** move the whole loop while it plays, and change what you wrote only when
 you tap **Keep**. While the loop plays, or a knob changes its notes, the piano and the roll show
 what sounds and can't be edited. With every knob at its start the loop plays as written.
 
-| Knob | What it does |
-| --- | --- |
-| Hits, Start, Span, Push | Say when chords are struck, under [Hits](#hits) |
-| Drop | Leaves strikes out |
-| Swing, Accent | Delays every second step, and how much quieter the strikes inside a chord are |
-| Gate, Strum | From short to held, and each voice after the one below |
-| Mutate | Now and then goes through a door for one chord |
-| Pace | Half, normal or double speed |
-| Color, Register | The same as in Write, for every chord |
-| More: Voices | Four, three or two over the bass |
-| More: Linger | The inner voices arrive late |
-| More: Drift | Each voice slowly out of tune |
-| More: Shade, Spread | From dark to bright in the key, and from close to wide |
+| Knob                    | What it does                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| Hits, Start, Span, Push | Say when chords are struck, under [Hits](#hits)                               |
+| Drop                    | Leaves strikes out                                                            |
+| Swing, Accent           | Delays every second step, and how much quieter the strikes inside a chord are |
+| Gate, Strum             | From short to held, and each voice after the one below                        |
+| Mutate                  | Now and then goes through a door for one chord                                |
+| Pace                    | Half, normal or double speed                                                  |
+| Color, Register         | The same as in Write, for every chord                                         |
+| More: Voices            | Four, three or two over the bass                                              |
+| More: Linger            | The inner voices arrive late                                                  |
+| More: Drift             | Each voice slowly out of tune                                                 |
+| More: Shade, Spread     | From dark to bright in the key, and from close to wide                        |
 
 **Keep** writes the chords as they sound now into the loop, and puts Color, Spread, Register,
 Shade and Mutate back. It sounds the same, and now you can edit it and turn those knobs

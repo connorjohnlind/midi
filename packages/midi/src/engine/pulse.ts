@@ -58,7 +58,7 @@ function patternOf(voice: number, round: number, knobs: PlayKnobs, seed: number)
   const gap = steps / count;
   for (let i = 0; i < count; i++) {
     const loose = i ? (random(seed, PLACE, who, i) - 0.5) * 2 * (1 - knobs.even) * gap * 0.9 : 0;
-    let at = Math.max(0, Math.min(steps - 1, Math.floor(i * gap) + Math.round(loose)));
+    let at = Math.max(0, Math.min(steps - 1, Math.ceil(i * gap) + Math.round(loose)));
     const velocity = i ? 50 + Math.round(random(seed, LEVEL, who, i) * 60) : LOUD;
     if (i && round % HOME_ROUNDS && random(seed, CHANGE, voice, round, i) < knobs.change) {
       const kind = random(seed, CHANGE, voice, round, i, 1);

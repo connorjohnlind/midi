@@ -1,5 +1,5 @@
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
-import { type ReactNode, useDeferredValue, useMemo, useState } from "react";
+import { type ComponentType, useDeferredValue, useMemo, useState } from "react";
 import { useIsWide } from "../../hooks.ts";
 import { journey } from "../../journey.ts";
 import { Places } from "../../KnobPanel.tsx";
@@ -133,4 +133,4 @@ const Ideas = () => {
   );
 };
 
-const SHOWN: Record<MelodicsPage, () => ReactNode> = { ideas: Ideas, knobs: Knobs, keys: Keys, lines: LinesPage };
+const SHOWN: Record<MelodicsPage, ComponentType> = { ideas: Ideas, knobs: Knobs, keys: Keys, lines: LinesPage };
