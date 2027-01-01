@@ -1,18 +1,17 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ChordsChartProps } from "../../types.ts";
 import { styles } from "../../styles/Chords.styles.ts";
 import { RestGlyph, TieArc } from "./components/index.ts";
 import {
   createBarPattern,
+  createChartBars,
   createChartRows,
   createRowGridBeats,
-  getNarrowBarsPerRow,
-  MAX_BARS_PER_ROW,
   EPSILON,
   resolveSegmentBeat,
+  splitNumeral,
 } from "./utils/index.ts";
-import { createChordLabel } from "./utils/index.ts";
-import { hoverProps } from "../../../utils/hover.ts";
+import { ChordCell } from "../../../ChordCell/index.ts";
 import { useIsNarrow } from "../../../hooks/index.ts";
 
 export const ChordsChart = ({
@@ -24,29 +23,18 @@ export const ChordsChart = ({
   accentColor,
   ariaLabel,
 }: ChordsChartProps) => {
-  const [hoveredValue, setHoveredValue] = useState<string | null>(null);
-
   const isNarrow = useIsNarrow();
-  const barsPerRow = isNarrow ? getNarrowBarsPerRow(chords) : MAX_BARS_PER_ROW;
 
   const { chordRows, rowBeatFrame } = useMemo(() => {
-    const rows = createChartRows(chords, chords.duration, barsPerRow);
-    const bars = rows.flat();
-    const playableBars = bars.filter((bar) => bar.duration > EPSILON);
-    // Size the grid frame to the widest row's total beats (not MAX_BARS_PER_ROW *
-    // widest bar). This makes the longest row stretch to the full available width —
-    // aligning the chord chart with the full-width waveform above it — while a beat
-    // stays the same fraction across rows, so bars still line up between rows.
-    const rowBeatFrame = Math.max(...rows.map((row) => row.reduce((sum, bar) => sum + bar.beats, 0)), 1);
-
+    const bars = createChartBars(chords, chords.duration);
     const placedChordStarts = chords.segments
       .map((segment, index) => ({
-        beat: resolveSegmentBeat(segment, playableBars),
+        beat: resolveSegmentBeat(segment, bars),
         index,
         segment,
       }))
       .sort((a, b) => a.beat - b.beat || a.index - b.index);
-    const finalBeat = Math.max(...playableBars.map((bar) => bar.beat + bar.beats), 1);
+    const finalBeat = Math.max(...bars.map((bar) => bar.beat + bar.beats), 1);
     const placedChords = placedChordStarts.map((chord, index) => {
       const beatDuration =
         chord.segment.beatDuration ?? Math.max(EPSILON, (placedChordStarts[index + 1]?.beat ?? finalBeat) - chord.beat);
@@ -58,39 +46,24 @@ export const ChordsChart = ({
     });
 
     let previousSignature = "";
-    // Index of the first chord in the most recent real (non-repeat) bar, so a "%"
-    // can point hover/highlight at the actual chord it repeats — including a chain
-    // of consecutive "%" bars, which all resolve back to the same origin.
-    let repeatOriginIndex = -1;
-    const chordRows = rows.map((row) =>
-      row.map((bar) => {
-        if (bar.duration <= EPSILON) {
-          return {
-            bar,
-            chords: [],
-            rests: [],
-            repeatOfPrevious: false,
-            repeatOriginIndex: -1,
-            signature: "",
-          };
-        }
-
-        const pattern = createBarPattern(bar, placedChords);
-        const repeatOfPrevious = pattern.chords.length > 0 && pattern.signature === previousSignature;
-        previousSignature = pattern.signature;
-        if (!repeatOfPrevious) {
-          repeatOriginIndex = pattern.chords[0]?.index ?? -1;
-        }
-
-        return { ...pattern, repeatOfPrevious, repeatOriginIndex };
-      }),
-    );
+    const patterns = bars.map((bar) => {
+      const pattern = createBarPattern(bar, placedChords);
+      const repeatOfPrevious = pattern.chords.length > 0 && pattern.signature === previousSignature;
+      previousSignature = pattern.signature;
+      return { ...pattern, repeatOfPrevious };
+    });
+    const chordRows = createChartRows(patterns, isNarrow);
+    // Size the grid frame to the widest row's total beats (not the bars of a row *
+    // widest bar). This makes the longest row stretch to the full available width —
+    // aligning the chord chart with the full-width waveform above it — while a beat
+    // stays the same fraction across rows, so bars still line up between rows.
+    const rowBeatFrame = Math.max(...chordRows.map((row) => row.reduce((sum, { bar }) => sum + bar.beats, 0)), 1);
 
     return { chordRows, rowBeatFrame };
-  }, [barsPerRow, chords]);
+  }, [isNarrow, chords]);
 
   return (
-    <div role="radiogroup" aria-label={ariaLabel} style={styles.root(isNarrow)}>
+    <div role="radiogroup" aria-label={ariaLabel} style={styles.root}>
       {chords.feel?.swing && <div style={styles.feel}>Swing</div>}
       {chordRows.map((rowBars, rowIndex) => (
         <div
@@ -102,14 +75,8 @@ export const ChordsChart = ({
             ),
           )}
         >
-          {rowBars.map(({ bar, chords: barChords, rests: barRests, repeatOfPrevious, repeatOriginIndex }, barIndex) => {
-            const empty = bar.duration <= EPSILON;
-            const repeatChord = barChords[0];
-            const repeatValue = repeatChord === undefined ? "" : String(repeatChord.index);
-            // Hover/highlight a "%" off the chord it repeats so it behaves like a
-            // tied extension, which shares its origin chord's index.
-            const repeatOriginValue = String(repeatOriginIndex);
-            const repeatHovered = hoveredValue === repeatOriginValue;
+          {rowBars.map(({ bar, chords: barChords, rests, repeatOfPrevious }, barIndex) => {
+            const [repeated] = barChords;
             // The playhead is within this bar's own time window. A chord index can
             // appear in more than one bar (a chord tied across a bar line is drawn
             // again in the next bar, and a "%" repeat reuses the prior chord), so the
@@ -117,87 +84,73 @@ export const ChordsChart = ({
             // segment's full, multi-bar duration.
             const inActiveBar = activeTime >= bar.time - EPSILON && activeTime < bar.time + bar.duration - EPSILON;
             const items = [
-              ...barChords.map((chord) => ({
-                beat: chord.beat,
-                node: chord,
-                type: "chord" as const,
-              })),
-              ...barRests.map((rest) => ({
-                beat: rest.beat,
-                node: rest,
-                type: "rest" as const,
-              })),
+              ...barChords.map((chord) => ({ ...chord, type: "chord" as const })),
+              ...rests.map((rest) => ({ ...rest, type: "rest" as const })),
             ].sort((a, b) => a.beat - b.beat);
 
             return (
-              <div key={`${rowIndex}-${barIndex}-${bar.index}`} style={styles.bar(empty)}>
-                {!empty && <span aria-hidden="true" style={styles.barLine(0)} />}
-                {!empty && barIndex === rowBars.length - 1 && <span aria-hidden="true" style={styles.barLine(100)} />}
-                {repeatOfPrevious && repeatChord ? (
-                  <button
-                    type="button"
+              <div key={bar.index} style={styles.bar(barIndex === rowBars.length - 1)}>
+                {repeatOfPrevious && repeated ? (
+                  <ChordCell
                     role="radio"
+                    aria-pressed={undefined}
                     aria-checked={inActiveBar}
-                    aria-label={`Repeat ${repeatChord.segment.numeral} bar`}
-                    title={`Repeat ${repeatChord.segment.numeral}`}
-                    onClick={() => onValueChange(repeatValue, bar.time)}
-                    {...hoverProps((hovered) => setHoveredValue(hovered ? repeatOriginValue : null))}
-                    style={styles.repeat(inActiveBar, repeatHovered, isNarrow, accentColor)}
-                  >
-                    %
-                  </button>
+                    aria-label={`Repeat ${repeated.segment.numeral} bar`}
+                    title={`Repeat ${repeated.segment.numeral}`}
+                    name="%"
+                    isSelected={inActiveBar}
+                    accentColor={accentColor}
+                    style={styles.item(bar.beats)}
+                    onClick={() => onValueChange(String(repeated.index), bar.time)}
+                  />
                 ) : (
-                  items.map((item) => {
+                  items.map((item, itemIndex) => {
+                    const style = { ...styles.item(item.beats), ...(itemIndex > 0 && styles.midBar) };
                     if (item.type === "rest") {
-                      const rest = item.node;
-                      const restTime = bar.time + ((rest.beat - bar.beat) / bar.beats) * bar.duration;
-                      const restDuration = (rest.beats / bar.beats) * bar.duration;
-                      const restActive =
-                        allowSelection && activeTime >= restTime && activeTime < restTime + restDuration;
-
+                      const start = bar.time + ((item.beat - bar.beat) / bar.beats) * bar.duration;
+                      const end = start + (item.beats / bar.beats) * bar.duration;
+                      const isActive = allowSelection && activeTime >= start && activeTime < end;
                       return (
                         <span
-                          key={`rest-${rest.beat}`}
-                          aria-label={`${rest.dotted ? "dotted " : ""}${rest.kind} rest`}
-                          style={styles.rest(restActive, accentColor)}
+                          key={`rest-${item.beat}`}
+                          role="img"
+                          aria-label={`${item.dotted ? "dotted " : ""}${item.kind} rest`}
+                          style={{ ...styles.rest(isActive, accentColor), ...style }}
                         >
-                          <RestGlyph kind={rest.kind} dotted={rest.dotted} />
+                          <RestGlyph kind={item.kind} dotted={item.dotted} />
                         </span>
                       );
                     }
 
-                    const { dotted, index, segment, staccato, tiedFromPrevious } = item.node;
-                    const optionValue = String(index);
+                    const { index, segment, tiedFromPrevious } = item;
                     // While playing, only light the occurrence in the bar under the
                     // playhead; with no playhead (manual selection, source mode) fall
                     // back to index matching.
-                    const active = optionValue === value && (activeTime <= 0 || inActiveBar);
-
+                    const isActive = String(index) === value && (activeTime <= 0 || inActiveBar);
+                    const { name, detail } = splitNumeral(segment);
                     return (
-                      <button
-                        key={optionValue}
-                        type="button"
+                      <ChordCell
+                        key={index}
                         role="radio"
-                        aria-checked={active}
+                        aria-pressed={undefined}
+                        aria-checked={isActive}
                         aria-label={`Play ${segment.numeral} chord${tiedFromPrevious ? ", tied" : ""}`}
                         title={segment.numeral}
-                        onClick={() =>
-                          onValueChange(
-                            optionValue,
-                            // A carried portion is drawn at its bar's downbeat, so
-                            // clicking it should start the playhead there rather than
-                            // at the chord's original strike in the previous bar.
-                            tiedFromPrevious ? bar.time : undefined,
-                          )
+                        name={
+                          <>
+                            {tiedFromPrevious && <TieArc />}
+                            {name}
+                          </>
                         }
-                        {...hoverProps((hovered) => setHoveredValue(hovered ? optionValue : null))}
-                        style={styles.chord(active, hoveredValue === optionValue, isNarrow, accentColor)}
-                      >
-                        {staccato && <span aria-hidden="true" style={styles.staccato(isNarrow)} />}
-                        {tiedFromPrevious && <TieArc />}
-                        <span style={styles.label}>{createChordLabel(segment, styles.subscript)}</span>
-                        {dotted && <span aria-hidden="true" style={styles.dot} />}
-                      </button>
+                        detail={detail}
+                        isSelected={isActive}
+                        accentColor={accentColor}
+                        style={style}
+                        // A carried portion is drawn at its bar's downbeat, so
+                        // clicking it should start the playhead there rather than
+                        // at the chord's original strike in the previous bar.
+                        onClick={() => onValueChange(String(index), tiedFromPrevious ? bar.time : undefined)}
+                      />
                     );
                   })
                 )}

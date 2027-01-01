@@ -97,7 +97,6 @@ const Place = ({ knob }: { knob: SurfaceKnob | null }) => {
     centerLabel: isInside ? text : "",
     value: Math.max(0, Math.min(1, fill)),
     size: SIZE,
-    look: "cap" as const,
   };
   return (
     <div
