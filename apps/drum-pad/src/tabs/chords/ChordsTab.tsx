@@ -14,8 +14,6 @@ import {
   lastChange,
   moveChord,
   newSection,
-  nextNames,
-  openedSection,
   openSection,
   playKnobs,
   removeChord,
@@ -27,14 +25,13 @@ import {
   tryLoop,
   undo,
   undoable,
-  varySection,
   type View,
 } from "./chords.ts";
 import "./chords.css";
 import "./controls.ts";
 import { Controls } from "./Controls.tsx";
-import { nameOfSection } from "./sections.ts";
-import { addBetween, canAddBetween, keepIdea, tools } from "./tools.ts";
+import { nextLetter } from "./sections.ts";
+import { addBetween, canAddBetween, tools } from "./tools.ts";
 import { LoopBars } from "./LoopLength.tsx";
 import { LoopView } from "./views.tsx";
 
@@ -90,16 +87,16 @@ export const ChordsTab = () => {
 
 /** From this many on, they need a row of their own on a phone. */
 const MANY_SECTIONS = 4;
-/** The sections of the song, each beside its variations. */
+/** The sections of the song, one tap apart. */
 const Sections = () => {
   const { sections, slot } = useValue(chords);
   return (
     <div className={sections.length < MANY_SECTIONS ? "sections" : "sections many"}>
       <Toggle
-        options={sections.map((each) => ({
-          value: String(each.id),
-          label: nameOfSection(each),
-          ariaLabel: each.number > 1 ? `Variation ${each.number} of ${each.letter}` : `Section ${each.letter}`,
+        options={sections.map(({ id, letter }) => ({
+          value: String(id),
+          label: letter,
+          ariaLabel: `Section ${letter}`,
         }))}
         value={String(slot)}
         onValueChange={(id) => openSection(Number(id))}
@@ -132,24 +129,16 @@ const Loop = () => {
 };
 
 /** Keeps or drops the door or line a controller is trying. */
-const TryButtons = () => {
-  const { variation } = nextNames(useValue(chords));
-  return (
-    <>
-      <Button type="button" onClick={() => keepTrying()}>
-        Keep
-      </Button>
-      {variation && (
-        <Button type="button" variant="ghost" onClick={() => keepIdea({ asVariation: true })}>
-          Keep as {variation}
-        </Button>
-      )}
-      <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
-        Cancel
-      </Button>
-    </>
-  );
-};
+const TryButtons = () => (
+  <>
+    <Button type="button" onClick={() => keepTrying()}>
+      Keep
+    </Button>
+    <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
+      Cancel
+    </Button>
+  </>
+);
 
 /** What changes the chords of the open section, then what makes and deletes sections. */
 const LoopButtons = () => (
@@ -164,33 +153,28 @@ const LoopButtons = () => (
 );
 
 const SectionButtons = () => {
-  const state = useValue(chords);
-  const { section, variation } = nextNames(state);
-  const open = openedSection(state);
-  const name = nameOfSection(open);
-  const isOnly = state.sections.length === 1;
+  const { sections, slot } = useValue(chords);
+  const next = nextLetter(sections);
+  const { letter } = sections.find(({ id }) => id === slot)!;
   return (
     <>
       <Button
         type="button"
         variant="ghost"
-        disabled={!section}
-        title={section ? `Start a new loop, section ${section}, from the selected chord` : "There is no room for more"}
+        disabled={!next}
+        title={next ? `Start a new loop, section ${next}, from the selected chord` : "There is no room for more"}
         onClick={newSection}
       >
-        New {section}
+        New {next}
       </Button>
       <Button
         type="button"
         variant="ghost"
-        disabled={!variation}
-        title={variation ? `Copy ${name} as ${variation}, to change it and compare` : "There is no room for more"}
-        onClick={() => varySection()}
+        disabled={sections.length === 1}
+        title={`Delete section ${letter}`}
+        onClick={deleteSection}
       >
-        Vary {name}
-      </Button>
-      <Button type="button" variant="ghost" disabled={isOnly} title={`Delete ${name}`} onClick={deleteSection}>
-        Delete {name}
+        Delete {letter}
       </Button>
     </>
   );

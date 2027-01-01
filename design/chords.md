@@ -59,17 +59,12 @@ What you can do in both:
 - **Write** makes this chord or the next one a decision at a time, in [seven lanes](#the-lanes-of-write) that stack, or ties the whole loop together. Its options are small cards with the chord and one word. They are rules applied to the notes at hand, not a collection of progressions, so any chord you shape by hand gets its own.
 - **Pulse** says when chords are struck. The loop says which chord is due. Keeping the two apart is what makes chord rhythm a tool of its own.
 
-**Undo** goes back through every change. [Sections](#sections-and-variations) hold the other loops of the song, and other tries at this one. [The app's README](../apps/drum-pad/README.md#write-chords) lists every knob.
+**Undo** goes back through every change. [Sections](#sections) hold the other loops of the song. [The app's README](../apps/drum-pad/README.md#write-chords) lists every knob.
 
-### Sections and variations
+### Sections
 
-Writing is mostly trying again, so a new try never costs the one before it.
-
-- **A section has a letter, and a variation adds a number:** A, A2, A3, B. All of them stay in sight, one tap apart, up to eight.
+- **A section is a loop with a letter,** up to eight. All of them stay in sight, one tap apart.
 - **New** starts the next letter from the selected chord alone, so a new part grows out of a chord you already like. The others stay as they were.
-- **Vary** copies the open section beside it. A variation of A2 is A3, and both are compared with what they were copied from.
-- **Any idea can be kept as a variation.** Keep writes it here. **As A2** writes it into a copy and leaves this one alone, so several ideas can be tried from the same place.
-- **A dot marks each chord that isn't as in the section it varies.** A chord that is added marks only itself, not the ones it pushes along.
 - **Switching keeps the time,** so the same moment is compared while the loop plays.
 - **Undo belongs to each section.** It also brings back a section that was deleted.
 - **The rhythm, the key and the other tabs are shared.** A bass written by hand stays the same under every section.
@@ -184,7 +179,7 @@ After two chords, one group goes on from the move between them:
 }
 ```
 
-A section is a loop and its bars with an `id`, a `letter`, a `number`, and `from`, the id of what it was copied from (`sections.ts`).
+A section is a loop and its bars with an `id` and a `letter` (`sections.ts`).
 
 The loop also stores its length, a number of bars you set to match the box's pattern, or 0 to be as long as its chords. In bars, the last chord holds to the end
 of the loop, and chords past it aren't played. The box's play, stop and tempo drive it,

@@ -645,14 +645,3 @@
     flex-basis: 100%;
   }
 }
-/* A chord that isn't as in the section this one varies. */
-.changed {
-  position: absolute;
-  top: 5px;
-  width: 6px;
-  height: 6px;
-  margin-left: -12px;
-  border-radius: 50%;
-  background: var(--text-primary);
-  pointer-events: none;
-}

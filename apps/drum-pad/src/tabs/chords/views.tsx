@@ -12,7 +12,6 @@ import { ChordRow, ChordRowPlayhead, splitChordName, useValue } from "@connorjoh
 import { Fragment, type PointerEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { useIsOn, useIsSmall, useIsWide, useSize, useSongStep, useWidth } from "../../hooks.ts";
 import {
-  changesNow,
   heardLoop,
   writeHeard,
   changeNotes,
@@ -168,7 +167,6 @@ type NamesProps = Pick<DrawingProps, "loop" | "played" | "selected" | "columns">
 const Names = ({ loop, played, selected, columns, children }: NamesProps) => {
   useValue(bass);
   const isSmall = useIsSmall();
-  const changes = changesNow(useValue(chords));
   const { from } = useRound(played);
   const own = ownGround();
   let start = from;
@@ -186,29 +184,11 @@ const Names = ({ loop, played, selected, columns, children }: NamesProps) => {
         const isDimmed = i >= played.length;
         return {
           ...splitChordName(name),
-          label: [
-            `Chord ${i + 1}`,
-            name,
-            changes?.places.includes(i) && `not as in ${changes.from}`,
-            isDimmed && "past the end of the loop",
-          ]
-            .filter(Boolean)
-            .join(", "),
+          label: `Chord ${i + 1}, ${name}${isDimmed ? ", past the end of the loop" : ""}`,
           ...{ share: columns[i].share, isDimmed },
         };
       })}
     >
-      {changes?.places.map(
-        (i) =>
-          columns[i] && (
-            <i
-              key={i}
-              className="changed"
-              style={{ left: `${(columns[i].from + columns[i].share) * 100}%` }}
-              title={`Not as in ${changes.from}`}
-            />
-          ),
-      )}
       {children}
     </ChordRow>
   );

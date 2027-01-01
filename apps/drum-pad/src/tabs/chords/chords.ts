@@ -37,17 +37,7 @@ import {
   createChordTakePlay,
   type Performance,
 } from "./player.ts";
-import {
-  changedChords,
-  inOrder,
-  MAX_SECTIONS,
-  nameOfSection,
-  nextLetter,
-  nextNumber,
-  type Section,
-  sourceOf,
-  type Written,
-} from "./sections.ts";
+import { inOrder, lettered, MAX_SECTIONS, nextLetter, type Section, type Written } from "./sections.ts";
 
 const FIRST_CHANNEL = 4;
 const HEARD_MS = 900;
@@ -59,7 +49,7 @@ const FIRST_BARS = 4;
 
 type Saved = ChordOutput &
   Written & {
-    /** Every section and variation, in order. The open one is behind `loop` and `bars` until you leave it. */
+    /** Every section, in order. The open one is behind `loop` and `bars` until you leave it. */
     sections: Section[];
     /** The id of the open one. */
     slot: number;
@@ -87,7 +77,7 @@ const START: Saved = {
   split: false,
   strikeAgain: false,
   slot: 0,
-  sections: [{ ...firstLoop(), id: 0, letter: "A", number: 1, from: null }],
+  sections: [{ ...firstLoop(), id: 0, letter: "A" }],
   play: PLAY_START,
   pulse: { seed: 1, hand: {} },
   muted: false,
@@ -441,38 +431,18 @@ export function openSection(id: number) {
 const newId = (sections: Section[]) => 1 + Math.max(...[...sections, ...undoable.get()].map(idOf));
 const idOf = (each: Section | Remembered) => ("slot" in each ? Math.max(each.slot, each.deleted?.id ?? 0) : each.id);
 
-/** What the next section and the next variation of the open one would be called, or null without room. */
-export function nextNames(state: ChordsState) {
-  const { sections } = state;
-  if (sections.length >= MAX_SECTIONS) return { section: null, variation: null };
-  const { letter } = openedSection(state);
-  return { section: nextLetter(sections), variation: nameOfSection({ letter, number: nextNumber(sections, letter) }) };
-}
-
 /** Starts the next letter from the selected chord alone. What was written stays in its own section. */
 export function newSection() {
   const state = chords.get();
   const sections = sectionsNow(state);
-  const letter = nextNames(state).section;
+  const letter = nextLetter(sections);
   if (!letter) return;
   const id = newId(sections);
   const loop = [state.loop[state.selected]];
-  show(inOrder([...sections, { id, letter, number: 1, from: null, loop, bars: state.bars }]), id, 0);
+  show(inOrder([...sections, { id, letter, loop, bars: state.bars }]), id, 0);
 }
 
-/** Copies the open section beside it as its next variation, with another loop in the copy if one is given. */
-export function varySection(written: Written = chords.get()) {
-  const state = chords.get();
-  if (!nextNames(state).variation) return;
-  const sections = sectionsNow(state);
-  const { letter } = openedSection(state);
-  const { loop, bars } = written;
-  const id = newId(sections);
-  const number = nextNumber(sections, letter);
-  show(inOrder([...sections, { id, letter, number, from: state.slot, loop, bars }]), id);
-}
-
-/** Deletes the open section, and opens what it was copied from or the one beside it. */
+/** Deletes the open section, and opens the one before it. */
 export function deleteSection() {
   const state = chords.get();
   const sections = sectionsNow(state);
@@ -480,25 +450,17 @@ export function deleteSection() {
   const at = sections.findIndex(({ id }) => id === state.slot);
   const deleted = sections[at];
   const left = sections.toSpliced(at, 1);
-  const next = sourceOf(sections, deleted) ?? left[Math.max(0, at - 1)];
   remember();
   undoable.set(undoable.get().with(-1, { ...undoable.get().at(-1)!, deleted }));
-  show(left, next.id);
+  show(left, left[Math.max(0, at - 1)].id);
 }
 
-/** Puts a deleted section back where it was. If its name was given to another one since, it gets the next number. */
+/** Puts a deleted section back where it was. If its letter was given to another one since, it gets the next. */
 function bringBack(deleted: Section, selected: number) {
   const sections = sectionsNow(chords.get());
-  const { letter, number } = deleted;
-  const isTaken = sections.some((each) => each.letter === letter && each.number === number);
-  const back = isTaken ? { ...deleted, number: nextNumber(sections, letter) } : deleted;
-  show(inOrder([...sections, back]), deleted.id, selected);
-}
-
-/** The chords that differ from what the open section is a variation of, by their places, and its name. */
-export function changesNow(state: ChordsState) {
-  const source = sourceOf(state.sections, openedSection(state));
-  return source && { from: nameOfSection(source), places: changedChords(shownLoop(state), source.loop) };
+  const isTaken = sections.some(({ letter }) => letter === deleted.letter);
+  const letter = (isTaken && nextLetter(sections)) || deleted.letter;
+  show(inOrder([...sections, { ...deleted, letter }]), deleted.id, selected);
 }
 
 const edit = (part: Partial<LoopChord>) => {
@@ -688,19 +650,16 @@ function restore(value: unknown): Partial<Saved> {
       : null;
   const open = written(loop, bars);
   const restoreSections = (open: Written): Pick<Saved, "sections" | "slot"> => {
-    const isNamed = ({ id, letter, number }: Section) =>
-      Number.isInteger(id) && /^[A-H]$/.test(letter) && Number.isInteger(number) && number > 0;
-    const found = (Array.isArray(sections) ? sections : []).flatMap((each) => {
+    const isNamed = ({ id, letter }: Section) => Number.isInteger(id) && /^[A-H]$/.test(letter);
+    const found = (Array.isArray(sections) ? sections.slice(0, MAX_SECTIONS) : []).flatMap((each) => {
       const own = each && isNamed(each) && written(each.loop, each.bars);
-      return own ? [{ ...each, ...own }] : [];
+      return own ? [{ id: each.id, letter: each.letter, ...own }] : [];
     });
     if (new Set(found.map(({ id }) => id)).size === found.length && found.some(({ id }) => id === slot)) {
-      return { sections: inOrder(found), slot: slot! };
+      return { sections: lettered(found), slot: slot! };
     }
     const versions = slot === 1 ? [written(other?.loop, other?.bars), open] : [open, written(other?.loop, other?.bars)];
-    const old = versions.flatMap((each, id) =>
-      each ? [{ ...each, id, letter: "AB"[id], number: 1, from: null }] : [],
-    );
+    const old = versions.flatMap((each, id) => (each ? [{ ...each, id, letter: "AB"[id] }] : []));
     return { sections: old, slot: slot === 1 ? 1 : 0 };
   };
   return {
