@@ -1,8 +1,12 @@
 import type { Player, Take } from "@connorjohnlind/midi";
+import { Button, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { PlayButton } from "./components.tsx";
-import { KnobPanel, type OwnPage } from "./KnobPanel.tsx";
+import { KnobPanel } from "./KnobPanel.tsx";
 import { TakeNotice } from "./Notice.tsx";
+import { useIsOn } from "./hooks.ts";
+import { playerOf } from "./surface.ts";
+import { tab, TAB_OPTIONS } from "./tab.ts";
 import { TakeButton } from "./TakeButton.tsx";
 
 type TabPageProps = {
@@ -10,25 +14,47 @@ type TabPageProps = {
   take: Take;
   /** How long a take is, in steps. */
   length: number;
-  /** The menu beside Record. */
+  /** The lengths beside Record. */
   lengthMenu: ReactNode;
   /** What is open: two choices and a mute. */
   head: ReactNode;
   /** The buttons under the drawing. */
   foot: ReactNode;
-  /** A page beside the knobs. */
-  own?: OwnPage;
+  /** The controls for this drawing, in place of the 16 knobs. */
+  controls?: ReactNode;
   /** The drawing. */
   children: ReactNode;
 };
 
+/** Plays the other tabs along, so that a part is heard where it belongs. */
+const Others = () => {
+  const open = useValue(tab);
+  return (
+    <div className="others" role="group" aria-label="Play along">
+      <span aria-hidden="true">With</span>
+      {TAB_OPTIONS.filter(({ value }) => value !== open).map(({ value, label }) => (
+        <Other key={value} player={playerOf(value)!} label={label} />
+      ))}
+    </div>
+  );
+};
+const Other = ({ player, label }: { player: Player; label: string }) => {
+  const isOn = useIsOn(player);
+  return (
+    <Button type="button" variant="ghost" aria-pressed={isOn} onClick={() => (isOn ? player.stop() : player.start())}>
+      {label}
+    </Button>
+  );
+};
+
 /** The one layout of every tab: the drawing on the left, and the 16 knobs in a card of the same size on the right. */
-export const TabPage = ({ player, take, length, lengthMenu, head, foot, own, children }: TabPageProps) => (
+export const TabPage = ({ player, take, length, lengthMenu, head, foot, controls, children }: TabPageProps) => (
   <>
     <div className="actions take-actions">
       <PlayButton player={player} />
       <TakeButton take={take} length={length} />
       {lengthMenu}
+      <Others />
     </div>
     <TakeNotice player={player} take={take} length={length} />
     <div className="halves">
@@ -37,7 +63,7 @@ export const TabPage = ({ player, take, length, lengthMenu, head, foot, own, chi
         <div className="half-body">{children}</div>
         <div className="actions half-foot">{foot}</div>
       </section>
-      <KnobPanel own={own} />
+      {controls ?? <KnobPanel />}
     </div>
   </>
 );

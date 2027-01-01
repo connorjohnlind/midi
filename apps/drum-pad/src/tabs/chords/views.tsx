@@ -3,6 +3,8 @@ import { useValue } from "@connorjohnlind/ui";
 import { Fragment, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { FIRST_WIDTH, useIsOn, useSongStep, useWidth } from "../../hooks.ts";
 import {
+  heardLoop,
+  writeHeard,
   changeNotes,
   chords,
   chordsPlayer,
@@ -12,6 +14,8 @@ import {
   performanceAt,
   remember,
   selectChord,
+  holdVoice,
+  moving,
   selectVoice,
   setLength,
   setNotes,
@@ -21,7 +25,7 @@ import {
 import { harmony } from "../../services.ts";
 import { beatsText } from "./knobs.ts";
 import { strikesAround } from "./player.ts";
-import { isBlack, pianoKeys, voiceFor } from "./keys.ts";
+import { isBlack, voiceFor } from "./keys.ts";
 import { Pianos } from "./Pianos.tsx";
 
 const HOLD_MS = 450;
@@ -200,6 +204,7 @@ function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
   const release = () => {
     if (drag.current) clearTimeout(drag.current.timer);
     drag.current = null;
+    holdVoice(null);
     setIsDragging(false);
   };
   return {
@@ -220,6 +225,7 @@ function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
           release();
         }, HOLD_MS);
         drag.current = { notes: loop[chord].notes, from: event.clientY, moved: false, timer };
+        holdVoice(voice);
         setIsDragging(true);
       },
       onPointerMove(event: PointerEvent) {
@@ -230,6 +236,7 @@ function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
           if (!by) return;
           now.moved = true;
           clearTimeout(now.timer);
+          now.notes = writeHeard();
           remember();
         }
         setNotes(moveVoice(now.notes, voice, by));
@@ -242,10 +249,10 @@ function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
 
 /** Moves a voice of the selected chord, one of `among` if given, to a note that was tapped. Returns whether one could. */
 export function moveTo(note: number, among?: number[]): boolean {
-  const { loop, selected, voice } = chords.get();
-  const { notes } = loop[selected];
-  const moved = voiceFor(notes, note, voice, among);
+  const { selected, voice } = chords.get();
+  const moved = voiceFor(heardLoop()[selected].notes, note, voice, among);
   if (moved === null) return false;
+  const notes = writeHeard();
   selectVoice(moved);
   changeNotes(notes.with(moved, note));
   return true;
@@ -314,7 +321,8 @@ function regionsFor(loop: LoopChord[]): [bass: Region, upper: Region] {
 const yOf = ({ top, high, row }: Region, note: number) => top + (high - note) * row;
 
 /** The whole loop on a piano roll. A note that stays from one chord to the next is one bar. */
-const Roll = ({ loop, played, selected, voice, canEdit, columns }: DrawingProps) => {
+const Roll = ({ loop, played, selected, canEdit, columns }: DrawingProps) => {
+  const shown = useValue(moving);
   const svg = useRef<SVGSVGElement>(null);
   const width = useWidth(svg);
   useHeldTouch(svg);
@@ -384,7 +392,7 @@ const Roll = ({ loop, played, selected, voice, canEdit, columns }: DrawingProps)
             region={regions[v ? 1 : 0]}
             span={spans[i]}
             isSelected={i === selected}
-            isEdited={i === selected && v === voice}
+            isEdited={i === selected && v === shown}
           >
             {chord.pins[v] && (
               <Pin
@@ -474,38 +482,3 @@ const Pin = ({ x, y }: { x: number; y: number }) => (
     <path d="M-2.6 -3.4h5.2M-1.5 -3.4v3l-1.5 1.4h6l-1.5 -1.4v-3M0 1v3.4" />
   </g>
 );
-
-/** A small piano with a chord on it. */
-export const MiniPiano = ({ notes, low, high }: { notes: number[]; low: number; high: number }) => (
-  <svg className="mini-piano" viewBox="0 0 150 32" preserveAspectRatio="none" aria-hidden="true">
-    {pianoKeys(low, high, 150).map(({ note, x, width, isBlack }) => (
-      <rect
-        key={note}
-        className={`${isBlack ? "black" : "white"}${notes.includes(note) ? " on" : ""}`}
-        x={x + 0.25}
-        width={width - 0.5}
-        height={isBlack ? 19 : 32}
-      />
-    ))}
-  </svg>
-);
-
-/** How the four voices move between two chords. */
-export const MoveGlyph = ({ from, to }: { from: number[]; to: number[] }) => {
-  const all = [...from.slice(1), ...to.slice(1)];
-  const high = Math.max(...all);
-  const each = Math.min(2.2, 30 / Math.max(1, high - Math.min(...all)));
-  const middle = 19 + ((high - Math.min(...all)) * each) / 2;
-  const y = (note: number) => middle - (note - Math.min(...all)) * each;
-  return (
-    <svg width="52" height="38" aria-hidden="true">
-      {to.slice(1).map((note, i) => (
-        <path
-          key={i}
-          className={note === from[i + 1] ? "glyph holds" : "glyph"}
-          d={`M2 ${y(from[i + 1])}H18C26 ${y(from[i + 1])} 26 ${y(note)} 34 ${y(note)}H50`}
-        />
-      ))}
-    </svg>
-  );
-};

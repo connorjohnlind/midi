@@ -363,17 +363,22 @@ export function scalesFor(chords: LoopChord[]) {
   return around(around([])[chords.length - 1]);
 }
 
+const told = new WeakMap<LoopChord[], Omit<Chord, "changesAt">[]>();
+/** What the other tabs read of each chord of a loop, worked out once for each loop. */
+function tell(chords: LoopChord[]) {
+  const known = told.get(chords);
+  if (known) return known;
+  const scales = scalesFor(chords);
+  const all = chords.map(({ notes }, i) => {
+    const { root, bass } = identify(notes);
+    return { name: nameOf(notes), root, tones: tonesIn(notes), bass, scale: upFrom(root, scales[i]) };
+  });
+  told.set(chords, all);
+  return all;
+}
+
 /** What the other tabs read at a step. */
 export function chordAt(chords: LoopChord[], step: number): Chord {
   const { index, end } = chordIndexAt(chords, step);
-  const { notes } = chords[index];
-  const { root, bass } = identify(notes);
-  return {
-    name: nameOf(notes),
-    root,
-    tones: tonesIn(notes),
-    bass,
-    scale: upFrom(root, scalesFor(chords)[index]),
-    changesAt: chords.length > 1 ? end : null,
-  };
+  return { ...tell(chords)[index], changesAt: chords.length > 1 ? end : null };
 }

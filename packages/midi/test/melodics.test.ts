@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createHarmony } from "../src/engine/harmony.ts";
-import type { Knobs } from "../src/engine/lanes.ts";
-import { createMelodics } from "../src/engine/melodics.ts";
+import { homeChord } from "../src/engine/harmony.ts";
+import { createMelodics, type Melodics, melodicsStart } from "../src/engine/melodics.ts";
 import { Notes } from "../src/engine/notes.ts";
 
+const HOME = homeChord({ root: 9, mode: "minor" });
+
 /** Plays steps at one tick per millisecond and returns the messages, sorted by time. */
-function play(knobs: Partial<Knobs>, steps = 256, setup = (_: ReturnType<typeof createMelodics>) => {}) {
-  const melodics = createMelodics(createHarmony({ root: 9, mode: "minor" }));
-  for (const [id, value] of Object.entries(knobs)) melodics.setKnob(0, id as keyof Knobs, value);
+function play(steps = 256, setup = (_: Melodics) => {}) {
+  const melodics = createMelodics({ chordAt: () => HOME }, melodicsStart(HOME));
   setup(melodics);
   const sent: { data: number[]; time: number }[] = [];
   const notes = new Notes(
@@ -23,78 +23,71 @@ function play(knobs: Partial<Knobs>, steps = 256, setup = (_: ReturnType<typeof 
   notes.endAll();
   return { melodics, sent, ordered: sent.map((m, i) => ({ ...m, i })).sort((a, b) => a.time - b.time || a.i - b.i) };
 }
+const all = (melodics: Melodics, part: Partial<ReturnType<typeof melodicsStart>["lines"][0]["melody"]>) =>
+  melodics.state
+    .get()
+    .lines.forEach(({ melody }, id) => melodics.change(id, { muted: false, melody: { ...melody, ...part } }));
 
-test("no setting leaves a note hanging, or holds more than two at once", () => {
-  for (const gate of [0, 0.3, 0.5, 0.9, 1]) {
-    for (const slide of [0, 0.5, 1]) {
-      for (const density of [0, 0.5, 1]) {
-        const { ordered } = play({ gate, slide, density, transpose: 0.7 });
-        const held = new Set<number>();
-        for (const { data } of ordered) {
-          if (data[0] === 0x91) {
-            assert.ok(!held.has(data[1]), "a note starts again only after it ends");
-            held.add(data[1]);
-            assert.ok(held.size <= 2);
-          } else held.delete(data[1]);
-          assert.ok(data[2] >= 0 && data[2] <= 127);
-        }
-        assert.equal(held.size, 0);
+test("every line plays one note at a time, and none is left hanging", () => {
+  for (const part of [{}, { density: 1 }, { listen: "lines", leash: 1 }] as const) {
+    const { ordered } = play(256, (melodics) => all(melodics, part));
+    const held = new Map<number, number>();
+    for (const { data } of ordered) {
+      const channel = data[0] & 0xf;
+      if (data[0] >> 4 === 9) {
+        assert.ok(!held.has(channel));
+        held.set(channel, data[1]);
+      } else {
+        assert.equal(held.get(channel), data[1]);
+        held.delete(channel);
       }
     }
+    assert.equal(held.size, 0);
   }
 });
 
-test("slides overlap the next note, and other notes don't", () => {
-  const overlaps = (slide: number) => {
-    let held = 0;
-    let count = 0;
-    for (const { data } of play({ slide, gate: 1, density: 1 }).ordered) {
-      if (data[0] === 0x91 && held++) count++;
-      if (data[0] === 0x81) held--;
-    }
-    return count;
-  };
-  assert.equal(overlaps(0), 0);
-  assert.ok(overlaps(1) > 20);
-});
-
-test("Mutate at 0 keeps the row, and Back undoes each rewrite", () => {
-  assert.equal(play({ mutate: 0, pace: 1 }).melodics.state.get().lines[0].past.length, 0);
-  const { melodics } = play({ mutate: 1, pace: 1 }, 40);
-  const line = () => melodics.state.get().lines[0];
-  assert.equal(line().past.length, 4);
-  const first = line().past[0];
-  for (let i = 0; i < 6; i++) melodics.back(0);
-  assert.deepEqual(line().row, first);
-});
-
-test("a linked line B reads line A's row, and muted lines are silent", () => {
-  const { melodics, sent } = play({}, 64, (m) => m.state.set({ ...m.state.get(), linked: true }));
-  assert.equal(melodics.rowOf(1), melodics.rowOf(0));
-  assert.ok(sent.every(({ data }) => (data[0] & 0xf) === 1));
-  const both = play({}, 64, (m) => m.change(1, { muted: false })).sent;
-  assert.ok(both.some(({ data }) => data[0] === 0x92));
-});
-
-test("a written line plays its notes as written, and loops", () => {
-  const written = {
-    steps: 16,
-    notes: [
-      { step: 0, note: 33, length: 3, velocity: 110 },
-      { step: 4, note: 33, length: 8, velocity: 60 },
-      { step: 8, note: 40, length: 12, velocity: 100 },
-    ],
-  };
-  const { ordered } = play({ mutate: 1, pace: 1 }, 32, (m) => m.change(0, { written }));
-  const at = (status: number) => ordered.filter(({ data }) => data[0] === status);
+test("muted lines are silent, and the others don't wait for them", () => {
+  const { sent, melodics } = play(64);
+  assert.deepEqual([...new Set(sent.map(({ data }) => data[0] & 0xf))].sort(), [1, 2]);
+  const { melody } = melodics.state.get().lines[0];
+  melodics.change(0, { melody: { ...melody, listen: "lines", leash: 0 } });
+  melodics.change(1, { muted: true });
   assert.deepEqual(
-    at(0x91).map(({ data, time }) => [time / 6, data[1], data[2]]),
-    [0, 16].flatMap((from) => written.notes.map(({ step, note, velocity }) => [from + step, note, velocity])),
+    melodics.barOf(0, 0).map(({ step }) => step),
+    melody.notes.flatMap(({ at }) => (at < 16 ? [at] : [])),
   );
+});
+
+test("lines that leave room for each other never start together", () => {
+  const { melodics } = play(0, (each) => all(each, { listen: "lines", leash: 1 }));
+  for (let bar = 0; bar < 8; bar++) {
+    const own = (id: number) => melodics.barOf(id, bar).map(({ step }) => step);
+    const plain = createMelodics(
+      { chordAt: () => HOME },
+      {
+        lines: melodics.state.get().lines.map((line) => ({ ...line, melody: { ...line.melody, listen: "free" } })),
+      },
+    );
+    const others = [1, 2, 3].flatMap((id) => plain.barOf(id, bar).map(({ step }) => step));
+    assert.ok(own(0).every((step) => !others.includes(step)));
+  }
+});
+
+test("without accents, notes are as loud as they were written", () => {
+  const notes = [
+    { at: 0, length: 3, pitch: 24, velocity: 110 },
+    { at: 4, length: 8, pitch: 100, velocity: 60 },
+  ];
+  const { ordered } = play(16, (melodics) => {
+    const { melody } = melodics.state.get().lines[0];
+    melodics.change(0, { melody: { ...melody, source: undefined, notes, steps: 16, accents: [], harmony: "stay" } });
+    melodics.change(1, { muted: true });
+  });
   assert.deepEqual(
-    at(0x81)
-      .slice(0, 5)
-      .map(({ time }) => (time + 2) / 6),
-    [3, 8, 16, 19, 24],
+    ordered.filter(({ data }) => data[0] === 0x91).map(({ data, time }) => [time / 6, data[1], data[2]]),
+    [
+      [0, 24, 110],
+      [4, 100, 60],
+    ],
   );
 });

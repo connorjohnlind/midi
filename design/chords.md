@@ -53,67 +53,13 @@ What you can do in both:
 - **Record** plays one clean cycle for the box to record, from the top of the loop, then stops.
 - Add, copy, delete and reorder chords. A loop has one to eight.
 
-### Hits
+### The pages
 
-A row of 2 to 32 steps says when chords are struck. The loop says which chord is due. Keeping the two apart is what makes chord rhythm a tool of its own.
+- **Shape** is first. It holds 16 knobs and suggests nothing, for the open chord or for every chord.
+- **Write** lists ideas for this chord, the next one or the whole loop, each with what it does and why it works. They are rules applied to the notes at hand, not a collection of progressions, so any chord you shape by hand gets its own.
+- **Pulse** says when chords are struck. The loop says which chord is due. Keeping the two apart is what makes chord rhythm a tool of its own.
 
-- Tap steps, or turn Hits to spread them evenly. The gaps between hits are written out, such as 3 3 4 3 3, because the gaps are what you hear.
-- The row counts from the start of the song, not the loop. A row of 10 over a loop of 64 goes out of step and comes back, and the page says after how long.
-- A chord waits for the next hit unless you choose for it to be struck as it starts too.
-- Push changes the chords early or late and leaves the hits alone.
-
-### The tools
-
-A bar under the loop shows one tool at a time for the selected chord.
-
-- **Doors:** the moves out of the previous chord, named by device and grouped by how many notes they share. Each has the chord, a plain name and a small drawing of the notes or of how they move. Tap one to hear the previous chord, then the new one, and to see it in the loop. Tap Keep to use it, or tap it again to go back. Color carries over, so the move from Cm9 to its chromatic mediant gives E♭m9.
-- **Shade:** the chord as it is in seven scales from dark to bright, around the current root or the key. Steps that change nothing, or leave no chord with a name, are left out. Only this chord changes.
-- **Color:** the chord types on the current root, from bare fifth to clouded.
-- **Bass:** the root, the chord's other notes, the bass of the chord before, a semitone either way, or hold this one through the loop. Each choice shows the resulting name, such as A♭maj7/G.
-- **Line:** pick a voice and a direction, or hold it. The app walks it by semitones or scale steps through the chords that follow and finds chords that hold each note, close to the ones there now.
-- **Bridge:** pick two chords and how many to put between. The app finds the smoothest path. The new chords share the time of the first, so the loop keeps its length.
-- **Shift:** moves the whole shape by semitones, bass included or not.
-
-**Undo** goes back through every change. **A and B** hold two versions of the loop to compare while it plays.
-
-You start from any root and type in Color, or by moving the notes.
-
-## On 16 knobs
-
-Everything works on the screen alone. With a controller (input as on the Melodics tab), chords has two pages. The Play page is on channel 4 with the other instruments. The Write page is on channel 5.
-
-**Write:** changes the selected chord. These knobs work best with relative messages, because a voice has no fixed range.
-
-| | | | |
-| --- | --- | --- | --- |
-| **1 Voice 1** (lowest) | **2 Voice 2** | **3 Voice 3** | **4 Voice 4** (top) |
-| **5 Bass** | **6 Shade** | **7 Color** | **8 Shift** |
-| **9 Chord** | **10 Door** | **11 Reach** | **12 Register** |
-| **13 Line** | **14 Spread** | **15 Linger** | **16 Length** |
-
-- **1 to 5:** turn to move the voice a semitone, press to pin it.
-- **9:** turn to choose the chord, press to hear it in place.
-- **10:** turn through the doors and hear each one, press to keep it. **11** sets how far they reach, from two shared notes to none.
-- **13:** turn to set the walk of the last voice you touched, press to apply it.
-- **15:** sets how late the last voice you touched arrives.
-- Pressing any other knob undoes its last change. The knobs on the page do the same with a double tap.
-
-**Play:** changes the whole loop while it runs. The shared knobs keep the same positions as on the other tabs.
-
-| | | | |
-| --- | --- | --- | --- |
-| **1 Hits** | **2 Start** | **3 Pace** | **4 Drop** |
-| **5 Swing** | **6 Accent** | **7 Gate** | **8 Strum** |
-| **9 Color** | **10 Spread** | **11 Linger** | **12 Register** |
-| **13 Mutate** | **14 Shade** | **15 Drift** | **16 Voices** |
-
-- **Hits** spreads strikes evenly over the row, **Start** moves them later and **Drop** leaves some out. With no hits, each chord is struck once.
-- **Span and Push** are on the page and on an E16's screen, because these 16 places are taken.
-- **Pace** plays the loop at half, normal or double speed.
-- **Color, Spread, Register and Shade** start in the middle and move every chord up to four steps either way.
-- **Voices** thins the chords from four notes to two.
-- **Mutate** is off at 0. Turned up, it now and then swaps one chord for one of its doors and never touches a pinned note.
-- Play knobs lie on top of the written loop. At their starting positions you hear exactly what you wrote. **Keep** writes what they do to the notes into the loop, and puts those knobs back.
+**Undo** goes back through every change. **A and B** hold two versions of the loop to compare while it plays. [The app's README](../apps/drum-pad/README.md#write-chords) lists every knob.
 
 ## The engine
 

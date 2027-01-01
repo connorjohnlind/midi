@@ -15,17 +15,20 @@ const GAP = 1.5;
 
 type KeyDotsProps = {
   low: number;
+  /** The notes to put a dot over, from 0, C, to 11. Without them, those of the project's key. */
+  scale?: number[];
   /** The notes the piano shows. One outside the key gets a ring. */
   notes?: number[];
   /** Where each voice was and where it is. */
   moves?: number[][];
 };
 
-/** A dot over every note of the project's key, and an arrow from dot to dot for each voice that moves. */
-export const KeyDots = ({ low, notes = [], moves = [] }: KeyDotsProps) => {
+/** A dot over every note of a scale, and an arrow from dot to dot for each voice that moves. */
+export const KeyDots = ({ low, scale: own, notes = [], moves = [] }: KeyDotsProps) => {
   const svg = useRef<SVGSVGElement>(null);
   const width = useWidth(svg);
-  const scale = scaleOf(useValue(harmony.key));
+  const key = useValue(harmony.key);
+  const scale = own ?? scaleOf(key);
   const isIn = (note: number) => scale.includes(note % 12);
   const isShown = (note: number) => note >= low && note < low + KEY_COUNT;
   /** Over a note's key, or the edge the note is past. */

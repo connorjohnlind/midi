@@ -1,7 +1,7 @@
 /* Sixteen equal places, so nothing moves from one page or tab to the next. */
 .knob-panel {
   display: grid;
-  grid-template: repeat(4, minmax(var(--knob-row), 1fr)) / repeat(4, minmax(0, 1fr));
+  grid-template: repeat(4, var(--knob-row)) / repeat(4, minmax(0, 1fr));
   gap: 4px;
   --knob-row: 92px;
 }
@@ -54,14 +54,6 @@
   border-radius: 50%;
   background: var(--surface-hover);
   content: "";
-}
-.knob-place.chosen:not(:has(button)) {
-  background: var(--accent-bg);
-  color: var(--text-primary);
-}
-.knob-place.sounding {
-  outline: 1.5px solid var(--accent);
-  outline-offset: -1.5px;
 }
 .knob-place.silent svg {
   opacity: 0.45;

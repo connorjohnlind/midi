@@ -2,23 +2,21 @@ import {
   type Choices,
   colors,
   HIGHEST_NOTE,
-  hitSteps,
   identify,
   type LoopChord,
   LONGEST_CHORD,
   LOWEST_NOTE,
   moveVoice,
   noteName,
-  paceOf,
   type PlayKnobId,
   type PlayKnobs,
-  MOST_HITS,
+  cycleOf,
+  hitsOf,
+  shiftOf,
   pushOf,
   revoice,
   shades,
-  spanOf,
   spreads,
-  startOf,
   turnsOf,
   turnTo,
   voiceCount,
@@ -26,6 +24,7 @@ import {
 import {
   changeNotes,
   chords,
+  flashVoice,
   keepTrying,
   lastChange,
   selectVoice,
@@ -45,6 +44,7 @@ import {
   turnChord,
   turnDoor,
   turnLine,
+  turnRoot,
   turnShade,
   turnShift,
   WALKS,
@@ -80,9 +80,10 @@ const placeIn = ({ list, at }: Choices) => ({
 });
 const selectedChord = () => chords.get().loop[chords.get().selected];
 
+export const voiceName = (voice: number) => (voice ? `Voice ${voice}` : "Bass");
 const voiceKnob = (voice: number): WriteKnob => ({
   id: `voice${voice}`,
-  label: voice ? `Voice ${voice}` : "Bass",
+  label: voiceName(voice),
   voice,
   read: ({ notes }) => ({
     text: noteName(notes[voice], notes, true),
@@ -90,6 +91,7 @@ const voiceKnob = (voice: number): WriteKnob => ({
   }),
   turn(steps) {
     selectVoice(voice);
+    flashVoice(voice);
     changeNotes(moveVoice(selectedChord().notes, voice, steps), `voice${voice}`);
   },
   press() {
@@ -204,7 +206,11 @@ export const WRITE_KNOBS: WriteKnob[] = [
       const late = linger?.[chords.get().voice] ?? 0;
       return { text: late ? beatsText(late) : "0", fill: (late * 2) / length };
     },
-    turn: (steps) => stepLinger(chords.get().voice, steps),
+    turn(steps) {
+      const { voice } = chords.get();
+      flashVoice(voice);
+      stepLinger(voice, steps);
+    },
   }),
   knob({
     id: "length",
@@ -217,44 +223,59 @@ export const WRITE_KNOBS: WriteKnob[] = [
   }),
 ];
 
+const ROOT = knob({
+  id: "root",
+  label: "Root",
+  read({ notes }) {
+    const { root } = identify(notes);
+    return { text: noteName(root + 60, notes, true).replace(/\d+$/, ""), fill: root / 11 };
+  },
+  turn: turnRoot,
+});
+/** Every knob that changes the open chord, by its id. */
+export const CHORD_KNOBS: Record<string, WriteKnob> = {
+  root: ROOT,
+  ...Object.fromEntries(WRITE_KNOBS.map((each) => [each.id, each])),
+};
+
 /** The Play knobs in the order a controller's scene has them. */
 export const PLAY_KNOBS: PlayKnobId[] = [
   "hits",
-  "start",
-  "pace",
-  "drop",
-  "swing",
-  "accent",
-  "gate",
+  "cycle",
+  "apart",
+  "change",
+  "ring",
+  "echo",
   "strum",
+  "push",
   "color",
-  "spread",
-  "linger",
-  "register",
-  "mutate",
   "shade",
-  "drift",
+  "register",
+  "spread",
   "voices",
+  "linger",
+  "drift",
+  "even",
 ];
 
-export const nameOfKnob = (id: PlayKnobId) => id[0].toUpperCase() + id.slice(1);
+/** The ones whose name isn't their id. */
+const NAMES: Partial<Record<PlayKnobId, string>> = { cycle: "Loop" };
+export const nameOfKnob = (id: PlayKnobId) => NAMES[id] ?? id[0].toUpperCase() + id.slice(1);
 const steps = (count: number) => (count > 0 ? `+${count}` : String(count).replace("-", "−"));
 
 /** What a Play knob shows inside. */
 export function playText(id: PlayKnobId, knobs: PlayKnobs): string {
   switch (id) {
     case "hits":
-      return knobs.taps?.length ? String(hitSteps(knobs).length) : String(Math.round(knobs.hits * MOST_HITS));
-    case "start":
-      return String(startOf(knobs) + 1);
-    case "span":
-      return String(spanOf(knobs));
+      return hitsOf(knobs) ? String(hitsOf(knobs)) : "held";
+    case "cycle":
+      return String(cycleOf(knobs));
+    case "shift":
+      return steps(shiftOf(knobs));
     case "push":
       return steps(pushOf(knobs));
-    case "pace":
-      return { 0.5: "½×", 1: "1×", 2: "2×" }[paceOf(knobs)]!;
-    case "gate":
-      return knobs.gate === 1 ? "held" : String(Math.round(knobs.gate * 100));
+    case "ring":
+      return knobs.ring === 1 ? "full" : String(Math.round(knobs.ring * 100));
     case "color":
     case "spread":
     case "register":

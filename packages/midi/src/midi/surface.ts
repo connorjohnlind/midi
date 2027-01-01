@@ -1,5 +1,6 @@
 /** The pages, gestures and values of a controller that shows what its 16 knobs do. It knows nothing about MIDI. */
 import { createValue } from "../engine/value.ts";
+import type { WovenLine } from "../engine/weave.ts";
 
 export const SURFACE_KNOBS = 16;
 export const HOLD_MS = 800;
@@ -47,9 +48,9 @@ type OnPage = {
   isButton?: boolean;
   /** Pressing it does nothing now. */
   isOff?: boolean;
+  /** A button that is on. */
   isChosen?: boolean;
   isPinned?: boolean;
-  isSounding?: boolean;
   /** It has a value that isn't heard. */
   isSilent?: boolean;
   /** Runs when a pointer takes it, and when it lets go. */
@@ -58,7 +59,15 @@ type OnPage = {
 export type Rgb = [red: number, green: number, blue: number];
 
 /** Something that can be muted. */
-export type Part = { short: string; label: string; muted: boolean; setMuted: (muted: boolean) => void; color?: Rgb };
+export type Part = {
+  short: string;
+  label: string;
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
+  color?: Rgb;
+  /** What lets it be shaped together with other lines. */
+  line?: WovenLine;
+};
 
 export type Instrument = {
   title: string;
@@ -97,7 +106,7 @@ type RangeOptions = {
   text?: (value: number) => string;
   /** How many clicks it takes from 0 to 1. */
   clicks?: number;
-} & Partial<Pick<SurfaceKnob, "tap" | "second" | "color" | keyof OnPage>>;
+} & Partial<Pick<SurfaceKnob, "tap" | "reset" | "hasStart" | "second" | "color" | keyof OnPage>>;
 
 /** A knob for a value from 0 to 1. */
 export function rangeKnob({ short, label, get, set, start, text, clicks = 100, ...rest }: RangeOptions): SurfaceKnob {
@@ -141,7 +150,9 @@ export const buttonKnob = ({
   label,
   press,
   ...rest
-}: Pick<SurfaceKnob, "short" | "label" | "isOff" | "isChosen"> & { press: () => string | void }): SurfaceKnob => ({
+}: Pick<SurfaceKnob, "short" | "label" | "hint" | "isOff" | "isChosen"> & {
+  press: () => string | void;
+}): SurfaceKnob => ({
   short,
   label,
   read: () => ({ text: "", fill: 0 }),

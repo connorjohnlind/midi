@@ -1,25 +1,19 @@
-import { fitLoop, MAX_CHORDS, nameOf, performLoop, PLAY_START } from "@connorjohnlind/midi";
-import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
+import { fitLoop, MAX_CHORDS, nameOf, performLoop } from "@connorjohnlind/midi";
+import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
 import { Icon, MuteButton } from "../../components.tsx";
-import { useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony } from "../../services.ts";
-import { knobPage } from "../../surface.ts";
 import { TabPage } from "../../TabPage.tsx";
-import { barsText } from "../../text.ts";
 import {
   addChord,
   chords,
   chordsPlayer,
   chordsTake,
-  isKeepable,
+  keepTrying,
   lastChange,
-  LOOP_BARS,
   moveChord,
-  performanceAt,
   playKnobs,
   removeChord,
-  setBars,
   setMuted,
   setView,
   shownLoop,
@@ -33,9 +27,9 @@ import {
 } from "./chords.ts";
 import "./chords.css";
 import "./controls.ts";
-import { Hits } from "./Hits.tsx";
-import { setTools, tools } from "./tools.ts";
-import { Tools, TryButtons } from "./Tools.tsx";
+import { Controls } from "./Controls.tsx";
+import { addBetween, canAddBetween, tools } from "./tools.ts";
+import { LoopBars } from "./LoopLength.tsx";
 import { LoopView } from "./views.tsx";
 
 const VERSIONS = [
@@ -46,13 +40,12 @@ const VIEWS = [
   { value: "piano", label: "Piano" },
   { value: "roll", label: "Roll" },
 ];
-const LENGTHS = LOOP_BARS.map((bars) => ({ value: bars, label: bars ? barsText(bars) : "Fit chords" }));
 
 /** Writes a loop of chords, one move at a time, and plays it. */
 export const ChordsTab = () => {
   const state = useValue(chords);
-  const { bars, muted, slot, view } = state;
-  const { isOpen } = useValue(tools);
+  const { muted, slot, view } = state;
+  const { idea } = useValue(tools);
 
   useEffect(() => {
     const onHidden = () => document.hidden && silence();
@@ -70,7 +63,7 @@ export const ChordsTab = () => {
       player={chordsPlayer}
       take={chordsTake}
       length={takeSteps(state)}
-      lengthMenu={<Select hideLabel label="Loop length" options={LENGTHS} value={bars} onValueChange={setBars} />}
+      lengthMenu={<LoopBars />}
       head={
         <>
           <Toggle
@@ -92,44 +85,45 @@ export const ChordsTab = () => {
           <MuteButton name="the chords" muted={muted} onClick={() => setMuted(!muted)} />
         </>
       }
-      own={{ label: "Doors", isOpen, setOpen: (next) => setTools({ isOpen: next }), content: <Tools /> }}
-      foot={state.trying ? <TryButtons /> : <LoopButtons />}
+      controls={<Controls />}
+      foot={state.trying && idea === null ? <TryButtons /> : <LoopButtons />}
     >
       <Loop />
-      <Hits />
     </TabPage>
   );
 };
 
-/** The loop as written, or as the knobs of the Core page make it while they are open and change something. */
+/** The loop as it is heard, the same on every page of controls. */
 const Loop = () => {
   const state = useValue(chords);
-  const { page } = useValue(knobPage);
-  const { isOpen } = useValue(tools);
+  const { idea, at } = useValue(tools);
   const { root } = useValue(harmony.key);
   const { bars, view, selected, voice } = state;
   const shown = shownLoop(state);
-  const isOn = useIsOn(chordsPlayer);
-  const isPlay = page !== "write" && !isOpen && (isOn || isKeepable(state));
-  const step = useSongStep(isPlay && isOn && state.play.mutate > 0);
-  const mutated = step === null ? [] : performanceAt(step).loop;
-  const loop = isPlay
-    ? performLoop(shown, { ...playKnobs(state), pace: PLAY_START.pace }, root).map((chord, i) => ({
-        ...chord,
-        notes: mutated[i]?.notes ?? chord.notes,
-      }))
-    : shown;
+  const loop = performLoop(shown, playKnobs(state), root);
   return (
     <LoopView
       view={view}
       loop={loop}
       played={fitLoop(loop, bars)}
-      selected={selected}
+      selected={idea === null || !state.trying ? selected : at}
       voice={voice}
-      canEdit={!isPlay && !state.trying}
+      canEdit={!state.trying}
     />
   );
 };
+
+/** Keeps or drops the door or line a controller is trying. */
+const TryButtons = () => (
+  <>
+    <Button type="button" onClick={keepTrying}>
+      Keep
+    </Button>
+    <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
+      Cancel
+    </Button>
+  </>
+);
 
 /** Moves, adds and deletes chords. */
 const LoopButtons = () => {
@@ -139,6 +133,12 @@ const LoopButtons = () => {
   const buttons = [
     { label: `Move ${name}, left`, path: "M10 3 5 8l5 5", off: selected === 0, run: () => moveChord(-1) },
     { label: `Move ${name}, right`, path: "m6 3 5 5-5 5", off: selected === loop.length - 1, run: () => moveChord(1) },
+    {
+      label: `Add a chord between ${name}, and the next`,
+      path: "M2.5 3v10M13.5 3v10M8 5.5v5M5.5 8h5",
+      off: !canAddBetween(),
+      run: addBetween,
+    },
     { label: "Add chord", path: "M8 3v10M3 8h10", off: loop.length === MAX_CHORDS, run: addChord },
     {
       label: `Delete ${name}`,

@@ -3,11 +3,10 @@ import { test } from "node:test";
 import {
   createChord,
   createTake,
-  hitGaps,
-  hitSteps,
   identify,
   type LoopChord,
   moveVoice,
+  nameOf,
   PLAY_START,
   type PlayKnobs,
   Transport,
@@ -15,6 +14,7 @@ import {
 import {
   addChord,
   chords,
+  heardLoop,
   hearing,
   changeNotes,
   chordsPlayer,
@@ -23,7 +23,6 @@ import {
   isKeepable,
   keepPlay,
   keepTrying,
-  meetSteps,
   performanceAt,
   moveChord,
   openLoop,
@@ -41,9 +40,10 @@ import {
   togglePin,
   tryDoor,
   setLength,
-  setOnChange,
+  scaleLoop,
+  strikesNow,
+  tapStrike,
   setPlayKnob,
-  toggleHit,
   stepLinger,
   swapVersion,
   takeSteps,
@@ -54,9 +54,11 @@ import { shiftWindow, voiceFor, windowFor } from "../src/tabs/chords/keys.ts";
 import { createChordPlay, createChordTakePlay, type Performance, soundingAt } from "../src/tabs/chords/player.ts";
 import { harmony, transport } from "../src/services.ts";
 import { saved } from "../src/settings.ts";
-import { core } from "../src/tabs/chords/controls.ts";
+import { pulseKnobs, setScope, shapeKnobs } from "../src/tabs/chords/controls.ts";
 import { PLAY_KNOBS, WRITE_KNOBS } from "../src/tabs/chords/knobs.ts";
-import { tools, tryBridge, tryLine } from "../src/tabs/chords/tools.ts";
+import { addBetween, tools, tryLine } from "../src/tabs/chords/tools.ts";
+import "../src/tabs/drums/controls.ts";
+import "../src/tabs/melodics/controls.ts";
 
 const TICK = 60000 / 120 / 24;
 const Cm = createChord(0, "m", 4);
@@ -286,15 +288,15 @@ test("a voice that lingers stays on the chord before, then falls into place", ()
   assert.equal(hanging(), 5);
 });
 
-test("Hits strike again inside a chord, and Gate shortens every strike", () => {
+test("Hits strike again inside a chord, and Ring shortens every strike", () => {
   const { run, sent, state, hanging } = setup({ loop: [{ ...Cm, length: 16 }] });
-  state.knobs = play({ hits: 0.25 });
+  state.knobs = play({ hits: 0.25, even: 1 });
   run(16);
   const steps = () => [...new Set(sent.filter(({ on }) => on).map(({ step }) => Math.round(step)))];
   assert.deepEqual(steps(), [0, 4, 8, 12, 16]);
   assert.equal(hanging(), 5);
   const before = sent.length;
-  state.knobs = play({ hits: 0.25, gate: 0.5 });
+  state.knobs = play({ hits: 0.25, even: 1, ring: 0.5 });
   run(16);
   const ends = sent.slice(before).filter(({ on, step }) => !on && step > 21);
   assert.deepEqual([...new Set(ends.map(({ step }) => Math.round(step)))], [22, 26, 30]);
@@ -406,7 +408,7 @@ test("every knob can be turned and pressed on any chord", () => {
   }
 });
 
-test("a line or bridge is only kept when asked, and an edit drops it", () => {
+test("a line is only kept when asked, and an edit drops it", () => {
   openLoop([Cm, Cm, Cm, Cm]);
   selectVoice(4);
   assert.ok(tryLine(1));
@@ -419,34 +421,61 @@ test("a line or bridge is only kept when asked, and an edit drops it", () => {
   assert.equal(chords.get().trying, null);
   assert.equal(tools.get().walk, null);
   undo();
-  openLoop([{ ...Cm, length: 16 }, E]);
-  assert.ok(tryBridge(1, 3));
+  assert.ok(tryLine(1));
   keepTrying();
-  assert.equal(chords.get().loop.length, 5);
-  assert.equal(
-    chords
-      .get()
-      .loop.slice(0, 4)
-      .reduce((sum, { length }) => sum + length, 0),
-    16,
-  );
+  assert.equal(chords.get().loop[3].notes[4], Cm.notes[4] - 3);
+  undo();
+});
+
+test("a chord put between two shares the time of the first", () => {
+  openLoop([{ ...Cm, length: 16 }, E]);
+  addBetween();
+  const { loop, selected } = chords.get();
+  assert.equal(loop.length, 3);
+  assert.equal(selected, 1);
+  assert.equal(loop[0].length + loop[1].length, 16);
+  assert.deepEqual(loop[2].notes, E.notes);
   undo();
   assert.equal(chords.get().loop.length, 2);
 });
 
-test("Linger and Pace change what plays, and never the loop as written", () => {
+test("a step can be struck or left out by hand, and goes back to the rules", () => {
+  openLoop([Cm, E]);
+  tapStrike(6);
+  assert.deepEqual(chords.get().pulse.hand, { 6: true });
+  setPlayKnob("hits", 1);
+  tapStrike(6);
+  assert.deepEqual(chords.get().pulse.hand, { 6: false });
+  assert.equal(strikesNow(chords.get())(22), 0, "in every bar");
+  tapStrike(6);
+  assert.deepEqual(chords.get().pulse.hand, {});
+});
+
+test("Linger and Color change what plays, and never the loop as written", () => {
   openLoop([Cm, E]);
   selectChord(1);
   stepLinger(4, 9);
   assert.equal(chords.get().loop[1].linger![4], 2, "a voice lingers for half of its chord at most");
   const { loop } = chords.get();
-  setPlayKnob("pace", 0);
   setPlayKnob("color", 1);
-  assert.equal(takeSteps(chords.get()), chords.get().bars * 32);
+  assert.equal(takeSteps(chords.get()), chords.get().bars * 16);
   assert.equal(chords.get().loop, loop);
   assert.equal(chordsPlayer.on, false);
   openLoop([Cm]);
   assert.deepEqual(chords.get().play, PLAY_START, "a loop that is opened plays as written");
+});
+
+test("a whole loop can be twice or half as long", () => {
+  openLoop([Cm, E], 1);
+  scaleLoop(2);
+  assert.deepEqual([chords.get().loop.map(({ length }) => length), chords.get().bars], [[8, 8], 2]);
+  undo();
+  assert.deepEqual(chords.get().loop, [Cm, E]);
+  scaleLoop(0.5);
+  assert.deepEqual(
+    chords.get().loop.map(({ length }) => length),
+    [2, 2],
+  );
 });
 
 /** The steps something is struck on, and the lowest note there. */
@@ -456,36 +485,34 @@ const strikes = (sent: { on: boolean; step: number; note: number }[]) => [
 const lowest = (loop: LoopChord[]): LoopChord[] =>
   loop.map((chord) => ({ ...chord, notes: [...chord.notes.slice(1).map((note) => note + 12), chord.notes[0]] }));
 
-test("a chord waits for the next hit, and the one before rings until then", () => {
-  // Hits on 0, 3, 6 of 8: the chord that is due at 4 is heard at 6.
-  const { run, sent, hanging } = setup({ loop: lowest([Cm, E]), knobs: play({ hits: 3 / 16, span: 6 / 30 }) });
-  run(15);
-  assert.deepEqual(strikes(sent), [
-    [0, 36],
-    [3, 36],
-    [6, 40],
-    [8, 36],
-    [11, 36],
-    [14, 40],
-  ]);
-  const end = sent.find(({ on, note, step }) => !on && note === 36 && step > 3.5)!;
-  assert.equal(Math.round(end.step), 6);
+test("with Apart, the bass changes with the chord and each voice at its own strike", () => {
+  const loop = [
+    { ...Cm, length: 16 },
+    { ...E, length: 16 },
+  ];
+  const knobs = play({ hits: 0.25, even: 1, apart: 1 });
+  const { run, sent, hanging } = setup({ loop, knobs });
+  run(32);
+  assert.ok(sent.some(({ on, note, step }) => on && note === 40 && Math.round(step) === 16));
+  const arrives = [56, 59, 64, 67].map((note) =>
+    sent.find((each) => each.on && each.note === note && each.step > 15.5),
+  );
+  assert.ok(new Set(arrives.map((each) => each && Math.round(each.step))).size > 1);
   assert.equal(hanging(), 5);
 });
 
-test("a chord can also be struck as it starts, between the hits", () => {
-  const knobs = { ...play({ hits: 3 / 16, span: 6 / 30 }), onChange: true };
-  const { run, sent } = setup({ loop: lowest([Cm, E]), knobs });
-  run(7);
-  assert.deepEqual(strikes(sent), [
-    [0, 36],
-    [3, 36],
-    [4, 40],
-    [6, 40],
-  ]);
+test("Echo repeats each strike every three steps, softer each time", () => {
+  const { run, sent } = setup({ loop: [{ ...Cm, length: 16 }], knobs: play({ echo: 0.6 }) });
+  run(15);
+  const bass = sent.filter(({ on, note }) => on && note === 36);
+  assert.deepEqual(
+    bass.map(({ step }) => Math.round(step)),
+    [0, 3, 6, 9],
+  );
+  assert.ok(bass.every(({ velocity }, i) => !i || velocity < bass[i - 1].velocity));
 });
 
-test("Push changes the chords early or late, without moving the hits", () => {
+test("Push changes the chords early or late", () => {
   const early = setup({ loop: lowest([Cm, E]), knobs: play({ push: 0.5 + 1 / 16 }) });
   early.run(8);
   assert.deepEqual(strikes(early.sent), [
@@ -498,13 +525,6 @@ test("Push changes the chords early or late, without moving the hits", () => {
   assert.deepEqual(strikes(late.sent).slice(-2), [
     [1, 36],
     [5, 40],
-  ]);
-  const hits = setup({ loop: lowest([Cm, E]), knobs: play({ hits: 0.5, push: 0.5 + 1 / 16 }) });
-  hits.run(5);
-  assert.deepEqual(strikes(hits.sent), [
-    [0, 36],
-    [2, 36],
-    [4, 40],
   ]);
 });
 
@@ -540,36 +560,12 @@ test("a take with late chords starts with the chord that rings from the end of t
   ]);
 });
 
-test("hits are tapped in, move with Start, and go back to even with Hits", () => {
-  openLoop([Cm]);
-  for (const step of [0, 3, 10]) toggleHit(step);
-  assert.deepEqual(hitSteps(chords.get().play), [0, 3, 10]);
-  setPlayKnob("start", 2 / 15);
-  assert.deepEqual(hitSteps(chords.get().play), [2, 5, 12]);
-  toggleHit(5);
-  assert.deepEqual(hitSteps(chords.get().play), [2, 12]);
-  setPlayKnob("span", 1);
-  assert.deepEqual(hitSteps(chords.get().play), [2, 12], "a longer row starts on the same step");
-  setPlayKnob("span", 14 / 30);
-  setPlayKnob("hits", 0);
-  assert.deepEqual(hitSteps(chords.get().play), []);
-  setPlayKnob("start", 0);
-  setPlayKnob("hits", 5 / 16);
-  assert.deepEqual(hitGaps(chords.get().play), [4, 3, 3, 3, 3]);
-});
-
-test("a loop can be as long as its chords, and a take lasts until the hits meet them again", () => {
+test("a loop can be as long as its chords", () => {
   openLoop([Cm, E]);
   selectChord(0);
   setLength(7);
   setBars(0);
   assert.equal(takeSteps(chords.get()), 11);
-  setPlayKnob("hits", 3 / 16);
-  setPlayKnob("span", 6 / 30);
-  assert.equal(meetSteps(chords.get()), 88);
-  assert.equal(takeSteps(chords.get()), 88);
-  setPlayKnob("span", 1);
-  assert.equal(takeSteps(chords.get()), 11, "too long for a box's pattern, so only the loop");
   setLength(999);
   assert.equal(chords.get().loop[0].length, 64);
   setLength(0);
@@ -601,48 +597,56 @@ test("Keep writes what is heard into the loop, and Undo brings the knobs back", 
   assert.equal(chords.get().play.hits, 0.25, "only the knobs Keep moved come back");
 });
 
-test("the knobs saved before Hits sound as they did", () => {
-  const before = { density: 0.25, shift: 0.2, drop: 0.3 };
-  saved.chords = { loop: [Cm, E], bars: 1, play: before };
+test("knobs that are gone leave no trace", () => {
+  saved.chords = { loop: [Cm, E], bars: 1, play: { drop: 0.3, color: 0.75 } };
   putBackLoop();
-  const { play, muted } = chords.get();
-  assert.deepEqual([play.hits, play.start, play.onChange, play.drop, muted], [0.25, 0.2, true, 0.3, false]);
-  // The first chord starts at 0 and the second at 4, and the row adds 3, 7, 11 and 15.
-  assert.deepEqual(hitSteps(play), [3, 7, 11, 15]);
-  const { run, sent } = setup({ loop: lowest([Cm, E]), knobs: { ...play, drop: 0 }, strikeAgain: true });
-  run(8);
-  assert.deepEqual(
-    strikes(sent).map(([step]) => step),
-    [0, 3, 4, 7, 8],
-  );
+  assert.deepEqual(chords.get().play, { ...PLAY_START, color: 0.75 });
 });
 
-test("on an E16 one click is one step, and taps mute, choose when chords strike, undo and keep", () => {
+test("Shape changes the open chord or all of them from the same places, and the next chord starts as a copy", () => {
   openLoop([Cm, E]);
-  const knob = (short: string) => core().find((each) => each?.short === short)!;
+  const knob = (short: string) => shapeKnobs().find((each) => each?.short === short)!;
+  setScope("chord");
+  assert.equal(shapeKnobs().filter(Boolean).length, 16);
+  knob("Root").turn(5);
+  assert.deepEqual([nameOf(chords.get().loop[0].notes), chords.get().loop[1]], ["Fm", E]);
+  const places = () => shapeKnobs().map((each) => each?.label);
+  const own = places();
+  knob("New").tap!();
+  assert.deepEqual([chords.get().loop.length, chords.get().selected], [3, 1]);
+  assert.deepEqual(chords.get().loop[1].notes, chords.get().loop[0].notes);
+  setScope("loop");
+  places().forEach((label, i) => {
+    if (label && ["Color", "Shade", "Register", "Spread", "Linger", "Strum"].includes(label))
+      assert.equal(own[i], label);
+  });
+  knob("Rgst").turn(1);
+  const heard = heardLoop();
+  setScope("chord");
+  assert.deepEqual(chords.get().loop, heard, "what is heard is written before one chord is changed");
+});
+
+test("on an E16 one click is one step, and taps mute, undo and keep", () => {
+  openLoop([Cm, E]);
+  setScope("loop");
+  const knob = (short: string) => [...pulseKnobs(), ...shapeKnobs()].find((each) => each?.short === short)!;
   knob("Hits").turn(5);
-  knob("Span").turn(-3);
-  knob("Strt").turn(2);
+  knob("Loop").turn(-3);
   knob("Push").turn(3);
   assert.deepEqual(
-    ["Hits", "Span", "Strt", "Push"].map((short) => knob(short).read().text),
-    ["5", "13", "3", "+3"],
+    ["Hits", "Loop", "Push"].map((short) => knob(short).read().text),
+    ["5", "13", "+3"],
   );
-  knob("Span").tap!();
-  assert.equal(knob("Span").read().text, "16");
-  assert.equal(knob("Strt").read().text, "3");
-  assert.equal(knob("Hits").tap!(), "Chords muted");
+  assert.equal(knob("Mute").tap!(), "Chords muted");
   assert.equal(chords.get().muted, true);
-  knob("Hits").tap!();
-  knob("Strt").tap!();
-  assert.equal(chords.get().play.onChange, true);
-  assert.equal(knob("Keep").tap!(), "No changes");
+  knob("Mute").tap!();
+  assert.equal(knob("Keep").isOff, true);
   knob("Rgst").turn(1);
-  assert.equal(knob("Keep").tap!(), "Kept");
+  knob("Keep").tap!();
   assert.notDeepEqual(chords.get().loop, [Cm, E]);
   knob("Undo").tap!();
   assert.deepEqual(chords.get().loop, [Cm, E]);
-  for (const each of core()) {
+  for (const each of [...pulseKnobs(), ...shapeKnobs()]) {
     if (!each) continue;
     for (const { short, read } of each.second ? [each, each.second] : [each]) {
       assert.ok(short.length <= 4);
@@ -666,16 +670,16 @@ test("a tapped key only moves a voice of its own piano, without crossing another
   assert.equal(voiceFor(Cm.notes, 41, 0, [0]), 0);
 });
 
-test("the pianos show what sounds: the chord that still rings, and nothing after a short gate or when muted", () => {
+test("the pianos show what sounds: the chord that still rings, and nothing after a short ring or when muted", () => {
   const performance: Performance = {
     ...{ loop: [Cm, E], channel: 4, bassChannel: 4, split: false, strikeAgain: false },
-    knobs: play({ hits: 3 / 16, span: 6 / 30 }),
+    knobs: play({}),
   };
-  assert.deepEqual(soundingAt(5, performance), Cm.notes);
-  assert.deepEqual(soundingAt(6, performance), E.notes);
+  assert.deepEqual(soundingAt(3, performance), Cm.notes);
+  assert.deepEqual(soundingAt(4, performance), E.notes);
   const silent = [null, null, null, null, null];
-  const short = { ...performance, knobs: { ...performance.knobs!, gate: 0.3 } };
-  assert.deepEqual(soundingAt(5, short), silent);
+  const short = { ...performance, knobs: { ...performance.knobs!, ring: 0.3 } };
+  assert.deepEqual(soundingAt(3, short), silent);
   assert.deepEqual(soundingAt(6, { ...performance, muted: true }), silent);
 });
 
@@ -763,7 +767,7 @@ test("a loop whose lengths change while it plays stays on its chord", () => {
   stop();
 });
 
-test("adding, deleting and moving chords, bars and Pace keep the place too", () => {
+test("adding, deleting and moving chords and bars keep the place too", () => {
   const { to, now, stop } = playing(four, 0);
   to(18);
   assert.deepEqual(now(), [2, 2]);
@@ -776,24 +780,6 @@ test("adding, deleting and moving chords, bars and Pace keep the place too", () 
   moveChord(1);
   assert.deepEqual(now(), [3, 2]);
   moveChord(-1);
-  assert.deepEqual(now(), [2, 2]);
-  setPlayKnob("pace", 0);
-  assert.deepEqual(
-    [now(), now(12)],
-    [
-      [2, 4],
-      [3, 0],
-    ],
-  );
-  setPlayKnob("pace", 1);
-  assert.deepEqual(
-    [now(), now(3)],
-    [
-      [2, 1],
-      [3, 0],
-    ],
-  );
-  setPlayKnob("pace", 0.5);
   assert.deepEqual(now(), [2, 2]);
   removeChord();
   assert.deepEqual(now(1), [2, 0], "the chord after a deleted one starts at once");

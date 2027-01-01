@@ -1,5 +1,5 @@
 import type { Player } from "@connorjohnlind/midi";
-import { Button, Select } from "@connorjohnlind/ui";
+import { Button, Select, Toggle } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { useIsOn } from "./hooks.ts";
 import { barsText } from "./text.ts";
@@ -29,9 +29,23 @@ export const ChannelSelect = (props: {
 
 type BarsSelectProps = { label: string; options: number[]; value: number; onValueChange: (bars: number) => void };
 
-/** A length in bars, for the row with Start and Record. */
-export const BarsSelect = ({ options, ...props }: BarsSelectProps) => (
-  <Select hideLabel options={options.map((bars) => ({ value: bars, label: barsText(bars) }))} {...props} />
+/** A length in bars, each one tap away, for the row with Start and Record. At 0 it fits what is there. */
+export const BarsSelect = ({ label, options, value, onValueChange }: BarsSelectProps) => (
+  <div className="bars">
+    <span aria-hidden="true">Bars</span>
+    <Toggle
+      options={options.map((bars) => ({
+        value: String(bars),
+        label: bars ? String(bars) : "Fit",
+        ariaLabel: bars ? barsText(bars) : "As long as what is there",
+      }))}
+      value={String(value)}
+      onValueChange={(next) => onValueChange(Number(next))}
+      ariaLabel={label}
+      uniformWidth
+      fullWidth
+    />
+  </div>
 );
 
 /** A name over a control, in the settings. */

@@ -57,8 +57,13 @@ type Registered = Partial<Instrument> &
     sources: { onChange: (handler: () => void) => void }[];
   };
 
+const players: Partial<Record<TabName, Player>> = {};
+/** What plays each tab, to hear one over the others. */
+export const playerOf = (name: TabName) => players[name];
+
 /** Describes an instrument's knobs once, for the E16's screen and the Mix page. Call it again to replace them. */
 export function registerSurface(name: TabName, { player, take, sources, ...instrument }: Registered) {
+  players[name] = player;
   instruments[name] = {
     ...empty(name),
     play: () => (player.on ? player.stop() : player.start()),
@@ -76,6 +81,9 @@ tab.onChange((instrument) => {
   if (surface.state.get().instrument !== instrument) surface.goTo(page === "mix" ? "core" : page, instrument);
 });
 surface.state.onChange(({ instrument }) => chooseTab(instrument));
+
+/** Every part of a tab with its id, read again each time because a change can replace them. */
+export const partsOf = (name: TabName) => instruments[name].parts().map((part, i) => ({ ...part, id: `${name} ${i}` }));
 
 const mix = () => mixKnobs(TAB_OPTIONS.map(({ value }) => instruments[value]));
 setControllerPage(

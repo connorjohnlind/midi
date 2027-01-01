@@ -1,14 +1,22 @@
+export * from "./beatWriter.ts";
 export * from "./clock.ts";
+export * from "./drumPatterns.ts";
 export * from "./drums.ts";
+export * from "./livingBeat.ts";
 export * from "./harmony.ts";
-export * from "./lanes.ts";
 export * from "./melodics.ts";
+export * from "./melody.ts";
+export * from "./melodyMoves.ts";
+export * from "./melodySource.ts";
+export * from "./melodyTogether.ts";
 export * from "./notes.ts";
-export * from "./phrase.ts";
+export * from "./pulse.ts";
 export * from "./rhythm.ts";
+export * from "./scale.ts";
 export * from "./take.ts";
 export * from "./transport.ts";
 export * from "./value.ts";
+export * from "./weave.ts";
 export {
   CHORD_TYPES,
   HIGHEST_NOTE,
@@ -17,6 +25,7 @@ export {
   MAX_CHORDS,
   VOICES,
   barsFor,
+  bassNear,
   chordAt,
   chordIndexAt,
   createChord,
@@ -29,6 +38,7 @@ export {
   nameParts,
   noteName,
   scalesFor,
+  travel,
   voice,
   type ChordIdentity,
   type ChordType,

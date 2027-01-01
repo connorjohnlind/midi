@@ -37,79 +37,123 @@ Start says what to do when the two can't play together.
 
 ## The screen
 
-Every tab has the same parts in the same places. On a laptop they are two halves of one size,
-and on a phone the second is under the first.
+Every tab has the same parts in the same places. On a laptop they are two halves, and on a phone
+the second is under the first.
 
-| Left: what the tab plays | Right: the 16 knobs |
-| --- | --- |
-| **A** and **B**, what is open, and its mute | The page of knobs |
-| The steps, notes or pianos | Four rows of four, in the places an E16 has them |
-| The buttons that change it | |
+- **Left: what the tab plays.** It stays the same on every page, and you can always change it by hand.
+- **Right: pages of ways to work on it.** Going from one to another changes nothing you hear.
 
-The knobs have four pages, the same as on [an E16's screen](#show-the-knobs-on-an-oxi-e16), and
-the two change together:
+**Shape is the first page of every tab.** It has 16 knobs in four rows of four, like an
+[E16](#show-the-knobs-on-an-oxi-e16), and suggests nothing. A place with no use stays empty, so a knob
+is always where you left it. The pages after it have ideas to take, or other ways to get there.
 
-- **Core** shapes what plays. **Write** has a knob for each step or note, or for the chosen chord.
-- **More** has the second values, and **Mix** mutes any line of any tab.
+Drag a knob up or down. A double tap puts it back, or presses it if it has nowhere to go back to.
+Round buttons need one tap.
 
-Drag a knob up or down. A double tap puts it back, or presses it if it has nowhere to go back
-to: a note becomes a rest, and a voice is pinned. Round buttons need one tap.
-
-The knobs are there to mirror an E16. What is easier with a finger or a mouse has its own
-control: tap the squares to write steps, and pick chords on **Doors**, the page before the knobs
-on the Chords tab.
+**With,** under Start, plays the other tabs along, so you can hear a part where it belongs.
 
 **The project's settings are at the bottom,** the same under every tab: the key, the tempo, the
 device and when notes are sent. **Channels** opens the rest for each tab, and the controllers.
 
 ## Drums
 
-Tap Start, then press play on the box. The pattern follows
-the box's tempo, start, stop, continue and song position, and keeps playing while
-other tabs are open. If the box was already playing when the page opened, stop
-it and press play again so the page knows where the bar starts.
+Tap Start, then press play on the box. The drums follow the box's tempo, start, stop, continue and
+song position, and keep playing while other tabs are open. If the box was already playing when the
+page opened, stop it and press play again so the page knows where the bar starts.
 
-**Write steps.** Each line is a row of 16 small squares, with more rows of 16 when it is longer.
-Tap a square to write a hit, an accent or a ghost, whichever is chosen below. Tapping it again
-silences it. A step you wrote has a dot, and no knob takes it away. Tap a line's name to choose
-it. The Pad knob says which pad it plays, and there can be up to eight lines.
+The lines on the left are the same on every page. A line has no fixed instrument, only a track, 1 to 16. The 16 buttons over the
+knobs choose the same line as its name on the left does. An empty button adds a line on that track, and
+**Move to** sends the open one to another track.
 
-**Shape one line or all of them.** The switch above the lines says which, for the knobs and the mute.
+| Page          | What it is for |
+| ------------- | -------------- |
+| **Shape**     | The open line: 16 knobs, and nothing suggested |
+| **Play**      | Whole beats under a finger, and the 16 knobs they are written from |
+| **Anchor**    | Who fits around whom: one knob for the chaos of each track |
+| **Chaos**     | Eight knobs that take the kit apart while it plays, and eight that change its hits, for every line, only the open one, or all the others |
+| **React**     | Hits nobody would place: up to four reactions, where one line counts another's hits and does something each time |
+| **Patterns**  | Try common figures of a genre one after the other, and send each part to the line you want |
 
-| Knob    | On one line                                               | On all lines                                      |
-| ------- | --------------------------------------------------------- | ------------------------------------------------- |
-| Density | How many hits it plays besides the ones you wrote         | One hit per line, through each line as it is at 50, to busy |
-| Shift   | Moves the line later, up to 15 steps                      | Moves lines 2–4 later by different amounts        |
-| Loops   | How many steps before it repeats, up to 64                | Shortens lines 2–4 by 1, 3 and 5 steps, so they drift apart |
-| Drop    | Skips more hits by chance                                 | The same, and line 1 least                        |
-| Swing   | Delays every second step for all lines, up to a triplet feel | The same                                       |
-| Accent  | Every hit equal, to strong beats and quiet off-beats      | The same                                          |
+**Tap a square** to write a hit, an accent or a ghost, or to silence one. It stays at its place in the
+line, whatever the knobs do, and has a dot. Tap it again to let go of it. A line has exactly
+as many squares as steps, 16 to a row, so one of 11 steps shows 11. The colors say why each hit is there.
 
-The knobs for all
-lines work on top of each line's own, so putting them back returns every line to how it was.
+| Knob of a line | What it does |
+| -------------- | ------------ |
+| Hits           | How many steps are hit. It adds on strong steps first, also to an empty line |
+| Even           | Moves the hits to where they are spread evenly, for a Euclidean rhythm |
+| Length, Shift  | After how many steps the line starts over, up to 64, and how many steps later it starts |
+| Drop           | Leaves hits out, the loudest ones last. The same bar always drops the same ones |
+| Accent         | How far apart loud and soft are. At 50 they are as written |
+| Late           | Plays the whole line up to half a step behind |
+| Rolls          | Turns some hits into quick repeats |
+| Ghosts         | Adds quiet hits in the gaps |
+| Step           | How loud the square you tapped last is |
+| Chaos          | How much the knobs of the Chaos page move this line. At 0 it stays as written |
+| Swing          | Delays every second step of every line, and of the other tabs |
 
-**Density never moves a hit.** Each line has its hits in a fixed order. Turning up adds the
-next one and turning down takes the last one away: the line's own hits from the strongest
-beat to the weakest, then the step before each of them, then the rest.
+**New hits** draws the line again so that it moves the way it did: a line on the backbeat gets another
+backbeat, and a busy one stays busy. **New beat** does it for every line.
 
-**Line up** starts every line over together at the next bar, after different lengths
-have drifted apart.
+**Play writes every track at once.** Tap a track's number over the field to hold that one as it is while the
+rest change, and tap it again to let it go.
 
-**New hits** spreads a new number of hits as evenly as possible. **Clear** empties the line, or all of
-them, to write from nothing. **Undo** takes back the last 50 changes.
+**Play and Anchor write whole beats from rules,** and nothing in them is a stored pattern. Slide over the
+field: further right the beat breaks up, and further up it gets busier. Each square shows the beat it
+plays, and a small move changes a few hits. They write on every line that doesn't stay, and only when
+you turn something on these two pages. What you tapped by hand stays until you ask for a **New beat**.
 
-**Morph turns beat A into beat B,** one step at a time over all the lines, the weakest steps
-first. Stop anywhere to keep playing a beat in between. The steps and knobs change the beat
-you hear most of; a step written in between goes into both. Copy starts one beat from the
-other.
+| Play knob           | What it does |
+| ------------------- | ------------ |
+| Busy, Broken        | The two directions of the field |
+| Apart               | From hits that land together to hits in each other's gaps |
+| Gather              | From hits spread out to hits in bunches |
+| Soft                | Adds quiet hits beside the loud ones |
+| Weight              | Moves hits from the lines that drive and answer to the ones that flow and color |
+| One                 | From a beat that avoids the first step to one that stands on it |
+| Space               | Opens a hole of up to half a bar |
+| Bars, Vary, Fill    | How long the phrase is, how far its later bars go from the first, and how full it ends |
+| Cell                | Makes the lines with chaos start over after an odd number of steps, so they drift against the calm ones |
+| Change, Rolls, Time | The same as on Chaos |
+
+On **Anchor**, the anchor is written first, and each line fits around the ones before it. Double tap a
+track's knob, or use the button, to make it the anchor. The knob is how far that line goes: 0 holds the
+beat, 50 goes as far as Broken does, and 100 is as broken as it gets. A wild anchor pulls the others with it.
+Each track also moves in some way, whatever sound it has: it **drives**, **answers**, **flows**,
+**colors**, or **stays** as it is while the others fit around it.
+The rules are in `packages/midi/src/engine/beatWriter.ts`.
+
+| Chaos knob | What it does, from off to 100                                                      |
+| ---------- | ---------------------------------------------------------------------------------- |
+| Change     | Moves, adds and takes away hits, each bar from the one before, and how far from the pattern it can go |
+| Loose      | Lets Change move hits on the beat too. The first hit of the first line always stays |
+| Cut        | Swaps quarters of a bar, and sticks on a few steps, most often in every fourth bar |
+| Rolls      | Turns some hits into quick repeats                                                 |
+| Lengths    | Gives one line after another its own length, so they drift apart                   |
+| React      | How often lines answer, double or leave room for each other. It also lets them fade in and out |
+| Echo       | Repeats one line after another 3 steps later, softer each time                     |
+| Time       | First each line gets its own time, so one rushes and another drags. Past 40, the bar also slows down and catches up |
+
+**The first line leads.** The others listen to it, and Lengths and Echo leave it alone. An empty line
+stays empty until you draw on it. **Mutate, Pocket and Dub** set the eight knobs at once and leave the
+hits alone. **Knobs on** and **Knobs off** compare the beat with and without them.
+
+**A pattern plays exactly as it is,** with the Chaos knobs off. The first one you turn starts from there.
+The patterns are common figures of each genre, written here, and not the beat of any one song:
+`packages/midi/src/engine/drumPatterns.ts`. A part alone, such as Hat, goes on the line that is open.
+
+**Loop** repeats these eight bars instead of going on. **Keep bar** writes the bar you hear into the lines
+and takes the knobs off, without echoes, rolls or late hits. **Undo** takes back the last 50 changes.
+Nothing is random while it plays: the same lines and knobs always give the same bars, so a take can be
+recorded again.
 
 Channel and Pads play, under **Channels**, set what the pads send:
 
-| Pads play           | Notes sent | On the Digitakt II               |
-| ------------------- | ---------- | -------------------------------- |
-| Tracks 1–16         | 0–15       | Each pad triggers its own track  |
-| Channels 1–16 | Middle C, each pad on its own channel | Each pad plays the track on its channel |
-| Notes from middle C | 60–75      | Pads play one sound up the scale |
+| Pads play           | Notes sent                            | On the Digitakt II                      |
+| ------------------- | ------------------------------------- | --------------------------------------- |
+| Tracks 1–16         | 0–15                                  | Each pad triggers its own track         |
+| Channels 1–16       | Middle C, each pad on its own channel | Each pad plays the track on its channel |
+| Notes from middle C | 60–75                                 | Pads play one sound up the scale        |
 
 ## Open a song from a link
 
@@ -125,67 +169,82 @@ https://midi.connorlind.com/#drums?bpm=122&BD=1,5,9,13&CP=5:110,13:110&CH=1:60,3
 https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab3,C4,Eb4,G4:16
 ```
 
-| Part | In | Meaning |
-| --- | --- | --- |
-| `bpm=122` | All | A whole number from 30 to 300. Without it, the page keeps its own tempo. A box's clock always wins |
-| `swing=58` | All | Percent from 50, straight, to 80, as Elektron boxes show it. Above 67, a triplet feel, it plays as 67 |
-| `steps=32` | Drums | The drums' length in 16ths, up to 64. Without it, as many whole bars as the hits need |
-| `BD=1,5:60` | Drums | One drum and its steps, counted from 1. `:60` is a velocity from 1 to 127, or 100 without it |
-| `chord=C2,G3,C4,Eb4,G4:16` | Chords | Five notes from low to high, the bass first, between E1 and E6, where C4 is middle C. `:16` is the length in 16ths, or 16 without it |
-| `lineA=1:A1:3,7:E2:2:80` | Melodies | The notes of line A: step, note, length in 16ths and velocity. Without the last two, 1 and 100. `lineB` is the other line |
-| `lineSteps=48` | Melodies | How long the lines loop, up to 128. Without it, 1, 2, 4 or 8 bars, the fewest that hold every start |
+| Part                       | In       | Meaning                                                                                                                              |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `bpm=122`                  | All      | A whole number from 30 to 300. Without it, the page keeps its own tempo. A box's clock always wins                                   |
+| `swing=58`                 | All      | Percent from 50, straight, to 80, as Elektron boxes show it. Above 67, a triplet feel, it plays as 67                                |
+| `steps=32`                 | Drums    | The drums' length in 16ths, up to 64. Without it, as many whole bars as the hits need                                                |
+| `BD=1,5:60`                | Drums    | One drum and its steps, counted from 1. `:60` is a velocity from 1 to 127, or 100 without it                                         |
+| `chord=C2,G3,C4,Eb4,G4:16` | Chords   | Five notes from low to high, the bass first, between E1 and E6, where C4 is middle C. `:16` is the length in 16ths, or 16 without it |
+| `lineA=1:A1:3,7:E2:2:80`   | Melodies | The notes of line A: step, note, length in 16ths and velocity. Without the last two, 1 and 100. `lineB` is the second                |
+| `lineSteps=48`             | Melodies | How long the lines loop, up to 128. Without it, 1, 2, 4 or 8 bars, the fewest that hold every start                                  |
 
 - **`#song` takes any of the parts,** at least one. `#drums` and `#chords` take only their own.
 - **Drums:** up to 16, each with its own name of up to six letters and one digit, starting
-  with a capital. `src/tabs/drums/pattern.ts` lists the names the page knows and the pad
-  each plays. Change a drum's pad on its line, and later links use it too.
+  with a capital. Each gets a line of its own. `src/tabs/drums/pattern.ts`
+  lists the names the page knows and the track each plays. Change a drum's track on its line,
+  and later links use it too.
 - **Chords:** one to eight, in order. A length is a whole number from 1 to 64. Write sharps as flats, `Gb4` for F♯4, or as `F%234`.
 - **Melodies:** one note at a time on each line, from C0 to G9, one start to a step. A note
   ends when the next one starts, if not before. They play as written, whatever the chords
   are. A line the link leaves out is muted.
-- **Knobs:** every Drums knob works on a link's drums, and Drop, Swing and Accent on its
-  melodies. At their starting values they play exactly as written. After you keep them, New
-  hits and New row return to generated ones.
+- **Knobs:** the Drums knobs start off, so a link's drums play as written until you turn one.
+  Every Melodics knob works on a link's melodies, which also start exactly as written.
 - **A link with a mistake opens nothing,** and the page says what is wrong with it.
 
 ## Melodics
 
-Two lines, A and B, each with its own row of notes, 16 knobs, channel and mute. Short
-loops of different lengths read the same few notes, so the line keeps changing without
-new notes. Every knob is explained in [`design/melodics.md`](../../design/melodics.md).
+Four lines, A to D, each with its own channel and mute. C and D start muted. **All** beside them makes
+ideas and knobs work on every line that plays. The rules are in
+[`design/melodics.md`](../../design/melodics.md).
 
-- **New row** picks new notes, and **Back** returns to any of the last 16 rows.
-- **Drag a note** to change its pitch, and tap it to pin it, so Mutate leaves it alone.
-- **B plays A's notes,** under Channels, makes B read A's notes through its own rhythm.
-- **On the Digitone II,** slides need the track's play mode on MONO or MONO LEG. and
-  portamento on LEGATO ONLY.
+The drawing is one bar of the line on 25 keys, as it is heard:
 
-### Write your own notes
+- **Tap** an empty place to add a note, and a note to take it out. **Drag** a note to move it, or
+  its end to change its length. A note you place gets a small diamond and never moves by itself.
+- **A note drawn as an outline** was added by a change. Tap it to make it yours.
+- **The rows of squares** show where all four lines play, with as many squares as a line has steps. One
+  longer than a bar shows the 16 that play. Tap a name to open that line, and a square
+  to add or take out a hit.
+- **Dice** draws the line again with the same knobs, **Keep** makes the round that plays the one the
+  next ones start from, and **Undo** goes back up to 40 changes.
 
-**My notes**, on each line, plays up to 16 notes you write instead of the row. They start as a
-copy of a bar or two of what the line plays, and **Row** goes back to it. Your notes stay saved.
+| Page      | What it is for |
+| --------- | -------------- |
+| **Shape** | A generator: a few pitches that turn over a rhythm of another length |
+| **Keys**  | Which notes the line may play over each chord |
+| **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
 
-- **Press a key** to write the chosen note, and it moves on to the next. Hold a note's knob
-  while you press a key to write that one and stay where you are.
-- **Write** has a knob for each note. Drag it to walk up or down the scale. A double tap makes it
-  a rest, or a note again.
-- **More** has the same knobs for how many 16ths each one lasts. Notes play one after another,
-  so the loop is as long as all of them together, up to 8 bars. A loop that isn't whole bars
-  drifts against the other parts.
-- **Core** has the knobs of the row that also work here. **Loops** sets how many of your notes
-  play before they start again: at 5 of 10, only the first five do, with the rests after them.
-  **Line up** starts them over at the next bar. Gate at 60 plays each length in full.
-  Above it, a note rings over the rests after it.
-- **Add** copies the chosen note after itself, **Delete** closes the gap, and **Pin** keeps Mutate
-  away from it. **Back** undoes the last 16 changes.
-- **The numbers on the keys** count from the root of the key.
-- **Chords move Line A** and **Line B,** under Channels, say what your notes do while the Chords tab plays. Off, they stay at the
-  pitch you wrote while the chords change under them. On, they are steps up and down from each
-  chord's root, so the whole line moves with it. Transpose, Register and Key move them either way.
-- **The keyboard is the 25 keys around the line's Register,** and every note stays on it. The keys
-  can write notes outside the scale too.
-- **A MIDI keyboard** connected to the phone or computer writes notes too, while My notes is open.
-  If it arrives through the box's port, choose its channel under **MIDI keyboard** under Channels.
+| Knob of Shape          | What it does |
+| ---------------------- | ------------ |
+| Notes                  | How many pitches there are before they come again. At 1 it is a pulse |
+| Spread                 | How far apart they lie, from one note to the full 25 keys |
+| Path                   | How they are ordered: up, down, both, in jumps, step by step, or anywhere |
+| Each                   | How many hits stay on a pitch before the next |
+| Octave                 | Moves the 25 keys and the line |
+| Color                  | From the chord's own notes, through the scale, to the open notes around it |
+| Chords                 | What happens when the chord changes: never move, soften clashes, only chord notes, or go with them |
+| Dice                   | Turn for another draw, and back for the one before |
+| Hits, Even             | How many hits, and how evenly they are spread |
+| Length, Later          | How long the line is before it starts over, and how many steps later it starts |
+| Hold, Accents          | From short to held, and how many loud hits over their own loop |
+| Change                 | How much is new each round. At 0 the line repeats |
+| Listens                | Keeps to its own rhythm, or between the hits of the other lines |
+
+**Keys has a 25-key keyboard for each chord of the loop.** The chord's notes are tinted and numbered from its
+root, and a dot above marks each note of its scale. Tap a chord's name to open and hear it.
+
+- **Light the keys the line may play** while that chord is there, as many as you like and
+  in any order. Tap one again to take it out. **Chord**, **Scale** and **None** light many at once, for the open
+  chord or for every chord. A chord with none lit plays from the knobs of Shape.
+- **The knobs** are those of Shape that say how the line goes through the lit notes. Notes is how long the
+  pattern is, and Path its order. Change draws on the lit notes too. Spread, Color and Chords have no say
+  over a chord with notes lit.
+- **The lit notes go with their chord** when you move, copy or change it. They count where the chords are,
+  also while the chords are silent.
+
+A MIDI keyboard connected to the phone or computer lights the keys of the open chord while this page is open. If it arrives
+through the box's port, choose its channel under **MIDI keyboard** under Channels.
 
 ## Record into the box
 
@@ -220,7 +279,7 @@ Then, whenever a part is ready:
 
 - **Old notes stay on steps the new part doesn't use,** and no MIDI message clears them.
   Hold **NO** and the track's TRIG key for one loop to erase them, then record.
-- **The box records everything it hears,** so tapped chords, Doors and Start are recorded
+- **The box records everything it hears,** so tapped chords, ideas and Start are recorded
   too while live recording is on.
 - **Timing:** a take uses the device's Send notes setting. At 0, a note leaves the page only
   after its step's clock has arrived, so it records on its step without quantizing. Setting
@@ -231,8 +290,8 @@ Then, whenever a part is ready:
   box keeps one length for all the notes of a step. A voice that lingers is recorded from
   where it arrives. The Play knobs are recorded as you hear them. After a take, Melodics keeps following
   the chords.
-- **Drums:** a take is what the lines would play at that place in the song, with Drop,
-  Accent and Polymeter as they fall. The box then repeats exactly that.
+- **Drums:** a take is what the lines would play at that place in the song, with every
+  change as it falls. The box then repeats exactly that.
 - **Melodics and Drums:** the menu beside Record sets the bars. Mute a line to leave it out.
 - **If the box restarts or the page is hidden** during a take, it waits and starts over.
 
@@ -241,17 +300,16 @@ Then, whenever a part is ready:
 A controller with 16 knobs, such as the OXI E16, can turn the page's knobs. It is
 optional. Once one is connected, **Knob controller** at the bottom of the page picks it.
 
-| Channel | Knobs |
-| --- | --- |
-| 1 | Drums, all lines: 1 to 6 |
-| 2 | Melodics line A: 1 to 16, in the page's order |
-| 3 | Melodics line B: 1 to 16 |
-| 4 | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
-| 5 | Chords, Write: 1 to 16 |
-| 6 | Mix: mutes, on every tab |
-| 7, 8 | Melodics, your notes on line A and on line B: turn to change the note, press for a rest or a note |
-| 9, 10 | Melodics, the lengths of those notes, for line A and line B |
-| 11 | Drums, Write: 16 steps of the open line. Turn for silent, ghost, hit or accent; press to write or silence |
+| Channel | Knobs                                                                                                                            |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 1       | Drums, Chaos: 1 to 8, in the page's order                                                                                        |
+| 2       | Melodics line A: 1 to 16, as on [an E16](#show-the-knobs-on-an-oxi-e16)                                                          |
+| 3       | Melodics line B: 1 to 16                                                                                                         |
+| 4       | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
+| 5       | Chords, Write: 1 to 16                                                                                                           |
+| 6       | Mix: mutes, on every tab                                                                                                         |
+| 7, 8    | Melodics, the notes of the bar on line A and on line B: turn to change the note, press to take it out                            |
+| 9, 10   | Melodics, the lengths of those notes, for line A and line B                                                                      |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
   in order.
@@ -259,7 +317,7 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
   sends its values back so the controller can follow. If it can't, a knob takes over once
   it reaches the page's value, so nothing jumps.
 - **Learn presses** sets up pressing the knobs: press each one in order. A press resets
-  its knob. Pressing Mutate on Melodics locks the row, and pressing it again lets it move. On
+  its knob. On
   the Write page a press does what a double tap does on the page.
 - **The Write page works best with steps,** because its knobs have no ends. With positions,
   every four are one step, and a knob stops at its own end.
@@ -280,54 +338,30 @@ OXI's firmware. Nothing is installed on it, and its own scene comes back when yo
 off or close the page. Chrome asks for one more permission the first time. Use the E16's
 first USB port.
 
-| Do | What happens |
-| --- | --- |
-| Turn a knob | Changes its value, shown at the top of the screen |
-| Tap a knob | Its own action, such as choosing a line |
-| Hold a knob | Resets it |
+| Do            | What happens                                                                   |
+| ------------- | ------------------------------------------------------------------------------ |
+| Turn a knob   | Changes its value, shown at the top of the screen                              |
+| Tap a knob    | Its own action, such as choosing a line                                        |
+| Hold a knob   | Resets it                                                                      |
 | Hold and turn | Its second value, when it has one. **More** has the same values as plain knobs |
-| Tap Shift | Goes between playing and writing |
-| Hold Shift | Shows the map. Press a knob to go there |
+| Tap Shift     | Goes between playing and writing                                               |
+| Hold Shift    | Shows the map. Press a knob to go there                                        |
 
-| Map | | | |
-| --- | --- | --- | --- |
-| Drums | Melodics | Chords | Mix |
-| Core | Write | More | |
-| Play this tab, or stop it | Record this tab | Play every tab, or stop them | |
+| Map                       |                 |                              |     |
+| ------------------------- | --------------- | ---------------------------- | --- |
+| Drums                     | Melodics        | Chords                       | Mix |
+| Core                      | Write           | More                         |     |
+| Play this tab, or stop it | Record this tab | Play every tab, or stop them |     |
 
-On Drums, the knobs shape the open line. Tap 5, 6, 7 or 8 for lines 1 to 4, and the open line
-again for all lines. Turning 8 reaches the others. Writing shows 16 steps of the line, and
-12 picks which when it is longer. Turn for silent, ghost, hit or accent, or tap to write and silence.
-
-| Drums | | | |
-| --- | --- | --- | --- |
-| 1 Density, tap to mute | 2 Shift, tap for 0 | 3 Loops, tap to line them up | 4 Drop |
-| 5 Swing, tap for line 1 | 6 Accent, tap for line 2 | 7 Pad the line plays, tap for line 3 | 8 Line, tap for line 4 |
-| 9 New hits | 10 Undo | 11 Clear | 12 Bar to write, on lines over 16 steps |
-| | 14 Copy this beat to the other | 15 Morph, tap for beat A or B | |
-
-On Melodics, tap 5 for line A or 6 for line B. While a row plays, tap 9 for a new row and 10 to
-go back. While your own notes play, tap 1 to mute, 9 to return to the row and 10 to undo. Turn 3
-for Loops, or tap it to line them up. Polymeter is on 11. Writing has a knob for each note: turn
-for the note, tap for a rest or a note, hold and turn for its length, and hold to pin it. **More**
-has the lengths. The first turn starts your notes from what the row plays.
+**Core is the Shape page** of each tab, with every knob in the same place as on the screen. **Write** is
+Chaos on Drums, a knob for each note of the bar on Melodics, and Pulse on Chords. On a note, turn for the
+pitch, tap to take it out, hold and turn for its length, and hold to pin it. Play, Anchor, React, Patterns
+and the pages with ideas need the screen.
 
 - **Not tried on a real E16 yet.** It was built from OXI's protocol and tested against a
   simulated one. If the E16 doesn't answer, its plain scene goes on working as above.
 - **Over Bluetooth** the message with the names may be too long for some adapters. The rings
   and knobs still work, and the page shows the names.
-
-On **Chords** the first page has these. Spread, Linger, Shade, Drift and Voices are the
-second values of Register, Strum, Color, Pace and Gate.
-
-| | | | |
-| --- | --- | --- | --- |
-| Hits. Tap: mute | Start. Tap: chords wait for a hit, or are also struck as they start | Span. Tap: back to 16 | Drop |
-| Swing | Accent | Gate | Strum |
-| Mutate | Undo: tap or turn left | Push | Pace |
-| Color | Register | | Keep: tap |
-
-Steps of the row are tapped in on the page.
 
 ## Timing
 
@@ -348,7 +382,7 @@ The Chords tab builds a loop of one to eight chords and plays it on your synth. 
 page makes no sound itself, and says so when no synth is connected. Set the synth's
 track to play chords, and its channel to the tab's, 4 to start with.
 
-Two views show the same loop, and the switch above them changes between them and the tools:
+Two views show the same loop, and the switch above them changes between them:
 
 - **Pianos:** three of 25 keys, like a small keyboard: melody, harmony and bass. Each names
   its range, so you can set yours to the same octave.
@@ -394,82 +428,56 @@ While the loop plays, the Melodics tab follows its chords, muted or not.
 - **The numbers on the keys** count from the chord's root, such as 1, ♭3 and 5.
 - **Melody** lights what the Melodics tab plays, brighter on a note of the chord. The numbers mark
   the chord's notes, so you can play along.
-- **The octave follows the selected chord.** − and + move it until you select another. A note
-  past the 25 keys is named beside the range, and always sounds where it was written.
-- **While the loop plays,** the pianos show what sounds, except on the Write page.
+- **The octave follows the selected chord.** − and + move it until you select another. An arrow
+  beside the piano's name says that a note lies past the 25 keys. It always sounds where it was written.
+- **While the loop plays,** the pianos stay on the chord you chose, and the line over the chord names shows
+  which one sounds.
 
-### Hits
+### Pages
 
-The row of hits says when chords are struck, and the chords under it say what is struck.
-They are two separate loops. The marks under the chord names show every strike.
+Turn a chord by ear on **Shape**, then tap **Ideas for the next**. On **Write**, **Shape** and the
+chord's name goes back.
 
-- **With no hits,** each chord is struck once, as it starts.
-- **Tap a step** to put a hit there or take it out, or turn **Hits** to spread up to 16 as
-  evenly as they fit. The line under the row counts the steps between them, such as 3 3 4 3 3.
-  Turning Hits clears what you tapped.
-- **Start** moves the whole row later.
-- **Span** is how many steps the row has, from 2 to 32. A row of 10 over a loop of 64 lands
-  on the chords in a new place each time round, and the page says when they line up again.
-- **New chords too** strikes every new chord as it starts, with the hits in between. Off, a new
-  chord is heard at the next hit, and the one before rings until then, so a chord can come in
-  late or be passed over.
-- **Push** changes the chords up to 8 steps early or late against the bar, while the hits
-  stay where they are. +2 is an 8th early.
-- **Record** goes on until the hits and the chords line up again if that fits in 8 bars, and
-  otherwise lasts one loop.
+| Page      | What it is for |
+| --------- | -------------- |
+| **Shape** | 16 knobs for the open chord, or for **Every chord** at once |
+| **Write** | Ideas, one chord at a time. A tap plays one, another keeps it |
+| **Pulse** | When the chords are struck |
 
-### Doors and other tools
+| Knob of Shape    | What it does to the open chord |
+| ---------------- | ------------------------------ |
+| Voice 1 to 4, Bass | Moves one note. A tap pins it, so nothing else moves it |
+| Root             | Another root, with the nearest notes |
+| Color            | From bare to rich: the chord types on its root |
+| Shade            | The same chord from darker and brighter scales |
+| Register, Spread | Turns the voices over, one at a time, and lays them from close to wide |
+| Shift            | Moves the whole shape |
+| Linger           | How long the voice you touched last stays on the chord before. The knob says which |
+| Length, Strum    | How long it lasts, and its voices one after the other |
+| Chord, Add chord | Which chord is open, and a copy of it to go on from |
 
-| Tool | What it does to the selected chord |
-| --- | --- |
-| Doors | Moves out of the chord before, from near, sharing two notes, to farthest, sharing none. Tap one to hear the move, then Keep |
-| Shade | The same chord from darker and brighter scales, around its root or in the project's key |
-| Color | The chord types on its root, from bare to clouded, or any root and type |
-| Bass | Other bass notes under it. Hold puts its bass under every chord |
-| Line | Walks one voice down or up through the chords after it, or holds it, and finds chords that hold each note |
-| Bridge | Puts chords between it and another one, each a small step on. They share its time, so the loop keeps its length |
-| Shift | Moves the whole shape, with the bass or without |
+With **Every chord**, the same places do the same to all of them while the loop plays. **Keep** writes
+that into the loop. Going back to one chord, or to Write, keeps it too.
 
-They are on the page called **Doors**, beside the pages of knobs, next to the pianos. Doors, Line and Bridge are shown
-and heard first, and change the loop only when you tap Keep, below them.
+**Write has three parts.** **This chord** puts another in its place. **Next chord** lists places to go
+from here, in rows: ambiguous, close, darker, along a line, a shape that slides, outside the key, and the
+way back. **Whole loop** changes every chord at once. Each idea says what it does and why it works.
+Nothing is looked up. The page works the ideas out from the notes you have, by the rules in
+`src/tabs/chords/ideas.ts`, again after every change.
 
-### Knobs
+| Knob of Pulse | What it does |
+| ------------- | ------------ |
+| Hits, Loop    | How many strikes, and the steps before they start over |
+| Even, Shift   | How evenly they are spread, and how many steps later they start |
+| Change        | How much is new each bar |
+| Apart         | Splits the voices between the strikes |
+| Ring, Echo    | How long a strike lasts, and how often it repeats |
+| Push          | Chords before or after the beat |
+| Dice          | Turn for another rhythm |
 
-**Write** changes the selected chord. A double tap undoes its last
-change, except on the voices and Bass, where it pins the note, on Chord, which it plays, on
-Reach, which it puts back, and on Door and Line, which it keeps.
+Tap a step under the chords to strike there. With no hits, each chord is held from its start.
 
-| | | | |
-| --- | --- | --- | --- |
-| Voice 1, the lowest | Voice 2 | Voice 3 | Voice 4 |
-| Bass | Shade | Color | Shift |
-| Chord: which is selected | Door | Reach: how far doors go | Register: the lowest voice over the top, or back |
-| Line, for the selected voice | Spread: from close to wide | Linger: how long the selected voice stays on the chord before | Length |
-
-**Core** and **More** move the whole loop while it plays, and change what you wrote only when
-you tap **Keep**. While the loop plays, or a knob changes its notes, the piano and the roll show
-what sounds and can't be edited. With every knob at its start the loop plays as written.
-
-| Knob | What it does |
-| --- | --- |
-| Hits, Start, Span, Push | Say when chords are struck, under [Hits](#hits) |
-| Drop | Leaves strikes out |
-| Swing, Accent | Delays every second step, and how much quieter the strikes inside a chord are |
-| Gate, Strum | From short to held, and each voice after the one below |
-| Mutate | Now and then goes through a door for one chord |
-| Pace | Half, normal or double speed |
-| Color, Register | The same as in Write, for every chord |
-| More: Voices | Four, three or two over the bass |
-| More: Linger | The inner voices arrive late |
-| More: Drift | Each voice slowly out of tune |
-| More: Shade, Spread | From dark to bright in the key, and from close to wide |
-
-**Keep** writes the chords as they sound now into the loop, and puts Color, Spread, Register,
-Shade and Mutate back. It sounds the same, and now you can edit it and turn those knobs
-again from there. Undo takes it back, with the knobs.
-
-Drift bends pitch, so it assumes the synth's bend range is two semitones. At half speed a
-loop takes twice its bars, and so does Record.
+Drift bends pitch, so it assumes the synth's bend range is two semitones.
 
 ## Findings
 

@@ -41,15 +41,3 @@ export function drumFor(name: string): { label: string; pad: number } {
   if (plain === name || !Object.hasOwn(DRUMS, plain)) return { label: name, pad: 0 };
   return { label: `${DRUMS[plain].label} ${name.slice(-1)}`, pad: DRUMS[plain].pad };
 }
-
-const KICK = 0;
-const BACKBEAT = 1;
-const HATS = 2;
-const OTHERS = 3;
-/** Which of the four kinds of generated line suits a drum. Lines without a name take turns. */
-export function roleFor(name: string | null, index: number): number {
-  if (name === null) return index % 4;
-  if (/^BD/.test(name)) return KICK;
-  if (/^(SD|SN|CP|RS)/.test(name)) return BACKBEAT;
-  return /^(CH|OH|RD|SH|MA|TB|CA)\d?$/.test(name) ? HATS : OTHERS;
-}

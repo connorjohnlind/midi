@@ -1,111 +1,385 @@
-/* Same columns as a 16-step row, so the lanes line up. */
-.notes-lane {
+.bar-now {
+  align-self: center;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.bar-now small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.melody-canvas {
   display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: var(--step-gap);
-  margin-bottom: 4px;
+  gap: 12px;
+}
+/* Every line over a few bars. Its bars are buttons. */
+.overview {
+  display: grid;
+  grid-template-columns: var(--lane-name) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.overview > div {
+  position: relative;
+  display: grid;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.overview button {
+  padding: 2px 5px;
+  border: 0;
+  border-right: 1px solid var(--bg);
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1;
+  display: grid;
+  align-content: start;
+  justify-content: start;
+  cursor: pointer;
+}
+.overview .open {
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
+}
+.overview [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.overview svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: rgb(255 255 255 / 0.28);
+  pointer-events: none;
+}
+.overview .own {
+  fill: var(--accent);
+}
+.overview .start {
+  fill: #7dd3fc;
+  opacity: 0.6;
+}
+.overview .now {
+  fill: var(--text-primary);
+}
+
+/* One bar on 25 keys. Its steps line up with the rows of squares under it. */
+.roll {
+  --row: calc(var(--roll-height, 210px) / var(--rows));
+  display: grid;
+  grid-template-columns: var(--lane-name) minmax(0, 1fr);
+  gap: 8px;
+}
+.roll-names {
+  display: grid;
+  grid-auto-rows: var(--row);
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: var(--row);
+}
+.roll-names .root {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.roll-grid {
+  position: relative;
+  display: grid;
+  grid-auto-rows: var(--row);
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-hover);
+  cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.notes-lane button {
-  position: relative;
-  height: var(--notes-height, 96px);
-  padding: 0;
-  border: 0;
-  border-top: 10px solid transparent;
-  border-radius: 4px;
-  outline: 1.5px solid var(--border);
-  outline-offset: -1.5px;
-  background: none;
-  cursor: ns-resize;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.notes-lane i {
+.roll-grid::after {
   position: absolute;
-  right: 0;
-  left: 0;
-  height: 10px;
-  border-radius: 4px;
-  background: rgba(124, 107, 248, 0.48);
+  inset: 0;
+  background:
+    repeating-linear-gradient(to right, rgb(255 255 255 / 0.13) 0 1px, transparent 1px 25%),
+    repeating-linear-gradient(to right, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 6.25%);
+  content: "";
+  pointer-events: none;
 }
-.notes-lane .now {
-  background: var(--surface-hover);
+.roll-grid > div {
+  border-bottom: 1px solid var(--bg);
 }
-.notes-lane .sounding i {
-  background: var(--text-primary);
+.roll-grid > .tone {
+  background: rgb(255 255 255 / 0.075);
 }
-.notes-lane .pinned {
-  outline-color: var(--text-secondary);
-}
-.written {
-  display: grid;
-  gap: 8px;
-}
-.written div {
-  position: relative;
-  border-radius: 4px;
-  background: repeating-linear-gradient(to right, var(--surface-hover) 0 1px, transparent 1px 25%);
-}
-.written b {
+.roll-grid > :is(b, i, s) {
   position: absolute;
-  overflow: hidden;
-  padding-left: 2px;
-  border-right: 1px solid var(--surface);
+  pointer-events: none;
+}
+.roll-grid > :is(b, i) {
+  height: calc(var(--row) - 1px);
   border-radius: 4px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 9px;
-  font-weight: 600;
-  line-height: 14px;
-  white-space: nowrap;
 }
-.written .sounding {
-  background: var(--text-primary);
-  color: var(--bg);
-}
-.written .playhead {
-  position: absolute;
+.roll-grid > s {
   top: 0;
   bottom: 0;
   width: 6.25%;
-  background: var(--surface-hover);
+  background: rgb(255 255 255 / 0.1);
 }
-.written u {
+/* Where the line starts over. */
+.roll-grid > q {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 4px;
-  outline: 1.5px solid var(--accent);
-  outline-offset: -1.5px;
+  width: 2px;
+  background: #7dd3fc;
+  opacity: 0.6;
+  pointer-events: none;
+  quotes: none;
 }
-.phrase-info,
-.phrase-empty {
+.roll-grid > i {
+  border: 1px solid rgb(255 255 255 / 0.28);
+}
+.roll-grid > b {
+  z-index: 1;
+  border-right: 1px solid var(--bg);
+  background: color-mix(in srgb, var(--accent) 65%, var(--bg));
+}
+.roll-grid > .accent {
+  background: var(--accent);
+}
+.roll-grid > .added {
+  border: 1.5px solid var(--accent);
+  background: none;
+}
+.roll-grid > .sounding {
+  background: var(--text-primary);
+}
+.roll-grid em {
+  position: absolute;
+  top: calc(50% - 2.5px);
+  left: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.roll-grid .stray {
+  border-radius: 50%;
+  opacity: 0.75;
+}
+.roll-grid .sounding em {
+  background: var(--accent);
+}
+.roll-grid p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  color: var(--text-secondary);
+  pointer-events: none;
+  place-content: center;
+}
+
+.melody-page {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.melody-page button {
+  min-width: 0 !important;
+  padding-inline: 4px !important;
+}
+.melody-page > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.melody-page h2 {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.melody-page header button {
+  width: 72px;
+}
+.melody-page p {
+  min-height: 48px;
   color: var(--text-secondary);
   font-size: 12px;
+  line-height: 16px;
+  text-wrap: pretty;
 }
-.phrase-info {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
+.melody-page em {
+  color: #a99dff;
+  font-style: normal;
 }
-.phrase-empty {
+.moves-list {
   display: grid;
-  height: 72px;
-  place-content: center;
-  text-align: center;
-}
-.phrase-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+.moves-list button {
+  display: grid;
+  padding: 7px 8px !important;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 13px/17px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.moves-list button:hover {
+  border-color: var(--border-hover);
+}
+.moves-list button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.moves-list :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.moves-list small {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+}
+.moves-list svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin-top: 4px;
+}
+.moves-list rect {
+  fill: var(--border-hover);
+}
+.moves-list .new {
+  fill: var(--accent);
+}
+.touch-keys {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+/* Quick choices of notes, for one chord or for all. */
+.choose {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.touch-keys .knob-panel {
+  grid-template-rows: repeat(2, var(--knob-row));
+}
+@media (max-width: 799px) {
+  .choose {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .choose > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+/* A keyboard for each chord, under the dots of its scale. */
+.chord-keys {
+  display: grid;
+  gap: 2px;
+}
+.chord-key {
+  display: grid;
+  grid-template-columns: var(--lane-name) minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+.chord-key > button {
+  height: var(--keyboard-height);
+  padding: 0 !important;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: 600 12px/1.2 var(--font-sans);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.chord-key.open > button {
+  color: var(--accent);
+}
+.chord-key.open .keyboard {
+  border-color: var(--accent);
+}
+/* The chord that plays. */
+.chord-key.now > button::after {
+  content: " ●";
+}
+.chord-keys {
+  --keyboard-height: 64px;
+}
+.chord-keys:has(> :only-child) {
+  --keyboard-height: 120px;
+}
+.chord-key .tone.white {
+  background: color-mix(in srgb, var(--accent) 9%, var(--white-key));
+}
+.chord-key .tone.black {
+  background: color-mix(in srgb, var(--accent) 10%, #0a0a10);
+}
+.chord-key .tone {
+  color: var(--text-secondary);
+}
+.chord-key .keyboard .on {
+  background: color-mix(in srgb, var(--accent) 75%, #111113);
+}
+.chord-key .keyboard .black.on {
+  box-shadow: 0 0 0 1.5px #111113;
+}
+/* As the roll shows what sounds. */
+.chord-key .keyboard .on.full {
+  background: var(--text-primary);
+  color: #111113;
 }
 @media (min-width: 800px) {
-  .phrase-keys .keyboard {
-    --keyboard-height: 112px;
+  .roll {
+    --roll-height: 380px;
   }
-  .notes-lane {
-    --notes-height: 236px;
+  .roll-names {
+    font-size: 12px;
+  }
+  .chord-keys {
+    --keyboard-height: 80px;
+  }
+  /* Shorter under the knobs. */
+  .knob-panel ~ .chord-keys {
+    --keyboard-height: 72px;
+  }
+  .chord-keys:has(> :nth-child(5)) {
+    --keyboard-height: 48px;
+  }
+  .chord-keys:has(> :only-child) {
+    --keyboard-height: 240px;
+  }
+  .moves-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .moves-list svg {
+    height: 33px;
+  }
+}
+@media (min-width: 1200px) {
+  .touch-keys .knob-panel {
+    grid-template: var(--knob-row) / repeat(8, minmax(0, 1fr));
   }
 }

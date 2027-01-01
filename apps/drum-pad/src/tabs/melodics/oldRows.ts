@@ -1,6 +1,50 @@
-/** The melodics rules: short loops of different lengths read one row of notes. Pure functions, so the same input always gives the same line. */
-import type { Chord } from "./harmony.ts";
-import { euclid, mix, random, STEPS } from "./rhythm.ts";
+/**
+ * The rows of notes that melodies were made of before they were written tunes, read as the notes they played. The
+ * rules below are the ones those rows were made for and only serve to play them as they were, so they never change.
+ */
+import { type Chord, euclid, mix, mod, moveBy, random, STEPS, type WrittenLine } from "@connorjohnlind/midi";
+
+/** As long as a pattern of a box can be. */
+const MOST_STEPS = 128;
+const SLIDE_REACH = 4;
+/** How many steps of silence a row may end with before it counts as held. */
+const LONGEST_NOTE = 16;
+
+export type OldRow = { row: Row; knobs: Knobs; everyHit?: boolean };
+
+/** What a row plays over a chord, from the start of the song until it repeats or a pattern is full. */
+export function writeRow(
+  { row, knobs, everyHit }: OldRow,
+  chord: Pick<Chord, "root" | "tones" | "scale">,
+): WrittenLine {
+  const all = Array.from({ length: MOST_STEPS }, (_, step) => noteAt(row, knobs, step, chord, everyHit));
+  const keyOf = (note: LineNote | null) => (note ? `${note.note} ${note.accent} ${note.slide}` : "");
+  const steps = [1, 2, 4, 8]
+    .map((bars) => bars * STEPS)
+    .find((length) => all.every((note, step) => keyOf(note) === keyOf(all[step % length])))!;
+  const played = all.slice(0, steps).filter((note) => note !== null);
+  const notes = played.map((now, i) => {
+    const gap = (played[i + 1]?.step ?? steps + played[0].step) - now.step;
+    const slides = now.slide && gap <= SLIDE_REACH;
+    const length = slides ? gap : Math.max(1, Math.round(Math.min(lengthOf(knobs.gate), gap, LONGEST_NOTE)));
+    return { step: now.step, note: now.note, length, velocity: velocityOf(now, knobs.accent) };
+  });
+  return { steps, notes };
+}
+
+/** In steps: very short, through two steps halfway, to held until the next note. */
+function lengthOf(gate: number): number {
+  if (gate === 1) return Infinity;
+  return gate < 0.5 ? 0.25 + 3.3 * gate : 2 + (gate - 0.5) * 8;
+}
+
+function velocityOf({ step, accent }: LineNote, amount: number): number {
+  const uneven = ((step * 7919) % 17) / 17 - 0.5;
+  const level = 0.45 + (accent ? 0.55 : -0.2) * amount + uneven * 0.12 * amount;
+  return Math.max(1, Math.min(127, Math.round(level * 127)));
+}
+
+// The old rules
 
 /** Lane lengths for each Polymeter position. `touch` is shared by the slide and octave lanes. */
 const LENGTHS = [
@@ -14,17 +58,15 @@ const LENGTHS = [
 ];
 /** Bars between slow ticks for each Pace position. */
 const PACE = [16, 8, 4, 2, 1, 0.5];
-const MOST_CELLS = 12;
 const MOST_PITCHES = 8;
 const FIFTH = 7;
 const OCTAVE = 12;
 
-export type KnobId =
+type KnobId =
   | "density"
   | "shift"
   | "polymeter"
   | "drop"
-  | "swing"
   | "accent"
   | "gate"
   | "slide"
@@ -32,19 +74,16 @@ export type KnobId =
   | "range"
   | "order"
   | "register"
-  | "mutate"
   | "transpose"
   | "pace"
   | "chords";
 /** Every knob runs from 0 to 1. */
-export type Knobs = Record<KnobId, number>;
+type Knobs = Record<KnobId, number>;
 
 /** Random numbers from 0 to 1, not notes. The knobs and the chord decide what they mean. */
-export type Row = {
+type Row = {
   seed: number;
   cells: number[];
-  /** Cells that Mutate leaves alone. */
-  pins?: number[];
   pitches: number[];
   octaves: number[];
   slides: number[];
@@ -52,75 +91,21 @@ export type Row = {
   hits: number;
 };
 
-export type LineNote = {
+type LineNote = {
   step: number;
   cell: number;
   note: number;
   accent: boolean;
   slide: boolean;
-  /** Set for notes with a length of their own. In steps: how long it sounds, and how far a slide would reach. */
-  own?: { length: number; reach: number };
 };
 
-export const START: Knobs = {
-  density: 0.5,
-  shift: 0,
-  polymeter: 0.35,
-  drop: 0,
-  swing: 0,
-  accent: 0.5,
-  gate: 0.3,
-  slide: 0.15,
-  notes: 0.45,
-  range: 0.5,
-  order: 0,
-  register: 0.3,
-  mutate: 0,
-  transpose: 0,
-  pace: 0.4,
-  chords: 0.4,
-};
-
-export const lengthsOf = (knobs: Knobs) => pick(LENGTHS, knobs.polymeter);
-export const barsPerTick = (knobs: Knobs) => pick(PACE, knobs.pace);
-export const pitchCount = (knobs: Knobs) => 1 + Math.round(knobs.notes * (MOST_PITCHES - 1));
-export const shiftSteps = (knobs: Knobs) => Math.round(knobs.shift * (STEPS - 1));
-
-/** How many bars pass before every lane lines up again. */
-export function cycleBars(knobs: Knobs): number {
-  return Object.values(lengthsOf(knobs)).reduce((all, length) => (all / gcd(all, length)) * length, STEPS) / STEPS;
-}
-
-export function newRow(seed: number): Row {
-  const fill = (length: number, salt: number) => Array.from({ length }, (_, i) => random(seed, salt, i));
-  return {
-    seed,
-    cells: fill(MOST_CELLS, 1),
-    pitches: [0, ...fill(MOST_PITCHES, 2).slice(1)],
-    octaves: fill(8, 3),
-    slides: fill(8, 4),
-    moves: [
-      0,
-      ...fill(4, 5)
-        .slice(1)
-        .map((value) => value * 2 - 1),
-    ],
-    hits: 5 + Math.floor(random(seed, 6) * 6),
-  };
-}
-
-/** At a slow tick, may rewrite one cell. `tick` counts up, and the same count always does the same. Returns the same row when nothing changes. */
-export function mutate(row: Row, knobs: Knobs, tick: number): Row {
-  if (random(row.seed, 7, tick) >= knobs.mutate) return row;
-  const free = Array.from({ length: lengthsOf(knobs).notes }, (_, i) => i).filter((i) => !row.pins?.includes(i));
-  if (!free.length) return row;
-  const cells = [...row.cells];
-  cells[free[Math.floor(random(row.seed, 8, tick) * free.length)]] = random(row.seed, 9, tick);
-  return { ...row, cells };
-}
+const lengthsOf = (knobs: Knobs) => pick(LENGTHS, knobs.polymeter);
+const barsPerTick = (knobs: Knobs) => pick(PACE, knobs.pace);
+const pitchCount = (knobs: Knobs) => 1 + Math.round(knobs.notes * (MOST_PITCHES - 1));
+const shiftSteps = (knobs: Knobs) => Math.round(knobs.shift * (STEPS - 1));
 
 /** The on and off steps of every lane, for playing and for drawing. */
-export function lanesOf(row: Row, knobs: Knobs) {
+function lanesOf(row: Row, knobs: Knobs) {
   const { notes, mask, accent, touch } = lengthsOf(knobs);
   const octaveChance = (knobs.range - 0.5) * 1.2;
   return {
@@ -147,7 +132,7 @@ function gateOf(row: Row, knobs: Knobs): boolean[] {
 }
 
 /** How far the row is read ahead each step. Only jumps that reach every cell are offered. */
-export function strideOf(knobs: Knobs): number {
+function strideOf(knobs: Knobs): number {
   const { notes } = lengthsOf(knobs);
   return pick(
     Array.from({ length: notes - 1 }, (_, i) => i + 1).filter((jump) => gcd(jump, notes) === 1),
@@ -156,7 +141,7 @@ export function strideOf(knobs: Knobs): number {
 }
 
 /** Which of the row's pitches a cell plays. The first is the most common, the second half as common, and so on. */
-export function pitchOf(cell: number, count: number): number {
+function pitchOf(cell: number, count: number): number {
   const weights = weightsOf(count);
   let left = cell * weights.reduce((sum, weight) => sum + weight, 0);
   let index = 0;
@@ -164,28 +149,18 @@ export function pitchOf(cell: number, count: number): number {
   return index;
 }
 
-/** A cell value that plays one of the row's pitches: the opposite of `pitchOf`. */
-export function cellFor(index: number, count: number): number {
-  const weights = weightsOf(count);
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  return (weights.slice(0, index).reduce((sum, weight) => sum + weight, 0) + weights[index] / 2) / total;
-}
-
 function weightsOf(count: number): number[] {
   return Array.from({ length: count }, (_, i) => 1 / (i + 1));
 }
 
 /** Which cell is read after `position` moves of the row. */
-export function cellAt(position: number, knobs: Knobs): number {
+function cellAt(position: number, knobs: Knobs): number {
   const { notes } = lengthsOf(knobs);
   return ((position % notes) * strideOf(knobs)) % notes;
 }
 
 /** The pitch classes left at a Chords setting, from the chord's whole scale down to its root. */
-export function allowedNotes(
-  { root, tones, scale }: Pick<Chord, "root" | "tones" | "scale">,
-  chords: number,
-): number[] {
+function allowedNotes({ root, tones, scale }: Pick<Chord, "root" | "tones" | "scale">, chords: number): number[] {
   const above = (note: number) => mod(note - root, OCTAVE);
   const rank = (note: number) => {
     if (note === root) return 0;
@@ -202,7 +177,7 @@ export function allowedNotes(
  *
  * @param everyHit Whether the row waits during rests instead of moving on every step.
  */
-export function noteAt(
+function noteAt(
   row: Row,
   knobs: Knobs,
   step: number,
@@ -234,13 +209,12 @@ export function noteAt(
   };
 }
 
-/** Where Register puts a line, before the chord decides its home note. */
-export const registerNote = (knobs: Knobs) => Math.round(mix(28, 72, knobs.register));
 /** The chord's root closest to the line's register. */
-export const homeNote = (knobs: Knobs, chord: Pick<Chord, "root">) => nearest([chord.root], registerNote(knobs));
+const homeNote = (knobs: Knobs, chord: Pick<Chord, "root">) =>
+  nearest([chord.root], Math.round(mix(28, 72, knobs.register)));
 
 /** How many scale steps Transpose moves the line by. */
-export function transposeAt(row: Row, knobs: Knobs, step: number): number {
+function transposeAt(row: Row, knobs: Knobs, step: number): number {
   const move = row.moves[Math.floor(step / STEPS / barsPerTick(knobs)) % row.moves.length];
   return Math.round(move * knobs.transpose * 5);
 }
@@ -249,15 +223,6 @@ export function transposeAt(row: Row, knobs: Knobs, step: number): number {
 function hitsBefore(step: number, period: number, plays: (step: number) => boolean): number {
   const count = (length: number) => Array.from({ length }, (_, at) => plays(at)).filter(Boolean).length;
   return Math.floor(step / period) * count(period) + count(step % period);
-}
-
-/** Moves a note up or down by steps of a scale. */
-export function moveBy(note: number, degrees: number, scale: number[]): number {
-  for (let left = Math.abs(degrees); left > 0;) {
-    note += Math.sign(degrees);
-    if (scale.includes(mod(note, OCTAVE))) left--;
-  }
-  return note;
 }
 
 function nearest(pitchClasses: number[], target: number): number {
@@ -271,10 +236,6 @@ function nearest(pitchClasses: number[], target: number): number {
 
 function pick<T>(list: T[], amount: number): T {
   return list[Math.round(amount * (list.length - 1))];
-}
-
-export function mod(value: number, size: number): number {
-  return ((value % size) + size) % size;
 }
 
 function gcd(a: number, b: number): number {

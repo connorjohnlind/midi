@@ -14,18 +14,19 @@ const SYNC_CHECK_MS = 250;
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
 
-/** The step the song is on, or null when nothing plays or it isn't wanted. */
-export const useSongStep = (wanted: boolean): number | null => {
+/** The step that is heard, or null when nothing plays or it isn't wanted. */
+export const useSongStep = (wanted: boolean, every = 1): number | null => {
   const [step, setStep] = useState<number | null>(null);
   useEffect(() => {
     let frame = 0;
     const draw = () => {
-      setStep(wanted ? transport.stepAt(performance.now()) : null);
+      const now = wanted ? transport.stepAt(performance.now()) : null;
+      setStep(now === null ? null : now - (now % every));
       frame = requestAnimationFrame(draw);
     };
     draw();
     return () => cancelAnimationFrame(frame);
-  }, [wanted]);
+  }, [wanted, every]);
   return step;
 };
 

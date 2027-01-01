@@ -1,57 +1,70 @@
-import type { LineCells } from "@connorjohnlind/midi";
-import { type StepLevel, useValue } from "@connorjohnlind/ui";
+import { livingBar, type LivingHit, STEPS, type Why } from "@connorjohnlind/midi";
+import { useValue } from "@connorjohnlind/ui";
 import { Lane } from "../../components.tsx";
-import { useIsOn, useSongStep } from "../../hooks.ts";
-import { StepGrid } from "../../StepGrid.tsx";
-import { choose, type Level, levelOfCell, tapStepOf } from "./actions.ts";
-import { drumsPlayer, drumsTake, labelOf, originAt } from "./drums.ts";
-import type { DrumPart } from "./saved.ts";
+import { labelOf } from "./drums.ts";
+import { barNow, choose, kit, passAt, tap } from "./state.ts";
 
-const FILLS: Record<Level, StepLevel | undefined> = {
-  off: undefined,
-  ghost: "soft",
-  hit: "normal",
-  accent: "accent",
+export const WHYS: Record<Why, { label: string; words: string }> = {
+  home: { label: "Pattern", words: "from the pattern" },
+  changed: { label: "Changed", words: "changed" },
+  line: { label: "Reacts", words: "reacts to another line" },
+  echo: { label: "Echo", words: "echo" },
+  cut: { label: "Cut", words: "cut" },
+  tap: { label: "By hand", words: "by hand" },
 };
-const WORDS: Record<Level, string> = { off: "silent", ghost: "ghost", hit: "hit", accent: "accent" };
-
-type DrumLineProps = {
-  index: number;
-  part: DrumPart;
-  cells: LineCells["cells"];
-  isChosen: boolean;
-  /** What a tap writes. */
-  pen: Level;
-};
-
-/** One line of the beat. Tap its name to choose it, or a step to write there. */
-export const DrumLine = ({ index, part, cells, isChosen, pen }: DrumLineProps) => {
-  const isOn = useIsOn(drumsPlayer);
-  const { phase } = useValue(drumsTake.state);
-  const step = useSongStep(isOn || phase === "recording");
-  const label = labelOf(part, index);
+/**
+ * One line as it plays: as many squares as it has steps, 16 to a row, from where it starts over. The color says why a
+ * hit is there, and its height how loud it is.
+ */
+export const DrumLine = ({ index, current }: { index: number; current: number | null }) => {
+  const now = useValue(kit);
+  const { beat, parts, chosen } = now;
+  const { muted } = parts[index];
+  const length = beat.lengths[index];
+  const name = labelOf(parts[index]);
+  const steps = passAt(now, index, current ?? 0);
   return (
     <Lane
-      name={label}
-      text={part.muted ? "muted" : `${cells.filter(({ hit }) => hit).length} in ${cells.length}`}
-      isChosen={isChosen}
+      name={name}
+      text={muted ? "muted" : length === STEPS ? "" : `${length} steps`}
+      isChosen={index === chosen}
       onChoose={() => choose(index)}
     >
-      <StepGrid
-        label={`Steps of ${label}`}
-        steps={cells.map((cell, at) => {
-          const level = levelOfCell(cell);
-          const isWritten = cell.written !== null;
-          return {
-            level: FILLS[level],
-            label: `${label}, step ${at + 1}, ${WORDS[level]}${isWritten ? ", written" : ""}`,
-            hasDot: isWritten,
-          };
-        })}
-        current={step === null ? null : (step - originAt(step)) % cells.length}
-        muted={part.muted}
-        onTap={(at) => tapStepOf(index, at, pen)}
-      />
+      <div className={muted ? "drum-line muted" : "drum-line"} role="group" aria-label={`Steps of ${name}`}>
+        {steps.map(({ bar, step }, place) => (
+          <Square
+            key={place}
+            hit={livingBar(beat, bar)[index][step]}
+            label={`${name}, step ${place + 1}`}
+            isNow={step === current && bar === barNow(now)}
+            hasDot={beat.taps[index][place] !== undefined}
+            onTap={() => tap(index, bar, step)}
+          />
+        ))}
+      </div>
     </Lane>
   );
 };
+
+type SquareProps = {
+  hit: LivingHit | null;
+  label: string;
+  isNow: boolean;
+  hasDot: boolean;
+  onTap: () => void;
+};
+const Square = ({ hit, label, isNow, hasDot, onTap }: SquareProps) => (
+  <button
+    type="button"
+    className={isNow ? "now" : undefined}
+    aria-pressed={hit !== null}
+    aria-label={`${label}, ${hit ? WHYS[hit.why].words : "silent"}`}
+    onClick={onTap}
+  >
+    <span>
+      {hit && <i className={hit.why} style={{ height: `${28 + (hit.velocity / 127) * 72}%` }} />}
+      {hit?.roll && <small>{hit.roll.hits}</small>}
+      {hasDot && <b />}
+    </span>
+  </button>
+);

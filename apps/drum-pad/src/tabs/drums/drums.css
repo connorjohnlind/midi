@@ -1,0 +1,290 @@
+.drum-lines {
+  gap: 14px;
+}
+.drum-line {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  margin: calc(var(--step-gap) / -2);
+}
+.drum-line.muted {
+  opacity: 0.4;
+}
+.drum-line button {
+  aspect-ratio: 1;
+  padding: calc(var(--step-gap) / 2);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.drum-line span {
+  position: relative;
+  display: flex;
+  align-items: end;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.drum-line button:nth-child(4n + 1) span {
+  background: rgba(255, 255, 255, 0.09);
+}
+.drum-line .now span {
+  outline: 1.5px solid var(--text-primary);
+}
+.drum-line i {
+  width: 100%;
+}
+.drum-line small {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 700 10px var(--font-sans);
+}
+.drum-line b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.drum-line .home,
+.legend .home {
+  background: #6d5fd6;
+}
+.drum-line .changed,
+.legend .changed {
+  background: #cdc6ff;
+}
+.drum-line .line,
+.legend .line {
+  background: #3fb8a5;
+}
+.drum-line .echo,
+.legend .echo {
+  background: #3f6fb0;
+}
+.drum-line .cut,
+.legend .cut {
+  background: #d9954a;
+}
+.drum-line .tap,
+.legend .tap {
+  background: #e8e8ee;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+/* The pages of the right card. */
+.drum-controls > [role="radiogroup"] button,
+.drum-controls > [role="group"] button {
+  min-width: 0 !important;
+  padding-inline: 2px !important;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.page-note {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.page-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.page-row > button {
+  padding-inline: 4px !important;
+  white-space: nowrap;
+}
+/* The 16 tracks, eight to a row as the box has them. */
+.tracks {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+.tracks button {
+  height: 32px;
+  padding: 0;
+  border: 1px dashed var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: 600 12px/1 var(--font-sans);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tracks .used {
+  border-style: solid;
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.tracks .silent {
+  color: var(--text-secondary);
+}
+.tracks.moving button {
+  border-color: var(--accent);
+}
+.tracks [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.chips {
+  display: grid;
+  gap: 4px;
+}
+.chips.free {
+  display: flex;
+  flex-wrap: wrap;
+}
+.chips button {
+  overflow: hidden;
+  min-width: 0;
+  height: 32px;
+  padding: 0 2px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 12px/1 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.chips.free button {
+  min-width: 34px;
+  flex: 0 1 auto;
+  padding-inline: 8px;
+}
+.chips button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.chip-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sends {
+  display: grid;
+  gap: 8px;
+}
+.pattern-list button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.pattern-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pattern-list button {
+  padding: 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.pattern-list svg {
+  display: block;
+  width: 100%;
+}
+.pattern-list rect {
+  fill: #8b7cf5;
+}
+.pattern-list .rest {
+  fill: rgba(255, 255, 255, 0.04);
+}
+.pattern-list .beat {
+  fill: rgba(255, 255, 255, 0.1);
+}
+/* A reaction over the 8 bars its count lasts. */
+.round {
+  display: grid;
+  gap: 6px;
+}
+.round svg {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+.round rect {
+  fill: rgb(255 255 255 / 0.35);
+}
+.round .bar {
+  fill: rgb(255 255 255 / 0.05);
+}
+.round .reacts {
+  fill: #3fb8a5;
+}
+.round button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (max-width: 420px) {
+  .drum-controls > [role="radiogroup"] button {
+    padding-inline: 0 !important;
+    font-size: 11px !important;
+  }
+}
+@media (max-width: 380px) {
+  .chips button {
+    font-size: 11px;
+  }
+}
+@media (min-width: 800px) {
+  /* One height for most pages, so that what is under them stays put too. */
+  .drum-controls {
+    min-height: 666px;
+  }
+  .drum-lines {
+    gap: 20px;
+  }
+  .pattern-list {
+    max-height: 232px;
+  }
+}
