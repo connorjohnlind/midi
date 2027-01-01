@@ -202,7 +202,7 @@ const PatternsPage = () => {
           ))}
         </div>
       )}
-      <div className="pattern-list">
+      <div className="pattern-list scrolls">
         {patterns.map((rows, at) => (
           <button
             key={at}

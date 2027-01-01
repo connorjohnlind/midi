@@ -214,8 +214,6 @@
   align-content: start;
   gap: 4px;
   max-height: 300px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .pattern-list button {
   padding: 6px;
@@ -277,14 +275,22 @@
   }
 }
 @media (min-width: 800px) {
-  /* One height for most pages, so that what is under them stays put too. */
-  .drum-controls {
-    min-height: 666px;
-  }
   .drum-lines {
-    gap: 20px;
+    gap: clamp(10px, 2dvh, 18px);
+    min-height: 0;
+    /* Room for the outline of the step that plays. */
+    padding-block: 3px;
   }
-  .pattern-list {
-    max-height: 232px;
+  .tracks {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+  }
+  .tracks button,
+  .chips button {
+    height: 28px;
+  }
+}
+@media (min-width: 800px) and (max-height: 630px) {
+  .page > p {
+    display: none;
   }
 }

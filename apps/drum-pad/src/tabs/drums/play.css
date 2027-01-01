@@ -42,3 +42,26 @@
   display: grid;
   gap: 6px;
 }
+/* The field and the knobs share the height there is. */
+@media (min-width: 800px) {
+  .half > .page > .field {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 92px;
+  }
+  .field-box {
+    height: auto;
+  }
+  .field-box canvas {
+    position: absolute;
+    inset: 0;
+  }
+  .field + .knob-panel {
+    flex-grow: 2;
+  }
+}
+@media (min-width: 800px) and (max-height: 700px) {
+  .written > p {
+    display: none;
+  }
+}

@@ -108,7 +108,7 @@ const Ideas = () => {
           </>
         )}
       </header>
-      <div className="moves-list">
+      <div className="moves-list scrolls">
         {(isShort && !isAll ? all.slice(0, most) : all).map((each) => (
           <button key={each.id} type="button" aria-pressed={idea === each} onClick={() => press(each)}>
             <strong>{each.name}</strong>

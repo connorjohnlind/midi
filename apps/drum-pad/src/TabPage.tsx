@@ -3,7 +3,7 @@ import { Button, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { PlayButton } from "./components.tsx";
 import { KnobPanel } from "./KnobPanel.tsx";
-import { TakeNotice } from "./Notice.tsx";
+import { ConnectionNotice, TakeNotice } from "./Notice.tsx";
 import { useIsOn } from "./hooks.ts";
 import { playerOf } from "./surface.ts";
 import { tab, TAB_OPTIONS } from "./tab.ts";
@@ -56,7 +56,10 @@ export const TabPage = ({ player, take, length, lengthMenu, head, foot, controls
       {lengthMenu}
       <Others />
     </div>
-    <TakeNotice player={player} take={take} length={length} />
+    <div className="notices">
+      <ConnectionNotice />
+      <TakeNotice player={player} take={take} length={length} />
+    </div>
     <div className="halves">
       <section className="card half" aria-label="Pattern">
         <div className="half-head">{head}</div>

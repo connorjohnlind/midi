@@ -62,7 +62,7 @@ export const DrumsTab = () => {
       }
       controls={<DrumPages />}
     >
-      <div className="lane-list drum-lines">
+      <div className="lane-list drum-lines scrolls">
         {inOrder(now).map((i) => (
           <DrumLine key={i} index={i} current={step === null ? null : step % STEPS} />
         ))}

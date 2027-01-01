@@ -1,15 +1,17 @@
 import { SURFACE_KNOBS, type SurfaceKnob, type SurfacePage } from "@connorjohnlind/midi";
 import { Knob, Toggle, useValue } from "@connorjohnlind/ui";
+import type { CSSProperties } from "react";
 import { Icon, SPEAKER_OFF, SPEAKER_ON } from "./components.tsx";
-import { useIsWide, useSongStep } from "./hooks.ts";
+import { useSongStep } from "./hooks.ts";
 import { goToPage, hasPage, knobPage, knobsChanged, knobsNow } from "./surface.ts";
 import "./knobPanel.css";
 
-const SIZE = { large: 88, wide: 64, narrow: 48 };
+/** On a wide screen they fill the height there is instead. */
+const SIZE = 52;
 /** With fewer clicks than this, a drag turns the knob by whole clicks. */
 const LEAST_SMOOTH = 11;
 /** Longer text goes under the name, where there is room. */
-const MOST_INSIDE = 6;
+const MOST_INSIDE = 5;
 const PAGES: { value: SurfacePage; label: string }[] = [
   { value: "core", label: "Core" },
   { value: "write", label: "Write" },
@@ -57,19 +59,17 @@ export const KnobPanel = () => {
 type PlacesProps = {
   knobs: (SurfaceKnob | null)[];
   name: string;
-  /** Larger, where a page has few of them. */ isLarge?: boolean;
 };
 /** Knobs, four to a row. */
-export const Places = ({ knobs, name, isLarge }: PlacesProps) => (
-  <div className="knob-panel">
+export const Places = ({ knobs, name }: PlacesProps) => (
+  <div className="knob-panel" style={{ "--rows": Math.ceil(knobs.length / 4) } as CSSProperties}>
     {knobs.map((knob, i) => (
-      <Place key={`${name} ${i}`} knob={knob} isLarge={isLarge} />
+      <Place key={`${name} ${i}`} knob={knob} />
     ))}
   </div>
 );
 
-const Place = ({ knob, isLarge }: { knob: SurfaceKnob | null; isLarge?: boolean }) => {
-  const size = useIsWide() ? (isLarge ? SIZE.large : SIZE.wide) : SIZE.narrow;
+const Place = ({ knob }: { knob: SurfaceKnob | null }) => {
   if (!knob) return <div className="knob-place empty" aria-hidden="true" />;
   const { short, label, hint = "", clicks, hasStart, isButton, isOff, isChosen, isPinned, isSilent } = knob;
   const { text: plain, fill } = knob.read();
@@ -96,7 +96,8 @@ const Place = ({ knob, isLarge }: { knob: SurfaceKnob | null; isLarge?: boolean 
     showLabel: false,
     centerLabel: isInside ? text : "",
     value: Math.max(0, Math.min(1, fill)),
-    size,
+    size: SIZE,
+    look: "cap" as const,
   };
   return (
     <div

@@ -36,7 +36,7 @@ export const ChordKeys = ({ step }: { step: number | null }) => {
   const sounding = step === null ? null : soundingAt(line, step);
   const places = placesOf(loop);
   return (
-    <div className="chord-keys">
+    <div className="chord-keys scrolls">
       {places.map(({ chord, start }, i) => {
         const { scale, tones } = chordAt(loop, start);
         const degrees = degreesOf(chord.notes);
