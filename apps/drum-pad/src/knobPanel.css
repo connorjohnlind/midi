@@ -40,6 +40,13 @@
   font-weight: 400;
   line-height: 14px;
 }
+/* Where no knob of the page has more to show, that line goes. */
+.knob-panel:not(:has(small:not(:empty))) {
+  --knob-row: 78px;
+}
+.knob-panel:not(:has(small:not(:empty))) small {
+  display: none;
+}
 /* A button is as large as the cap of a knob. */
 .knob-place button {
   width: calc(var(--dial) * 0.77);
@@ -105,7 +112,7 @@
   .knob-place {
     container-type: size;
   }
-  /* What it does is under the name where a whole line has room. */
+  /* What doesn't fit on a cap is under the name, where a whole line has room. */
   .knob-place > small {
     min-height: 0;
     height: clamp(0px, (100cqh - var(--named) - 13px) * 99, 14px);

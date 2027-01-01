@@ -52,7 +52,7 @@ export const Ideas = () => {
   };
   return (
     <div className="ideas">
-      <header>
+      <header className="one-line">
         <h2>{idea ? idea.name : "From this bass"}</h2>
         {idea ? (
           <>
@@ -65,14 +65,13 @@ export const Ideas = () => {
           </>
         ) : (
           <>
-            <small>Tap to hear</small>
-            <button type="button" title="The same ideas, done in another way" onClick={() => setTake(take + 1)}>
+            <button type="button" className="cancel" onClick={() => setTake(take + 1)}>
               Others
             </button>
           </>
         )}
       </header>
-      <div className="idea-list scrolls" ref={list}>
+      <div className="idea-list small scrolls" ref={list}>
         {BASS_IDEA_GROUPS.map((group) => {
           const ideas = all.filter((each) => each.group === group);
           return (
@@ -82,12 +81,13 @@ export const Ideas = () => {
                 <button
                   key={each.id}
                   type="button"
-                  className="idea"
+                  title={each.why}
                   aria-pressed={each === idea}
                   onClick={() => press(each)}
                 >
-                  <strong>{each.name}</strong>
-                  <small>{each.why}</small>
+                  <span>
+                    <b>{each.name}</b>
+                  </span>
                   <Drawing idea={each} line={from} />
                 </button>
               ))}

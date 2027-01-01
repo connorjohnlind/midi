@@ -1,4 +1,4 @@
-import { describeMove, type LoopChord, nameOf } from "@connorjohnlind/midi";
+import { type LoopChord, nameOf } from "@connorjohnlind/midi";
 import { Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard } from "../../Keyboard.tsx";
@@ -47,11 +47,10 @@ export const Write = () => {
   const title = {
     next: `After ${nameOf(now)}${next ? `, in place of ${nameOf(next.notes)}` : ""}`,
     change: `Instead of ${nameOf(now)}`,
-    loop: "Every chord changes at once",
+    loop: "Every chord",
   }[part];
   const tried = groups.flatMap(({ ideas }) => ideas).find(({ id }) => id === trying);
-  const shown = tried?.loop ?? loop;
-  const [first, last] = [shown[0], shown[shown.length - 1]];
+  const isStart = groups.some(({ ideas }) => ideas[0].id.startsWith("start"));
   return (
     <div className="ideas">
       <Toggle
@@ -65,8 +64,13 @@ export const Write = () => {
         uniformWidth
         fullWidth
       />
-      <header>
+      <header className="one-line">
         <h2>{title}</h2>
+        {isStart && (
+          <button type="button" className="cancel" onClick={() => setSeed(randomSeed())}>
+            Others
+          </button>
+        )}
         {tried ? (
           <>
             <button type="button" className="keep" onClick={keepIdea}>
@@ -77,33 +81,18 @@ export const Write = () => {
             </button>
           </>
         ) : (
-          <>
-            <small>Tap to hear</small>
-            {part !== "loop" && (
-              <button type="button" onClick={() => shapeThis()}>
-                Shape {nameOf(now)}
-              </button>
-            )}
-          </>
+          part !== "loop" && (
+            <button type="button" className="cancel" onClick={shapeThis}>
+              Shape it
+            </button>
+          )
         )}
       </header>
-      {shown.length > 1 && (
-        <p>
-          Then back to {nameOf(first.notes)}: {lower(describeMove(last.notes, first.notes))}
-        </p>
-      )}
-      <div className="idea-list scrolls" ref={list}>
+      <div className="idea-list small scrolls" ref={list}>
         {part === "loop" && <LoopSpeed />}
         {groups.map(({ name, ideas }) => (
           <section key={name} aria-label={name}>
-            <h3>
-              {name}
-              {ideas[0].id.startsWith("start") && (
-                <button type="button" className="plain" onClick={() => setSeed(randomSeed())}>
-                  Draw others
-                </button>
-              )}
-            </h3>
+            {!ideas[0].id.startsWith("start") && <h3>{name}</h3>}
             {ideas.map((idea) => (
               <Row key={idea.id} idea={idea} now={now} isTrying={idea.id === trying} />
             ))}
@@ -131,19 +120,19 @@ function shapeThis() {
   showPage("shape");
 }
 
-const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
-
+/** A small card. What the idea does is its tooltip. */
 const Row = ({ idea, now, isTrying }: { idea: Idea; now: number[]; isTrying: boolean }) => {
   const { word, why, theme, name, at, voice, loop } = idea;
   return (
-    <button type="button" className="idea" aria-pressed={isTrying} onClick={() => tryIdea(idea)}>
+    <button
+      type="button"
+      title={[why, theme].filter(Boolean).join(" ")}
+      aria-pressed={isTrying}
+      onClick={() => tryIdea(idea)}
+    >
       <span>
-        <strong>{word}</strong>
         <b>{name}</b>
-      </span>
-      <span>
-        <small>{why}</small>
-        {theme && <small className={theme === "Breaks it" ? "breaks" : ""}>{theme}</small>}
+        <small>{word}</small>
       </span>
       {voice === undefined ? <Keys from={now} to={loop[at].notes} /> : <Path loop={loop} voice={voice} />}
     </button>

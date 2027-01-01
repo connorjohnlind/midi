@@ -14,7 +14,6 @@ import {
   stepKnob,
   type SurfaceKnob,
 } from "@connorjohnlind/midi";
-import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
 import { chords } from "../chords/chords.ts";
 import { chooseTab } from "../../tab.ts";
@@ -55,20 +54,20 @@ const MOST_SEED = 2 ** 31;
 const LOWS = [24, 36, 48];
 const MIDDLE = 0.5;
 
-const WAY_WORDS: Record<GroundWay, { label: string; hint: string }> = {
-  free: { label: "free", hint: "as songs do" },
-  walk: { label: "walk", hint: "step by step" },
-  down: { label: "down", hint: "a falling line" },
-  up: { label: "up", hint: "a rising line" },
-  thirds: { label: "3rds", hint: "by thirds" },
-  fifths: { label: "5ths", hint: "by fifths" },
-  home: { label: "home", hint: "always back" },
+const WAY_WORDS: Record<GroundWay, string> = {
+  free: "free",
+  walk: "walk",
+  down: "down",
+  up: "up",
+  thirds: "3rds",
+  fifths: "5ths",
+  home: "home",
 };
-const LEAD_WORDS: Record<LeadIn, { label: string; hint: string }> = {
-  none: { label: "no", hint: "straight there" },
-  step: { label: "step", hint: "from a step away" },
-  half: { label: "half", hint: "from a half step" },
-  fifth: { label: "5th", hint: "from its fifth" },
+const LEAD_WORDS: Record<LeadIn, string> = {
+  none: "no",
+  step: "step",
+  half: "half",
+  fifth: "5th",
 };
 
 const figure = () => bass.get().figure;
@@ -77,9 +76,9 @@ const draw = () => bass.get().draw;
 const isLed = () => bass.get().follows;
 
 type FigureRange = "even" | "around" | "jumps" | "kick" | "hold" | "slide" | "change";
-const range = (id: FigureRange, short: string, label: string, start: number, hint: string, isSilent = false) =>
+const range = (id: FigureRange, short: string, label: string, start: number, isSilent = false) =>
   rangeKnob({
-    ...{ short, label, start, hint, isSilent },
+    ...{ short, label, start, isSilent },
     get: () => figure()[id],
     set: (value) => editFigure(id, { [id]: value } as Partial<BassFigure>),
   });
@@ -88,7 +87,7 @@ const choice = <T extends string>(
   short: string,
   label: string,
   values: readonly T[],
-  words: Record<T, { label: string; hint: string }>,
+  words: Record<T, string>,
   get: () => T,
   set: (value: T) => void,
   isSilent = false,
@@ -97,8 +96,7 @@ const choice = <T extends string>(
     ...{ short, label, isSilent, min: 0, max: values.length - 1 },
     get: () => values.indexOf(get()),
     set: (at) => set(values[at]),
-    text: (at) => words[values[at]].label,
-    hint: words[get()].hint,
+    text: (at) => words[values[at]],
   });
 
 /** Draws the ground and the figure again with the same settings. Turning back finds what was there before. */
@@ -109,29 +107,17 @@ export function throwDice(by = 1) {
   else redraw({ seed: next(draw().seed) } satisfies Partial<GroundSettings>, drawn);
 }
 
-const lengthOf = (steps: number) =>
-  steps % STEPS ? `${steps} steps` : `${steps / STEPS} ${steps === STEPS ? "bar" : "bars"}`;
-const kickHint = () => {
-  if (kickLine() < 0) return "no kick on track 1";
-  const { kick } = figure();
-  if (kick === 0) return "never together";
-  if (kick === 1) return "only with it";
-  return kick === MIDDLE ? "doesn't listen" : kick < MIDDLE ? "keeps off it" : "goes with it";
-};
-
 /** The 16 knobs of the bass, a row each: where it goes, what it plays around that, its rhythm, and its touch. */
 export const shapeKnobs = (): SurfaceKnob[] => [
   stepKnob({
     ...{ short: "Move", label: "Moves", min: 1, max: MOST_GROUND, isSilent: isLed() },
     get: () => draw().count,
     set: (count) => redraw({ count }),
-    hint: isLed() ? "as the chords go" : "notes to rest on",
   }),
   rangeKnob({
     ...{ short: "Rch", label: "Reach", isSilent: isLed(), start: 0.6 },
     get: () => draw().reach,
     set: (reach) => redraw({ reach }),
-    hint: draw().reach < 0.08 ? "one held note" : "how far it goes",
   }),
   choice(
     "Way",
@@ -145,7 +131,6 @@ export const shapeKnobs = (): SurfaceKnob[] => [
   {
     short: "Dice",
     label: "Dice",
-    hint: "draw again",
     read: () => {
       const at = figure().seed % DRAWS;
       return { text: String(at + 1), fill: at / DRAWS };
@@ -155,8 +140,8 @@ export const shapeKnobs = (): SurfaceKnob[] => [
     reset: undo,
   },
 
-  range("around", "Arnd", "Around", 0.25, figure().around ? "other notes" : "only the note"),
-  range("jumps", "Jump", "Jumps", 0.15, "octaves up"),
+  range("around", "Arnd", "Around", 0.25),
+  range("jumps", "Jump", "Jumps", 0.15),
   choice(
     "Lead",
     "Lead in",
@@ -175,39 +160,29 @@ export const shapeKnobs = (): SurfaceKnob[] => [
       edit("octave", { figure: { ...figure(), low: LOWS[at] }, ground });
     },
     text: (at) => String(at + 1),
-    hint: `from ${fullName(figure().low)}`,
   }),
 
   stepKnob({
     ...{ short: "Hits", label: "Hits", min: 0, max: figure().steps },
     get: () => figure().hits,
     set: (hits) => editFigure("hits", { hits, places: undefined }),
-    hint: `in ${lengthOf(figure().steps)}`,
   }),
-  range("even", "Even", "Even", 0, figure().even ? "spread out" : "as they fell"),
-  range("kick", "Kick", "Kick", MIDDLE, kickHint(), kickLine() < 0),
+  range("even", "Even", "Even", 0),
+  { ...range("kick", "Kick", "Kick", MIDDLE, kickLine() < 0), hint: kickLine() < 0 ? "no kick" : "" },
   stepKnob({
     ...{ short: "Len", label: "Length", min: 1, max: LONGEST_FIGURE },
     get: () => figure().steps,
     set: (steps) => editFigure("steps", { steps, hits: Math.min(figure().hits, steps), places: undefined }),
-    hint: lengthOf(figure().steps),
   }),
 
-  range(
-    "hold",
-    "Hold",
-    "Hold",
-    MIDDLE,
-    figure().hold === MIDDLE ? "as it is" : figure().hold < MIDDLE ? "shorter" : "longer",
-  ),
-  range("slide", "Slid", "Slide", 0.15, "into the next note"),
+  range("hold", "Hold", "Hold", MIDDLE),
+  range("slide", "Slid", "Slide", 0.15),
   stepKnob({
     ...{ short: "Accn", label: "Accents", min: 0, max: STEPS },
     get: () => figure().accents,
     set: (accents) => editFigure("accents", { accents }),
-    hint: "loud steps in a bar",
   }),
-  range("change", "Chng", "Change", 0, figure().change ? "every round" : "repeats"),
+  range("change", "Chng", "Change", 0),
 ];
 
 registerSurface("bass", {

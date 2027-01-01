@@ -59,12 +59,11 @@ const percent = (value: number) => String(Math.round(value * 100));
 // The open line
 
 type PlainValue = "even" | "drop" | "accent" | "late" | "roll" | "ghosts" | "chaos";
-const valueKnob = (id: PlainValue, short: string, label: string, hint: string): SurfaceKnob => {
+const valueKnob = (id: PlainValue, short: string, label: string): SurfaceKnob => {
   const line = kit.get().chosen;
   return rangeKnob({
     short,
     label,
-    hint,
     get: () => kit.get().beat.values[line][id],
     set: (value) => setValues(line, { [id]: value } as Partial<LineValues>, `${line} ${id}`),
     start: LINE_START[id],
@@ -82,7 +81,6 @@ export function lineKnobs(): SurfaceKnob[] {
       ...stepKnob({
         short: "Hits",
         label: "Hits",
-        hint: "how many",
         min: 0,
         max: length,
         get: hits,
@@ -91,12 +89,11 @@ export function lineKnobs(): SurfaceKnob[] {
       reset: () => set({ amount: null }, "amount"),
       hasStart: true,
     },
-    valueKnob("even", "Even", "Even", "spread out"),
+    valueKnob("even", "Even", "Even"),
     {
       ...stepKnob({
         short: "Lgth",
         label: "Length",
-        hint: "steps",
         min: 1,
         max: LONGEST_LINE,
         get: () => kit.get().beat.lengths[line],
@@ -108,24 +105,22 @@ export function lineKnobs(): SurfaceKnob[] {
     stepKnob({
       short: "Shft",
       label: "Shift",
-      hint: "steps later",
       min: 0,
       max: Math.max(1, length - 1),
       get: () => kit.get().beat.values[line].turn,
       set: (turn) => set({ turn }, "turn"),
       start: 0,
     }),
-    valueKnob("drop", "Drop", "Drop", "leaves out"),
-    valueKnob("accent", "Accn", "Accent", "contrast"),
-    valueKnob("late", "Late", "Late", "behind"),
-    valueKnob("roll", "Roll", "Rolls", "repeats"),
-    valueKnob("ghosts", "Ghst", "Ghosts", "soft hits"),
+    valueKnob("drop", "Drop", "Drop"),
+    valueKnob("accent", "Accn", "Accent"),
+    valueKnob("late", "Late", "Late"),
+    valueKnob("roll", "Roll", "Rolls"),
+    valueKnob("ghosts", "Ghst", "Ghosts"),
     levelKnob(),
-    valueKnob("chaos", "Chao", "Chaos", "can move it"),
+    valueKnob("chaos", "Chao", "Chaos"),
     rangeKnob({
       short: "Swng",
       label: "Swing",
-      hint: "all tracks",
       get: swing.get,
       set: swing.set,
       start: 0,
@@ -139,7 +134,6 @@ export function lineKnobs(): SurfaceKnob[] {
       get: () => inOrder().indexOf(kit.get().chosen) + 1,
       set: (at) => choose(inOrder()[at - 1]),
       text: () => String(kit.get().parts[kit.get().chosen].pad + 1),
-      hint: "open",
     }),
     { ...muteKnob(partOf(line)), label: "Mute" },
     buttonKnob({ short: "New", label: "New hits", press: () => newHits() }),
@@ -152,7 +146,6 @@ function levelKnob(): SurfaceKnob {
   return rangeKnob({
     short: "Step",
     label: "Step",
-    hint: level === null ? "tap one first" : "how loud",
     isSilent: level === null,
     get: () => (levelNow() ?? 0) / LOUDEST,
     set: (value) => setLevel(Math.round(value * LOUDEST)),
@@ -163,15 +156,15 @@ const LOUDEST = 127;
 
 // Every line at once
 
-const KNOB_NAMES: Record<LivingKnob, { short: string; label: string; hint: string }> = {
-  change: { short: "Chng", label: "Change", hint: "every bar" },
-  loose: { short: "Loos", label: "Loose", hint: "the pulse" },
-  cut: { short: "Cut", label: "Cut", hint: "and stick" },
-  rolls: { short: "Roll", label: "Rolls", hint: "repeats" },
-  lengths: { short: "Lgth", label: "Lengths", hint: "drift apart" },
-  react: { short: "Rct", label: "React", hint: "to each other" },
-  echo: { short: "Echo", label: "Echo", hint: "3 steps later" },
-  time: { short: "Time", label: "Time", hint: "late, then bent" },
+const KNOB_NAMES: Record<LivingKnob, { short: string; label: string }> = {
+  change: { short: "Chng", label: "Change" },
+  loose: { short: "Loos", label: "Loose" },
+  cut: { short: "Cut", label: "Cut" },
+  rolls: { short: "Roll", label: "Rolls" },
+  lengths: { short: "Lgth", label: "Lengths" },
+  react: { short: "Rct", label: "React" },
+  echo: { short: "Echo", label: "Echo" },
+  time: { short: "Time", label: "Time" },
 };
 const valueOf = (name: LivingKnob) => {
   const { knobs, isPlain } = kit.get();
@@ -185,11 +178,10 @@ const livingKnob = (name: LivingKnob) =>
     start: 0,
     text: (value) => (value ? percent(value) : "off"),
   });
-const sharedKnob = (id: SharedValue, short: string, label: string, hint: string): SurfaceKnob =>
+const sharedKnob = (id: SharedValue, short: string, label: string): SurfaceKnob =>
   rangeKnob({
     short,
     label,
-    hint,
     get: () => sharedNow(id),
     set: (value) => setShared(id, value),
     reset: () => resetShared(id),
@@ -199,23 +191,22 @@ const sharedKnob = (id: SharedValue, short: string, label: string, hint: string)
 /** What moves every line: how the pattern comes apart, and below it what each line has of its own, all together. */
 export const chaosKnobs = (): SurfaceKnob[] => [
   ...LIVING_KNOBS.map(livingKnob),
-  sharedKnob("amount", "Hits", "Hits", "fewer, more"),
-  sharedKnob("even", "Even", "Even", "spread out"),
-  sharedKnob("drop", "Drop", "Drop", "leaves out"),
-  sharedKnob("accent", "Accn", "Accent", "contrast"),
-  sharedKnob("ghosts", "Ghst", "Ghosts", "soft hits"),
-  buttonKnob({ short: "Gaps", label: "Gaps", hint: "interlock", press: interlock }),
+  sharedKnob("amount", "Hits", "Hits"),
+  sharedKnob("even", "Even", "Even"),
+  sharedKnob("drop", "Drop", "Drop"),
+  sharedKnob("accent", "Accn", "Accent"),
+  sharedKnob("ghosts", "Ghst", "Ghosts"),
+  buttonKnob({ short: "Gaps", label: "Gaps", press: interlock }),
   buttonKnob({ short: "New", label: "New beat", press: newBeat }),
   buttonKnob({ short: "Keep", label: "Keep bar", press: keepHeard }),
 ];
 
 // Whole beats, written onto the lines
 
-const writeKnob = (id: WriteKnob, short: string, label: string, hint: string): SurfaceKnob =>
+const writeKnob = (id: WriteKnob, short: string, label: string): SurfaceKnob =>
   rangeKnob({
     short,
     label,
-    hint,
     get: () => kit.get().writer.knobs[id],
     set: (value) => setWriter({ [id]: value }),
     start: WRITE_START[id],
@@ -224,7 +215,7 @@ const writeKnob = (id: WriteKnob, short: string, label: string, hint: string): S
 /** A knob that goes through a few choices. Its value is the middle of the one it is on. */
 const choiceKnob = (
   id: WriteKnob,
-  own: { short: string; label: string; hint: string },
+  own: { short: string; label: string },
   count: number,
   at: () => number,
   text: (at: number) => string,
@@ -242,26 +233,26 @@ const choiceKnob = (
 });
 /** What a beat is written from: where its hits are, how it goes on, and how it moves while it plays. */
 export const writeKnobs = (): SurfaceKnob[] => [
-  writeKnob("busy", "Busy", "Busy", "more hits"),
-  writeKnob("broken", "Brkn", "Broken", "off the grid"),
-  writeKnob("apart", "Aprt", "Apart", "in the gaps"),
-  writeKnob("gather", "Gthr", "Gather", "in bunches"),
-  writeKnob("soft", "Soft", "Soft", "ghost hits"),
-  writeKnob("weight", "Wght", "Weight", "beat to detail"),
-  writeKnob("one", "One", "One", "how solid"),
-  writeKnob("space", "Spce", "Space", "a hole"),
+  writeKnob("busy", "Busy", "Busy"),
+  writeKnob("broken", "Brkn", "Broken"),
+  writeKnob("apart", "Aprt", "Apart"),
+  writeKnob("gather", "Gthr", "Gather"),
+  writeKnob("soft", "Soft", "Soft"),
+  writeKnob("weight", "Wght", "Weight"),
+  writeKnob("one", "One", "One"),
+  writeKnob("space", "Spce", "Space"),
   choiceKnob(
     "bars",
-    { short: "Bars", label: "Bars", hint: "then repeats" },
+    { short: "Bars", label: "Bars" },
     PHRASES.length,
     () => PHRASES.indexOf(phraseOf(kit.get().writer.knobs)),
     (at) => String(PHRASES[at]),
   ),
-  writeKnob("vary", "Vary", "Vary", "later bars"),
-  writeKnob("fill", "Fill", "Fill", "at the end"),
+  writeKnob("vary", "Vary", "Vary"),
+  writeKnob("fill", "Fill", "Fill"),
   choiceKnob(
     "cell",
-    { short: "Cell", label: "Cell", hint: "steps, drifts" },
+    { short: "Cell", label: "Cell" },
     CELLS.length,
     () => CELLS.indexOf(cellOf(kit.get().writer.knobs)),
     (at) => (at ? String(CELLS[at]) : "off"),
@@ -272,7 +263,6 @@ export const writeKnobs = (): SurfaceKnob[] => [
   buttonKnob({ short: "New", label: "New beat", press: writeOther }),
 ];
 
-const NTH = ["anchor", "2nd", "3rd"];
 /** One knob for each track: how far it goes. Pressing it makes the others fit around it. */
 export function anchorKnobs(): (SurfaceKnob | null)[] {
   const { parts } = kit.get();
@@ -280,13 +270,12 @@ export function anchorKnobs(): (SurfaceKnob | null)[] {
   return Array.from({ length: PADS }, (_, pad) => {
     const line = parts.findIndex((part) => part.pad === pad);
     if (line < 0) return null;
-    const place = order.indexOf(line);
     const isKept = wayOf(parts[line], line) === "keep";
     return {
       ...rangeKnob({
         short: `Tr${pad + 1}`,
         label: `Track ${pad + 1}`,
-        hint: NTH[place] ?? `${place + 1}th`,
+        hint: line === order[0] ? "anchor" : "",
         isSilent: isKept,
         get: () => chaosOf(kit.get().parts[line], line),
         set: (value) => setChaos(line, value),
@@ -299,7 +288,7 @@ export function anchorKnobs(): (SurfaceKnob | null)[] {
 
 // Reactions
 
-const THEN_WORDS: Record<Chain["then"], string> = { hit: "hits", roll: "rolls", skip: "rests", jump: "restarts" };
+const THEN_WORDS: Record<Chain["then"], string> = { hit: "hits", roll: "rolls", skip: "rests", jump: "reset" };
 /** One reaction to a row, read from left to right. */
 export const reactKnobs = (): SurfaceKnob[] =>
   chainsNow().flatMap((chain, i) => {
@@ -309,7 +298,6 @@ export const reactKnobs = (): SurfaceKnob[] =>
       stepKnob({
         short,
         label,
-        hint: "track",
         isSilent: isOff,
         min: 0,
         max: kit.get().parts.length - 1,
@@ -322,7 +310,6 @@ export const reactKnobs = (): SurfaceKnob[] =>
       stepKnob({
         short: `Hit${i + 1}`,
         label: "Hits",
-        hint: isOff ? "never" : chain.every === 1 ? "every time" : "times",
         min: 0,
         max: COUNTS.length - 1,
         start: 0,
@@ -339,8 +326,7 @@ export const reactKnobs = (): SurfaceKnob[] =>
         max: THENS.length - 1,
         get: () => THENS.indexOf(now().then),
         set: (at) => setChain(i, { then: THENS[at] }),
-        text: () => "",
-        hint: THEN_WORDS[chain.then],
+        text: (at) => THEN_WORDS[THENS[at]],
       }),
     ];
   });

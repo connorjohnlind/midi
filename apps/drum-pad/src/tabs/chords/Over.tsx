@@ -37,7 +37,6 @@ export const Over = () => {
     [loop, own, key, scope, take],
   );
   const tried = [...roles.flatMap(({ ideas }) => ideas), ...wholes].find(({ id }) => id === trying);
-  const whose = own ? "from Bass" : scope === "chord" ? "its own bass" : "their own basses";
   const press = (idea: OverIdea) => {
     // With a bass that plays, the chords are heard over it.
     if (bassPlayer.on && !chordsPlayer.on) chordsPlayer.start();
@@ -57,13 +56,8 @@ export const Over = () => {
         uniformWidth
         fullWidth
       />
-      <header>
-        <h2>
-          {tried ? tried.name : scope === "chord" ? `Over ${fullName(note)}` : "Over the whole bass"}
-          <small>
-            {(tried && [tried.why, tried.isStrange && "leaves the key"].filter(Boolean).join(", ")) || whose}
-          </small>
-        </h2>
+      <header className="one-line">
+        <h2>{tried ? tried.name : scope === "chord" ? `Over ${fullName(note)}` : "Over the whole bass"}</h2>
         {tried ? (
           <>
             <button type="button" className="keep" onClick={keepIdea}>
@@ -74,19 +68,16 @@ export const Over = () => {
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => setTake(take + 1)}>
+          <button type="button" className="cancel" onClick={() => setTake(take + 1)}>
             Others
           </button>
         )}
       </header>
       {scope === "chord" ? (
         <div className="roles scrolls" aria-label={`What ${fullName(note)} is in each chord`}>
-          {roles.map(({ name, why, ideas }) => (
+          {roles.map(({ name, ideas }) => (
             <section key={name}>
-              <h3>
-                {name}
-                <small>{why}</small>
-              </h3>
+              <h3>{name}</h3>
               {ideas.map((idea) => (
                 <Choice key={idea.id} idea={idea} isTrying={idea === tried} onPress={press}>
                   <Keys notes={idea.loop[selected].notes.slice(1)} />
@@ -99,7 +90,6 @@ export const Over = () => {
         <div className="wholes scrolls">
           {wholes.map((idea) => (
             <Choice key={idea.id} idea={idea} isTrying={idea === tried} onPress={press}>
-              <small>{idea.why}</small>
               <small className="names">{idea.names}</small>
               <Voices loop={idea.loop} />
             </Choice>
@@ -115,7 +105,7 @@ const Choice = ({ idea, isTrying, onPress, children }: ChoiceProps) => (
   <button
     type="button"
     className={idea.isStrange ? "strange" : ""}
-    title={idea.isStrange ? "Leaves the key" : undefined}
+    title={[idea.why, idea.isStrange && "leaves the key"].filter(Boolean).join(", ")}
     aria-pressed={isTrying}
     onClick={() => onPress(idea)}
   >
