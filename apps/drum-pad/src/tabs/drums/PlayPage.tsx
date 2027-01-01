@@ -126,6 +126,10 @@ const Written = () => {
   const held = lines.filter(isHeld).length;
   return (
     <div className="written">
+      <p className="page-note">
+        {held ? `Plays ${lines.length - held} of ${lines.length} tracks.` : `Plays all ${lines.length} tracks.`} Tap one
+        to {held ? "hold it or let it go" : "hold it as it is"}.
+      </p>
       <Tracks
         label="Tracks it plays"
         trackAt={(track) => {
@@ -142,10 +146,6 @@ const Written = () => {
           if (line >= 0) toggleHeld(line);
         }}
       />
-      <p className="page-note">
-        {held ? `Plays ${lines.length - held} of ${lines.length} tracks.` : `Plays all ${lines.length} tracks.`} Tap one
-        to {held ? "hold it or let it go" : "hold it as it is"}.
-      </p>
     </div>
   );
 };
@@ -155,9 +155,9 @@ export const PlayPage = () => {
   useValue(knobsChanged);
   return (
     <div className="page">
-      <Written />
       <Field />
       <Places knobs={writeKnobs()} name="write" />
+      <Written />
     </div>
   );
 };

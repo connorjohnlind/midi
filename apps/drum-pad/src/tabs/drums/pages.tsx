@@ -273,9 +273,9 @@ export const DrumPages = () => {
         uniformWidth
         fullWidth
       />
+      <Page />
       {/* On Play, the same row says which tracks it plays. */}
       {name !== "Play" && <DrumTracks />}
-      <Page />
     </section>
   );
 };

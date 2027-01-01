@@ -20,12 +20,19 @@ export const PlayButton = ({ player }: { player: Player }) => {
   );
 };
 
-export const ChannelSelect = (props: {
+/** In place of a channel: the one that reaches the box's active track. */
+export const AUTO = 0;
+export const ChannelSelect = ({
+  hasAuto,
+  ...props
+}: {
   label: string;
   value: number;
   disabled?: boolean;
+  /** Whether it can be the box's Auto Channel too. */
+  hasAuto?: boolean;
   onValueChange: (channel: number) => void;
-}) => <Select options={CHANNELS} {...props} />;
+}) => <Select options={hasAuto ? [{ value: AUTO, label: "Auto" }, ...CHANNELS] : CHANNELS} {...props} />;
 
 type BarsSelectProps = { label: string; options: number[]; value: number; onValueChange: (bars: number) => void };
 

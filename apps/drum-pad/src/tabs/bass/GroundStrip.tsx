@@ -1,5 +1,8 @@
 import type { GroundNote } from "@connorjohnlind/midi";
+import { ChordRow, ChordRowPlayhead } from "@connorjohnlind/ui";
+import { useIsSmall } from "../../hooks.ts";
 import { fullName } from "../../keyLayout.ts";
+import { columnsOf, isTight } from "../chords/columns.ts";
 import type { Meeting } from "./bass.ts";
 
 /** What a note of the ground and the chords over it are called together. */
@@ -14,30 +17,35 @@ type GroundStripProps = {
   ground: GroundNote[];
   met: Meeting[];
   selected: number;
-  /** The one that plays now, or null. */
-  now: number | null;
+  /** The one that plays now and how far into it the song is, or null. */
+  now: { index: number; done: number } | null;
   onSelect: (index: number) => void;
 };
 
-/** The notes the bass rests on, as wide as they are long, each with the chords over it. A dashed one isn't in its chord. */
-export const GroundStrip = ({ ground, met, selected, now, onSelect }: GroundStripProps) => (
-  <div className="ground-strip" role="group" aria-label="Ground">
-    {ground.map(({ note, length }, i) => {
-      const stray = strayText(met[i]);
-      return (
-        <button
-          key={i}
-          type="button"
-          className={[now === i && "now", stray && "stray"].filter(Boolean).join(" ")}
-          title={stray || undefined}
-          aria-pressed={i === selected}
-          style={{ flexGrow: length }}
-          onClick={() => onSelect(i)}
-        >
-          <small>{namesOf(met[i])}</small>
-          <strong>{fullName(note)}</strong>
-        </button>
-      );
-    })}
-  </div>
-);
+/** The notes the bass rests on, each with the chords over it. A dashed one isn't in its chord. */
+export const GroundStrip = ({ ground, met, selected, now, onSelect }: GroundStripProps) => {
+  const isSmall = useIsSmall();
+  const columns = columnsOf(ground);
+  const column = now && columns[now.index];
+  return (
+    <ChordRow
+      ariaLabel="Ground"
+      selected={selected}
+      onSelect={onSelect}
+      isTight={isSmall && isTight(columns)}
+      items={ground.map(({ note }, i) => {
+        const [first, ...others] = met[i].chords;
+        const stray = strayText(met[i]);
+        return {
+          name: fullName(note),
+          detail: first && `${first.name}${others.length ? ` +${others.length}` : ""}`,
+          label: [fullName(note), namesOf(met[i]), stray].filter(Boolean).join(", "),
+          hint: stray || (others.length ? namesOf(met[i]) : undefined),
+          ...{ share: columns[i].share, isMarked: Boolean(stray) },
+        };
+      })}
+    >
+      {column && <ChordRowPlayhead from={column.from} width={column.share * now.done} />}
+    </ChordRow>
+  );
+};

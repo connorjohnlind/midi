@@ -4,12 +4,15 @@ import { type RefObject, useLayoutEffect, useEffect, useState, useSyncExternalSt
 import { opened, type Part } from "./opened.ts";
 import { transport } from "./services.ts";
 
-/** Matches the two columns in `app.css`. */
-const WIDE = window.matchMedia("(min-width: 800px)");
-const onWideChange = (handler: () => void) => {
-  WIDE.addEventListener("change", handler);
-  return () => WIDE.removeEventListener("change", handler);
-};
+/** A hook for whether the window matches a query. */
+function createMediaHook(query: string) {
+  const media = window.matchMedia(query);
+  const onChange = (handler: () => void) => {
+    media.addEventListener("change", handler);
+    return () => media.removeEventListener("change", handler);
+  };
+  return () => useSyncExternalStore(onChange, () => media.matches);
+}
 const SYNC_CHECK_MS = 250;
 
 export const useIsOn = (player: Player): boolean => useSyncExternalStore(player.onChange, () => player.on);
@@ -30,8 +33,10 @@ export const useSongStep = (wanted: boolean, every = 1): number | null => {
   return step;
 };
 
-/** Whether the page has its two halves side by side. */
-export const useIsWide = () => useSyncExternalStore(onWideChange, () => WIDE.matches);
+/** Whether the page has its two halves side by side, as in `app.css`. */
+export const useIsWide = createMediaHook("(min-width: 800px)");
+/** Whether the page is as narrow as the smallest phones. */
+export const useIsSmall = createMediaHook("(max-width: 379.98px)");
 
 /** What the page plays in time with now. */
 export const useSync = (): Sync =>

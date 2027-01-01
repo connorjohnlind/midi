@@ -1,15 +1,16 @@
 import { type Mode, NOTE_NAMES } from "@connorjohnlind/midi";
 import { Button, Select, useValue } from "@connorjohnlind/ui";
 import { type ReactNode, useState } from "react";
-import { ChannelSelect } from "./components.tsx";
+import { AUTO, ChannelSelect } from "./components.tsx";
 import { ControllerSettings } from "./ControllerSettings.tsx";
 import { DeviceSelect, Tempo, TimingSelect } from "./DeviceSettings.tsx";
+import { OWN_CHANNELS } from "./device.ts";
 import { device, harmony } from "./services.ts";
-import { TAB_OPTIONS, type TabName } from "./tab.ts";
+import { type TabName } from "./tab.ts";
 import { save, saved } from "./settings.ts";
 import { bass, setBass } from "./tabs/bass/bass.ts";
 import { chords, setOutput } from "./tabs/chords/chords.ts";
-import { changeDrums, drums, OWN_CHANNELS } from "./tabs/drums/drums.ts";
+import { changeDrums, drums } from "./tabs/drums/drums.ts";
 import { melodics } from "./tabs/melodics/melodics.ts";
 import { keyboardChannel, LINE_NAMES } from "./tabs/melodics/actions.ts";
 
@@ -67,7 +68,6 @@ export const ProjectSettings = () => {
       </div>
       {isOpen && (
         <>
-          <AutoChannels />
           <DrumsSettings />
           <BassSettings />
           <ChordsSettings />
@@ -89,25 +89,40 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 );
 
-/** The Auto Channel of every box, which reaches the track that is active there. */
-const AutoChannels = () => {
+/** The Auto Channel a tab uses, which has to be the one in its box's own menu. */
+const AutoChannel = ({ name }: { name: TabName }) => {
   const { picks } = useValue(device.state);
-  const boxes = new Map<string, TabName>(
-    TAB_OPTIONS.flatMap(({ value }) => (picks[value] ? [[picks[value].name, value] as const] : [])),
-  );
   return (
-    boxes.size > 0 && (
-      <Group title="Auto Channel, as the box has it">
-        {[...boxes].map(([box, name]) => (
-          <ChannelSelect
-            key={box}
-            label={box}
-            value={device.autoOf(name)}
-            onValueChange={(channel) => device.setAutoOf(name, channel)}
-          />
-        ))}
-      </Group>
-    )
+    <ChannelSelect
+      label="Auto Channel"
+      value={device.autoOf(name)}
+      disabled={!picks[name]}
+      onValueChange={(channel) => device.setAutoOf(name, channel)}
+    />
+  );
+};
+
+type TabChannelProps = {
+  name: TabName;
+  label: string;
+  value: number;
+  disabled?: boolean;
+  onValueChange: (channel: number) => void;
+};
+/** A channel of a tab, or Auto, which the whole tab shares. */
+const TabChannel = ({ name, value, disabled, onValueChange, ...rest }: TabChannelProps) => {
+  useValue(device.state);
+  return (
+    <ChannelSelect
+      {...rest}
+      hasAuto
+      disabled={disabled}
+      value={device.isAuto(name) && !disabled ? AUTO : value}
+      onValueChange={(next) => {
+        device.setAuto(name, next === AUTO);
+        if (next !== AUTO) onValueChange(next);
+      }}
+    />
   );
 };
 
@@ -115,7 +130,9 @@ const DrumsSettings = () => {
   const { channel, firstNote } = useValue(drums);
   return (
     <Group title="Drums">
-      <ChannelSelect
+      <AutoChannel name="drums" />
+      <TabChannel
+        name="drums"
         label="Channel"
         value={channel}
         disabled={firstNote === OWN_CHANNELS}
@@ -125,7 +142,11 @@ const DrumsSettings = () => {
         label="Pads play"
         options={PAD_NOTES}
         value={firstNote}
-        onValueChange={(next) => changeDrums({ firstNote: next })}
+        onValueChange={(next) => {
+          // A channel for each track, or one for all of them.
+          device.setAuto("drums", next !== OWN_CHANNELS);
+          changeDrums({ firstNote: next });
+        }}
       />
     </Group>
   );
@@ -133,8 +154,10 @@ const DrumsSettings = () => {
 
 const BassSettings = () => (
   <Group title="Bass">
-    <ChannelSelect
-      label="Bass channel"
+    <AutoChannel name="bass" />
+    <TabChannel
+      name="bass"
+      label="Channel"
       value={useValue(bass).channel}
       onValueChange={(channel) => setBass({ channel })}
     />
@@ -145,8 +168,10 @@ const MelodicsSettings = () => {
   const { lines } = useValue(melodics.state);
   return (
     <Group title="Melody">
+      <AutoChannel name="melodics" />
       {lines.map(({ channel }, id) => (
-        <ChannelSelect
+        <TabChannel
+          name="melodics"
           key={id}
           label={`${LINE_NAMES[id]} channel`}
           value={channel}
@@ -161,12 +186,15 @@ const ChordsSettings = () => {
   const { channel, bassChannel, split, strikeAgain } = useValue(chords);
   return (
     <Group title="Chords">
-      <ChannelSelect
+      <AutoChannel name="chords" />
+      <TabChannel
+        name="chords"
         label={split ? "First channel" : "Channel"}
         value={channel}
         onValueChange={(next) => setOutput({ channel: next })}
       />
-      <ChannelSelect
+      <TabChannel
+        name="chords"
         label="Bass channel"
         value={bassChannel}
         onValueChange={(next) => setOutput({ bassChannel: next })}
@@ -175,7 +203,10 @@ const ChordsSettings = () => {
         label="Voices"
         options={SPLIT}
         value={split ? "each" : "one"}
-        onValueChange={(next) => setOutput({ split: next === "each" })}
+        onValueChange={(next) => {
+          if (next === "each") device.setAuto("chords", false);
+          setOutput({ split: next === "each" });
+        }}
       />
       <Select
         label="Notes that stay"

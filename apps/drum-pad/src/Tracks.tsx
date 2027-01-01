@@ -16,7 +16,7 @@ type TracksProps = {
   children?: React.ReactNode;
 };
 
-/** The 16 tracks of a box, in the same place on every page of every tab. They count from 1. */
+/** The 16 tracks of a box, under everything else on every page of every tab. They count from 1. */
 export const Tracks = ({ label, trackAt, onChoose, isMoving, children }: TracksProps) => (
   <div
     className={["tracks", isMoving && "moving", children && "led"].filter(Boolean).join(" ")}

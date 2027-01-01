@@ -7,46 +7,6 @@
 .loop-view.roll .chart {
   margin-left: 22px;
 }
-.chart button {
-  position: relative;
-  height: 42px;
-  padding: 2px 1px 4px;
-  overflow: hidden;
-  border: 0;
-  border-left: 1px solid var(--border-hover);
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  line-height: 1.2;
-  cursor: pointer;
-}
-.chart button:last-child {
-  border-right: 1px solid var(--border-hover);
-}
-.chart button.selected {
-  background: var(--accent-bg);
-  color: var(--accent);
-}
-.chart button.unplayed {
-  opacity: 0.4;
-}
-.chart strong,
-.chart small {
-  display: block;
-  font-weight: 600;
-}
-.chart strong {
-  font-size: 14px;
-}
-.chart small {
-  min-height: 13px;
-  color: var(--text-secondary);
-  font-size: 11px;
-}
-.chart .selected small {
-  color: inherit;
-}
-
 .drawing {
   display: block;
   width: 100%;
@@ -176,12 +136,6 @@
 .loop-view.roll .playhead {
   left: 22px;
 }
-.playhead i {
-  position: absolute;
-  top: 40px;
-  height: 2px;
-  background: var(--white-key);
-}
 .playhead b {
   position: absolute;
   top: 42px;
@@ -259,14 +213,6 @@
   stroke-width: 1.2;
 }
 
-@media (max-width: 379.98px) {
-  .chart.tight strong {
-    font-size: 12px;
-  }
-  .chart.tight small {
-    font-size: 9px;
-  }
-}
 /* The names stand beside the pianos, in the column that names the steps on every tab. */
 @media (min-width: 800px) {
   .piano-open {
@@ -532,4 +478,10 @@
 }
 .bass-lane .stray {
   border: 1px dashed var(--text-secondary);
+}
+/* Shape has one row more than the other pages with knobs. */
+@container half (max-height: 440px) {
+  .half > .groups {
+    gap: 4px;
+  }
 }

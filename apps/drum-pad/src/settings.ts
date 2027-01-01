@@ -22,8 +22,8 @@ export type Settings = OldDrums &
     outputs: Partial<Record<TabName, string>>;
     /** The tabs that play the active track of their box. */
     autoTabs: Partial<Record<TabName, boolean>>;
-    /** The Auto Channel of each device by name. */
-    autoByDevice: Record<string, number>;
+    /** The Auto Channel set for each tab, by the device it was set for. */
+    autoChannels: Partial<Record<TabName, Record<string, number>>>;
     /** Saved by an earlier version, for every tab. */
     output: string;
     /** Milliseconds to send ahead, for each device by name. */

@@ -1,50 +1,9 @@
 /* The notes the bass rests on, over the bar that is open. */
-.ground-strip {
-  display: flex;
-  gap: 3px;
-  height: 44px;
-}
-.ground-strip button {
-  display: grid;
-  flex: 1 1 0;
-  align-content: center;
-  overflow: hidden;
-  padding: 2px 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: var(--surface-hover);
-  color: var(--text-primary);
-  font: 600 14px/18px var(--font-sans);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.ground-strip small {
-  overflow: hidden;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 14px;
-  text-overflow: ellipsis;
-}
-.ground-strip [aria-pressed="true"] {
-  border-color: var(--accent);
-}
-.ground-strip .now {
-  background: color-mix(in srgb, var(--accent) 28%, var(--bg));
-}
 /* Where the bass rests, behind what it plays. */
 .bass-roll .roll-grid > .rest {
   border: 0;
   border-radius: 0;
   background: color-mix(in srgb, var(--accent) 20%, transparent);
-}
-/* Its chord doesn't have it. */
-.ground-strip .stray {
-  border: 1px dashed var(--text-secondary);
-}
-.ground-strip .stray[aria-pressed="true"] {
-  border-color: var(--accent);
 }
 .stray-row {
   display: flex;

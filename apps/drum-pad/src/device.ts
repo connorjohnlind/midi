@@ -2,6 +2,8 @@ import { createValue, type MidiDevice, type MidiPort } from "@connorjohnlind/mid
 import { save, saved } from "./settings.ts";
 import { TAB_OPTIONS, type TabName } from "./tab.ts";
 
+/** In place of the note track 1 plays: middle C on channel 1 for track 1, on channel 2 for track 2, and so on. */
+export const OWN_CHANNELS = -1;
 /** How far a device's notes can be sent early or late. */
 export const MOST_EARLY_MS = 80;
 export const MOST_LATE_MS = 40;
@@ -11,6 +13,11 @@ export const isController = (name: string) => name === saved.controller || /oxi|
 
 /** The channel that reaches a box's active track until another is set. Sources differ, so the box's own menu decides. */
 const autoFor = (name: string) => (/digitone/i.test(name) ? 10 : 14);
+
+/** Whether an earlier visit gave each part of a tab a channel of its own, which one Auto Channel would undo. */
+const hasOwnChannels = (name: TabName) =>
+  (name === "drums" && Number(saved.notes) === OWN_CHANNELS) ||
+  (name === "chords" && Boolean((saved.chords as { split?: boolean } | undefined)?.split));
 
 type Picks = Record<TabName, MidiDevice | null>;
 type DeviceState = {
@@ -33,10 +40,10 @@ export function createDevice() {
 
   const sendTo = (outputId: string, data: number[], time?: number) => Boolean(midi?.send(outputId, data, time));
   const outputOf = (name: TabName) => state.get().picks[name];
-  const isAuto = (name: TabName) => saved.autoTabs?.[name] ?? false;
+  const isAuto = (name: TabName) => saved.autoTabs?.[name] ?? !hasOwnChannels(name);
   const autoOf = (name: TabName) => {
     const box = outputOf(name)?.name ?? "";
-    return saved.autoByDevice?.[box] ?? autoFor(box);
+    return saved.autoChannels?.[name]?.[box] ?? autoFor(box);
   };
   return {
     state,
@@ -50,7 +57,7 @@ export function createDevice() {
         const toActive = (status & 0xf0) | (autoOf(name) - 1);
         return sendTo(output.id, [isAuto(name) ? toActive : status, ...rest], time);
       },
-    /** Whether a tab plays the box's active track, on its Auto Channel, whatever channels it has. */
+    /** Whether a tab plays the box's active track, on its Auto Channel, whatever channels it has. It starts that way. */
     isAuto,
     setAuto(name: TabName, on: boolean) {
       if (on === isAuto(name)) return;
@@ -58,13 +65,14 @@ export function createDevice() {
       save("autoTabs", { ...saved.autoTabs, [name]: on });
       state.set({ ...state.get() });
     },
-    /** The Auto Channel of a tab's box, as its own menu has it. */
+    /** The Auto Channel a tab uses, which is the one in its box's own menu. */
     autoOf,
     setAutoOf(name: TabName, channel: number) {
       const output = outputOf(name);
       if (!output) return;
       for (const handler of leaving) handler();
-      save("autoByDevice", { ...saved.autoByDevice, [output.name]: channel });
+      const own = { ...saved.autoChannels?.[name], [output.name]: channel };
+      save("autoChannels", { ...saved.autoChannels, [name]: own });
       state.set({ ...state.get() });
     },
     /** Whether any tab sends to a device of this name. */

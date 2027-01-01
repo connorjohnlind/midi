@@ -75,6 +75,8 @@ export const BassTab = () => {
   const round = place.start - ground.slice(0, place.index).reduce((sum, { length }) => sum + length, 0);
   const met = meetings(ground, round);
   const now = step === null ? null : place.index;
+  const sounding =
+    step === null ? null : { index: place.index, done: (step - place.start) / (place.end - place.start) };
   const sounds = soundsIn(bar);
   const hasKick = kickLine() >= 0;
   const grid = (levelAt: (at: number) => "accent" | "normal" | undefined) =>
@@ -141,13 +143,13 @@ export const BassTab = () => {
             uniformWidth
             fullWidth
           />
-          <ChannelTracks name="bass" channel={channel} onChoose={(next) => setBass({ channel: next })} />
           {shownPage === "ground" ? <GroundPage met={met} from={round} now={now} /> : <Shape />}
+          <ChannelTracks name="bass" channel={channel} onChoose={(next) => setBass({ channel: next })} />
         </section>
       }
     >
       <div className="melody-canvas">
-        <GroundStrip ground={ground} met={met} selected={open} now={now} onSelect={select} />
+        <GroundStrip ground={ground} met={met} selected={open} now={sounding} onSelect={select} />
         <BassRoll bar={bar} step={step} />
       </div>
       <div className="lane-list">

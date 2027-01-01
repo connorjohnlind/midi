@@ -51,9 +51,12 @@ is always where you left it. The pages after it have ideas to take, or other way
 Drag a knob up or down. A double tap puts it back, or presses it if it has nowhere to go back to.
 Round buttons need one tap.
 
-**The row of 16 under the page names is the box's tracks.** On Drums, each one is a track and its line. On the other
+**The row of 16 at the bottom of every page is the box's tracks.** On Drums, each one is a track and its line. On the other
 tabs, each one is the MIDI channel the tab plays on, and a letter or number marks what else of the tab plays there.
-**Auto** plays everything of the tab on the box's Auto Channel, which reaches whichever track is active.
+**Every tab starts on Auto:** all of it goes to the box's Auto Channel, which reaches whichever track is active. Tabs
+and lines that play together on one box then share that track, so give them channels to hear each on its own. Tap a
+channel to leave Auto, and **Auto** to go back. Drums has it under **Channels**, and its lowest notes still reach
+every track.
 
 **Each tab has its own device,** so drums can go to a Digitakt II and the rest to a Digitone II. Two boxes behind one
 port, such as a Bluetooth adapter, both hear everything: give their tracks different channels.
@@ -247,9 +250,9 @@ On a Digitone II, once:
 2. Turn off Live Rec Overdub in Settings > Personalize, so new notes replace old ones.
 3. Hold **RECORD** and press **PLAY** to start live recording.
 
-For bass, chords and melodies on either box, turn on **Auto** to record onto whichever track is active, such as a
-melodic preset on the Digitakt II. The number must match the box's Auto Channel, in Settings > MIDI Config > Channels:
-set it in the page under **Channels**.
+Bass, chords and melodies on **Auto** record onto whichever track is active, such as a melodic preset on the
+Digitakt II. Each tab's **Auto Channel,** under **Channels**, must match the one in the box's Settings > MIDI Config >
+Channels.
 
 Then, whenever a part is ready:
 

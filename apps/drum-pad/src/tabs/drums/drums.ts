@@ -9,14 +9,13 @@ import {
   STEPS,
   type StepTime,
 } from "@connorjohnlind/midi";
+import { OWN_CHANNELS } from "../../device.ts";
 import { transportOf } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { createTakeBars, fromTheTop } from "../../takeBars.ts";
 import { drumFor, type DrumPattern } from "./pattern.ts";
 import { arrive, type DrumPart, keepKit, kit, openSet, putBackKit, setOf, setPart, startRound } from "./state.ts";
 
-/** Track 1 plays middle C on channel 1, track 2 on channel 2, and so on. */
-export const OWN_CHANNELS = -1;
 const MIDDLE_C = 60;
 
 export type DrumsState = {

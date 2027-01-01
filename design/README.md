@@ -14,7 +14,8 @@ holds different workflows that paint onto it.**
 - **The canvas can show and edit whatever a page makes.** When it can't, change the canvas for every page.
 - **A new idea is one more page to explore.** It doesn't replace the others.
 - **No menus between you and the music.** Choices stay visible, one tap away. Settings can use menus.
-- **The 16 tracks are in one place.** A row under the page names chooses a track on Drums and a channel on the other tabs, and each tab has its own device.
+- **The 16 tracks are in one place.** The last row of every page chooses a track on Drums and a channel on the other tabs, and each tab has its own device.
+- **Chords look the same everywhere.** Every chart is a row of `ChordCell` from `packages/ui`: the name on two lines, the open one tinted.
 - **A tab never changes what another one wrote.** Where two don't fit, both say so and you choose.
 - **Each tab stands alone.** Make one part, record it into the box, and move on.
 

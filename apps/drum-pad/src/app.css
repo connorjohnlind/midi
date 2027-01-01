@@ -481,6 +481,10 @@ button.lane-name {
   .tracks .auto {
     grid-row: auto;
   }
+  /* At the bottom of its half, however short the page is. */
+  .half > .tracks {
+    margin-top: auto;
+  }
 }
 /* A titled part of a page of controls. */
 .groups {

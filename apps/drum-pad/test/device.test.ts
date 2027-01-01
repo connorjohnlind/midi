@@ -45,6 +45,8 @@ test("a browser used before keeps the timing it had", () => {
 test("each tab sends to its own box, and a browser used before keeps the one it had", () => {
   const device = open({ output: "Digitakt II", earlyByDevice: {} }, "Digitakt II", "Digitone II");
   device.choose("bass", "Digitone II");
+  device.setAuto("drums", false);
+  device.setAuto("bass", false);
   device.sendFrom("drums")([0x90, 0, 100]);
   device.sendFrom("bass")([0x9a, 36, 100]);
   assert.deepEqual(device.sent, ["Digitakt II 144,0,100", "Digitone II 154,36,100"]);
@@ -53,14 +55,22 @@ test("each tab sends to its own box, and a browser used before keeps the one it 
   assert.equal(device.early("drums"), 0);
 });
 
-test("with Auto on, a tab plays everything on the Auto Channel of its box", () => {
+test("every tab starts on the Auto Channel that is set for it, and can have channels of its own", () => {
   const device = open({ earlyByDevice: {} }, "Digitone II");
+  for (const name of ["drums", "bass", "chords", "melodics"] as const) assert.ok(device.isAuto(name));
   let ended = 0;
   device.onLeave(() => ended++);
-  device.setAuto("bass", true);
-  assert.equal(ended, 1, "what rings on the old channel ends first");
   device.setAutoOf("bass", 5);
+  assert.equal(ended, 1, "what rings on the old channel ends first");
+  device.setAutoOf("drums", 7);
+  device.setAuto("chords", false);
   device.sendFrom("bass")([0x9a, 36, 100]);
+  device.sendFrom("drums")([0x90, 3, 100]);
   device.sendFrom("chords")([0x93, 60, 100]);
-  assert.deepEqual(device.sent, ["Digitone II 148,36,100", "Digitone II 147,60,100"]);
+  assert.deepEqual(device.sent, ["Digitone II 148,36,100", "Digitone II 150,3,100", "Digitone II 147,60,100"]);
+});
+
+test("a browser that gave each track or voice a channel keeps them", () => {
+  const device = open({ notes: "-1", chords: { split: true } } as unknown as Settings, "Digitone II");
+  assert.deepEqual([device.isAuto("drums"), device.isAuto("chords"), device.isAuto("bass")], [false, false, true]);
 });

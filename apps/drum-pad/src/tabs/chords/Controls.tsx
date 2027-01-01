@@ -30,8 +30,8 @@ export const Controls = () => {
         uniformWidth
         fullWidth
       />
-      <Channels />
       <Shown />
+      <Channels />
     </section>
   );
 };
