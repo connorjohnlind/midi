@@ -262,12 +262,15 @@ export function chooseTrack(pad: number) {
 /** The lines in the order of their tracks. */
 export const inOrder = ({ parts } = kit.get()) =>
   parts.map((_, line) => line).sort((a, b) => parts[a].pad - parts[b].pad);
+/** Takes a line out with everything it plays. The last one stays. */
 export function removeLine(line = kit.get().chosen) {
   const { parts, goes, chosen } = kit.get();
   if (parts.length < 2) return;
+  touched.set(null);
   edit((beat, bar) => withoutLine(beat, bar, line), "", {
     parts: parts.filter((_, i) => i !== line),
-    chosen: Math.min(chosen, parts.length - 2),
+    // The open line stays open. In place of a removed one, the next opens.
+    chosen: Math.min(line < chosen ? chosen - 1 : chosen, parts.length - 2),
     goes: goes.map((to) => (to === null || to === line ? null : to > line ? to - 1 : to)),
   });
 }

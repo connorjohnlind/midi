@@ -1,8 +1,8 @@
 import { livingBar, type LivingHit, STEPS, type Why } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
-import { Lane } from "../../components.tsx";
-import { labelOf } from "./drums.ts";
-import { barNow, choose, kit, passAt, tap } from "./state.ts";
+import { IconButton, Lane, MuteButton } from "../../components.tsx";
+import { labelOf, setMuted } from "./drums.ts";
+import { barNow, choose, kit, passAt, removeLine, tap } from "./state.ts";
 
 export const WHYS: Record<Why, { label: string; words: string }> = {
   home: { label: "Pattern", words: "from the pattern" },
@@ -12,6 +12,8 @@ export const WHYS: Record<Why, { label: string; words: string }> = {
   cut: { label: "Cut", words: "cut" },
   tap: { label: "By hand", words: "by hand" },
 };
+const TRASH = "M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.6 9h6.8l.6-9M6.7 7v4M9.3 7v4";
+
 /**
  * One line as it plays: as many squares as it has steps, 16 to a row, from where it starts over. The color says why a
  * hit is there, and its height how loud it is.
@@ -41,6 +43,15 @@ export const DrumLine = ({ index, current }: { index: number; current: number | 
             onTap={() => tap(index, bar, step)}
           />
         ))}
+      </div>
+      <div className="lane-tools">
+        <MuteButton name={name} muted={muted} onClick={() => setMuted(index, !muted)} />
+        <IconButton
+          label={`Remove ${name}`}
+          path={TRASH}
+          disabled={parts.length < 2}
+          onClick={() => removeLine(index)}
+        />
       </div>
     </Lane>
   );
