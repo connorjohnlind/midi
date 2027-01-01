@@ -8,12 +8,20 @@ const SMALLEST = 9;
 const DIMMED = 0.4;
 const EDGE = `1px solid ${UI.BORDER_HOVER}`;
 
-type CellLook = { isSelected: boolean; isLast?: boolean; isDimmed?: boolean; isMarked?: boolean; accent?: string };
-const cell = ({ isSelected, isLast, isDimmed, isMarked, accent = UI.ACCENT }: CellLook): CSSProperties => ({
+type CellLook = {
+  hasDetail: boolean;
+  isSelected: boolean;
+  isLast?: boolean;
+  isDimmed?: boolean;
+  isMarked?: boolean;
+  accent?: string;
+};
+const cell = ({ hasDetail, isSelected, isLast, isDimmed, isMarked, accent = UI.ACCENT }: CellLook): CSSProperties => ({
   boxSizing: "border-box",
   height: CHORD_CELL_HEIGHT,
   minWidth: 0,
-  padding: "2px 1px 4px",
+  // Two lines leave room under them for the playhead.
+  padding: hasDetail ? "2px 1px 4px" : "0 1px",
   overflow: "hidden",
   border: 0,
   borderLeft: EDGE,
