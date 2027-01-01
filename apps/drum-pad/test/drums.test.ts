@@ -164,6 +164,28 @@ test("lines are added, removed, named and sent to any track, and play there", ()
   while (kit.get().parts.length > 6) removeLine(6);
 });
 
+test("any line can be removed while another stays open, and Undo brings it back as it was", () => {
+  while (kit.get().parts.length < 4) addLine();
+  choose(2);
+  setMuted(0, true);
+  const { parts, beat } = kit.get();
+  removeLine(0);
+  assert.deepEqual(kit.get().parts, parts.slice(1));
+  assert.equal(kit.get().parts[kit.get().chosen], parts[2], "the open line stays open");
+  undo();
+  assert.deepEqual(kit.get().parts, parts);
+  assert.deepEqual(kit.get().beat.figure, beat.figure);
+  setMuted(0, false);
+
+  tap(1, 0, 0);
+  assert.notEqual(levelNow(), null);
+  removeLine(0);
+  choose(1);
+  assert.equal(levelNow(), null, "the knob for the tapped step doesn't pass to another line");
+  undo();
+  undo();
+});
+
 test("Undo takes back a turn of a knob at once and everything else done to the lines, but not mutes", () => {
   while (canUndo.get()) undo();
   clear();

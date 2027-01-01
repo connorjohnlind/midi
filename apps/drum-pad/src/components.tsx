@@ -85,19 +85,39 @@ export const Lane = ({ name, text, isChosen, onChoose, children }: LaneProps) =>
   );
 };
 
-/** The mute of what is open, in the same place on every tab. */
-export const MuteButton = ({ name, muted, onClick }: { name: string; muted: boolean; onClick: () => void }) => (
+type IconButtonProps = {
+  /** For screen readers, and under the pointer. */
+  label: string;
+  path: string;
+  className?: string;
+  isPressed?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+};
+/** A button that is only an icon. */
+export const IconButton = ({ label, path, className = "", isPressed, ...props }: IconButtonProps) => (
   <Button
     type="button"
     variant="ghost"
-    className="mute"
-    aria-label={`Mute ${name}`}
-    title={`Mute ${name}`}
-    aria-pressed={muted}
-    onClick={onClick}
+    className={`icon-button ${className}`}
+    aria-label={label}
+    title={label}
+    aria-pressed={isPressed}
+    {...props}
   >
-    <Icon path={muted ? SPEAKER_OFF : SPEAKER_ON} />
+    <Icon path={path} />
   </Button>
+);
+
+/** Silences what it is beside: a track on Drums, and what is open on the other tabs. */
+export const MuteButton = ({ name, muted, onClick }: { name: string; muted: boolean; onClick: () => void }) => (
+  <IconButton
+    className="mute"
+    label={`Mute ${name}`}
+    path={muted ? SPEAKER_OFF : SPEAKER_ON}
+    isPressed={muted}
+    onClick={onClick}
+  />
 );
 
 export const Icon = ({ path }: { path: string }) => (
