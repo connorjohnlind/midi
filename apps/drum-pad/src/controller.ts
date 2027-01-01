@@ -12,7 +12,7 @@ export const controller = createController((data) => {
 }, saved.controllerSetup);
 
 /** Whether the controller reaches the page through the box's own port, such as an H4MIDI over Bluetooth. */
-const isOnBoxPort = () => controllerName.get() === device.state.get().output?.name;
+const isOnBoxPort = () => device.isBox(controllerName.get());
 
 /** Sends to the controller in use. Returns false when it isn't there. */
 export function sendToController(data: number[]): boolean {
@@ -22,11 +22,11 @@ export function sendToController(data: number[]): boolean {
 
 controller.setup.onChange((setup) => save("controllerSetup", setup));
 
-device.state.onChange(({ inputs, output }) => {
+device.state.onChange(({ inputs }) => {
   const names = inputs.map(({ name }) => name);
   const name =
     saved.controller === undefined
-      ? (names.find((each) => each !== output?.name && isController(each)) ?? null)
+      ? (names.find((each) => !device.isBox(each) && isController(each)) ?? null)
       : (names.find((each) => each === saved.controller) ?? null);
   if (name === controllerName.get()) return;
   controllerName.set(name);

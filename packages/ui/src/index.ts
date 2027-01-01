@@ -1,5 +1,7 @@
 export { TOKENS } from "./TOKENS.ts";
 export * from "./Button/index.ts";
+export * from "./ChordCell/index.ts";
+export * from "./ChordRow/index.ts";
 export * from "./ControlBar/index.ts";
 export * from "./hooks/index.ts";
 export * from "./Knob/index.ts";

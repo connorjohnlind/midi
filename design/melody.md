@@ -1,6 +1,6 @@
-# Melodics tab
+# Melody tab
 
-The **Melodics** tab finds melodies and lets them change. It plays up to four lines, which hear each other, the drums and the chords. The app has three tabs: Drums, Melodics and [Chords](chords.md).
+The **Melody** tab finds melodies and lets them change. It plays up to four lines, which hear each other, the drums and the chords. The other tabs are Drums, [Bass](bass.md) and [Chords](chords.md).
 
 The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `melody.ts` plays one line, `melodySource.ts` generates one, `melodyMoves.ts` changes one, `melodyTogether.ts` changes several, and `melodics.ts` holds the four.
 

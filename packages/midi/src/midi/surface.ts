@@ -93,6 +93,9 @@ const WHITE: Rgb = [255, 255, 255];
 /** Where the instruments after the first begin on the Mix page. The last place turns every part back on. */
 const LAST_PARTS = 15;
 const ALL_ON = 15;
+/** The instruments on the map, and the places they have when there are fewer. */
+const MAP_PLACES = 4;
+const LEAST_PLACES = 3;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -271,7 +274,7 @@ export function createSurface<Name extends string>(instruments: Record<Name, Ins
     const { instrument, page } = state.get();
     const { play, isOn, record, write } = current();
     const places = names()
-      .slice(0, 3)
+      .slice(0, MAP_PLACES)
       .map((name) =>
         goKnob(
           instruments[name].short,
@@ -283,12 +286,13 @@ export function createSurface<Name extends string>(instruments: Record<Name, Ins
       );
     return [
       ...places,
-      ...Array.from({ length: 3 - places.length }, () => null),
+      ...Array.from({ length: Math.max(0, LEAST_PLACES - places.length) }, () => null),
       goKnob("Mix", "Mix", () => goTo("mix"), page === "mix"),
       goKnob("Core", "Core", () => goTo("core"), page === "core"),
       write ? goKnob("Writ", "Write", () => goTo("write"), page === "write") : null,
       has("more") ? goKnob("More", "More", () => goTo("more"), page === "more") : null,
-      null,
+      // The second row stays a row with a place more in the first.
+      ...(places.length > LEAST_PLACES ? [] : [null]),
       play ? goKnob("Play", "Play", play, Boolean(isOn?.())) : null,
       record ? goKnob("Rec", "Record", record, false) : null,
       goKnob(

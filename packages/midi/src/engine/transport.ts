@@ -12,6 +12,8 @@ const TIMER_MS = 5;
 export type StepTime = { tick: number; time: number; stepMs: number; tickOf: (step: number) => number };
 /** Called once for each 16th, a little before it is due. `step` counts from the start of the song. */
 export type Play = (step: number, at: StepTime, notes: Notes) => void;
+/** Where an instrument sends its notes, and how many milliseconds ahead. Without one, they go where the transport sends. */
+export type Route = { send?: SendMidi; early?: () => number };
 export type Player = {
   readonly on: boolean;
   start: () => void;
@@ -51,7 +53,7 @@ export class Transport {
   early = 0;
   #send: SendMidi;
   #timer: OwnTimer;
-  #players = new Set<{ on: boolean; play: Play; notes: Notes }>();
+  #players = new Set<{ on: boolean; play: Play; notes: Notes; early: () => number }>();
   #nextStep = 0;
   #background = false;
   #stopOwn: (() => void) | null = null;
@@ -64,11 +66,11 @@ export class Transport {
   }
 
   /** Adds an instrument, which starts off. */
-  add(play: Play): Player {
-    const notes = new Notes(this.#send, (tick) => this.#timeOf(tick));
+  add(play: Play, { send = this.#send, early = () => this.early }: Route = {}): Player {
+    const notes = new Notes(send, (tick) => this.clock.timeOf(tick) - early());
     notes.background = this.#background;
     const handlers = new Set<() => void>();
-    const player = { on: false, play, notes };
+    const player = { on: false, play, notes, early };
     this.#players.add(player);
     const turn = (on: boolean) => {
       player.on = on;
@@ -171,22 +173,22 @@ export class Transport {
     if (event === "tick" && this.clock.running) this.#schedule(this.#timer.now());
   }
 
-  #timeOf(tick: number): number {
-    return this.clock.timeOf(tick) - this.early;
-  }
-
   #schedule(now: number) {
     const { period, settled, predictable, tick: latest } = this.clock;
     // Right after a start the tempo is still being learned, so notes are sent as late as is safe.
     const horizon = now + (settled ? Math.max(MIN_AHEAD_MS, (period ?? 0) * 2) : (period ?? 0) * SETTLING_TICKS_AHEAD);
-    const isDue = (tick: number) => tick <= latest || (predictable && this.#timeOf(tick) <= horizon);
+    // The one that sends the earliest says when a step is due, and each sends at its own time.
+    const earliest = Math.max(this.early, ...[...this.#players].filter(({ on }) => on).map(({ early }) => early()));
+    const isDue = (tick: number) => tick <= latest || (predictable && this.clock.timeOf(tick) - earliest <= horizon);
     const tickAt = (step: number) => tickOf(step, this.swing);
     for (; isDue(tickAt(this.#nextStep)); this.#nextStep++) {
       const step = this.#nextStep;
       const tick = tickAt(step);
       const stepMs = (period ?? 20) * TICKS_PER_STEP;
-      const at = { tick, time: Math.max(now, this.#timeOf(tick)), stepMs, tickOf: tickAt };
-      for (const { on, play, notes } of this.#players) if (on) play(step, at, notes);
+      for (const { on, play, notes, early } of this.#players) {
+        if (!on) continue;
+        play(step, { tick, time: Math.max(now, this.clock.timeOf(tick) - early()), stepMs, tickOf: tickAt }, notes);
+      }
     }
     for (const { notes } of this.#players) notes.endDue(isDue);
   }

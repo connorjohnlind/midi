@@ -1,0 +1,97 @@
+/* The notes the bass rests on, over the bar that is open. */
+/* Where the bass rests, behind what it plays. */
+.bass-roll .roll-grid > .rest {
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.stray-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.stray-row > span {
+  flex: 1;
+}
+.stray-row > button {
+  height: 32px;
+  min-height: 32px;
+  padding-inline: 10px !important;
+  font-size: 12px;
+}
+.bass-roll svg {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.bass-roll line {
+  stroke: #7dd3fc;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.ground-page .chord-key {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+.ground-note {
+  display: grid;
+  align-content: end;
+  gap: 4px;
+}
+.ground-note > button {
+  display: grid;
+  padding: 0 !important;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: 600 14px/16px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.open .ground-note > button {
+  color: var(--accent);
+}
+.ground-note small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ground-note > span {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 22px;
+  align-items: center;
+  text-align: center;
+}
+.ground-note span > button {
+  height: 22px;
+  padding: 0 !important;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.ground-note button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@container half (max-height: 440px) {
+  .stray-row {
+    min-height: 28px;
+    margin-block: -2px;
+  }
+  .stray-row > button {
+    height: 28px;
+    min-height: 28px;
+  }
+}

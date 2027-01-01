@@ -167,7 +167,7 @@ const FIRST_HITS = 5;
 export const clearLines = () => change("", (melody) => ({ ...melody, notes: [] }));
 
 /** Plays a note once, unless the line is playing already. */
-const heard = new Notes(device.send, () => 0);
+const heard = new Notes(device.sendFrom("melodics"), () => 0);
 export function hear(id: LineId, note: number) {
   const { channel, muted } = melodics.state.get().lines[id];
   if (!muted && (melodicsPlayer.on || melodicsTake.isOn())) return;
@@ -195,9 +195,9 @@ controls.push((source, data) => {
   if (tab.get() !== "melodics" || tools.get().page !== "keys" || (status & 0xf0) !== 0x90 || !velocity) return false;
   const channel = (status & 0xf) + 1;
   if (channel === 1 && note <= HIGHEST_PRESS) return false;
-  const { inputs, output } = device.state.get();
+  const { inputs } = device.state.get();
   const name = inputs.find((input) => input.id === source)?.name;
-  const isOwnInput = name !== output?.name && name !== controllerName.get();
+  const isOwnInput = !device.isBox(name) && name !== controllerName.get();
   if (keyboardChannel.get() ? channel !== keyboardChannel.get() : !isOwnInput) return false;
   pressKey(note);
   return true;

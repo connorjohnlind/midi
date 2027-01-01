@@ -169,7 +169,7 @@ button.lane-name {
 /* The other tabs, to play along. */
 .others {
   display: grid;
-  grid-template-columns: auto 1fr 1fr;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 8px;
 }
@@ -185,6 +185,12 @@ button.lane-name {
   border-color: var(--accent) !important;
   background: var(--accent-bg) !important;
   color: var(--accent) !important;
+}
+/* The lengths get more room than the rest. */
+@media (min-width: 800px) {
+  .take-actions:has(.bars) {
+    grid-template-columns: 0.8fr 0.8fr 1.4fr 1fr;
+  }
 }
 /* The lengths and the other tabs need a row each on a phone. */
 @media (max-width: 799.98px) {
@@ -318,8 +324,20 @@ button.lane-name {
   font: 600 13px/16px var(--font-sans);
   cursor: pointer;
 }
-.ideas header button + button {
-  color: var(--text-secondary);
+/* Taller than the line they stand on, without moving what is under it. */
+.ideas header :is(.keep, .cancel) {
+  height: 28px;
+  margin-block: -4px;
+  padding: 0 14px;
+  border: 1px solid var(--border-hover);
+  border-radius: 6px;
+  color: var(--text-primary);
+}
+.ideas header .keep {
+  margin-right: -8px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
 }
 .idea-list {
   height: 440px;
@@ -392,6 +410,88 @@ button.lane-name {
 .path rect.moves {
   fill: var(--accent);
 }
+/* Buttons under the knobs of a page. */
+.page-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.page-row > button {
+  padding-inline: 4px !important;
+  white-space: nowrap;
+}
+/* The 16 tracks, eight to a row as the box has them. */
+.tracks {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+.tracks button {
+  height: 32px;
+  padding: 0;
+  border: 1px dashed var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: 600 12px/1 var(--font-sans);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tracks .used {
+  border-style: solid;
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+.tracks .silent {
+  color: var(--text-secondary);
+}
+.tracks.moving button {
+  border-color: var(--accent);
+}
+.tracks [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.tracks button {
+  position: relative;
+  min-width: 0;
+}
+/* The button before the 16 is as high as both rows of a phone. */
+.tracks.led {
+  grid-template-columns: 1.3fr repeat(8, minmax(0, 1fr));
+}
+.tracks .auto {
+  grid-row: span 2;
+  height: auto;
+}
+/* Which part of the tab plays there. */
+.tracks small {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+@media (min-width: 800px) {
+  .tracks {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+  }
+  .tracks.led {
+    grid-template-columns: 40px repeat(16, minmax(0, 1fr));
+  }
+  .tracks button {
+    height: 28px;
+  }
+  .tracks .auto {
+    grid-row: auto;
+  }
+  /* At the bottom of its half, however short the page is. */
+  .half > .tracks {
+    margin-top: auto;
+  }
+}
 /* A titled part of a page of controls. */
 .groups {
   display: grid;
@@ -420,6 +520,14 @@ button.lane-name {
 @media (max-width: 799px) {
   .notices:empty {
     display: none;
+  }
+  .scrolls {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-hover) transparent;
+  }
+  /* Room for a title of two lines, so the list stays put when Keep and Cancel come in. */
+  .ideas header {
+    min-height: 42px;
   }
 }
 /* A list that scrolls inside its card. The bar lies in the card's own margin. */
@@ -451,6 +559,7 @@ button.lane-name {
     max-height: 620px;
   }
   .half {
+    container: half / size;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -482,6 +591,21 @@ button.lane-name {
     height: auto;
     min-height: 0;
     max-height: none;
+  }
+  .idea-list section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .idea-list h3 {
+    grid-column: 1 / -1;
+  }
+  /* The keys of a pair line up, however long the words above them are. */
+  .idea {
+    grid-template-rows: auto 1fr auto;
+  }
+  .idea > span {
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 0 8px;
   }
   .scrolls {
     margin-right: -10px;

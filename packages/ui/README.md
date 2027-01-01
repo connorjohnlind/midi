@@ -5,7 +5,7 @@ sound: they report notes, and your app decides what plays them. Nothing here hol
 
 | Kind | Components |
 | --- | --- |
-| Instruments | `Piano`, `Drums`, `Chords` (a chord chart), `Circle` (the circle of fifths), `StepRow` |
+| Instruments | `Piano`, `Drums`, `Chords` (a chord chart), `ChordCell` and `ChordRow` (chord names in a row), `Circle` (the circle of fifths), `StepRow` |
 | Controls | `Knob`, `Button`, `Toggle`, `Select`, `Pill` |
 | Layout | `ControlBar`, `Panel`, `Popover` |
 | Music | `noteToMidi`, `chordSide` and other helpers for note names, keys and chord degrees |
@@ -18,6 +18,19 @@ import { Knob } from "@connorjohnlind/ui";
 
 A `Knob` is a thin ring. With `look="cap"` it is a solid cap with a mark, in a ring of lights, and
 `centerLabel` is printed on the cap.
+
+`ChordRow` shows chords, or notes with the chords over them, each in a `ChordCell`: give it a `name`, a
+`detail` and a `share` of the width. `splitChordName("A♭maj7/C")` makes the two lines of a chord.
+`ChordRowPlayhead` goes inside it, and lines what sounds.
+
+```tsx
+<ChordRow
+  ariaLabel="Chords"
+  items={chords.map(({ name, beats }) => ({ ...splitChordName(name), share: beats }))}
+  selected={open}
+  onSelect={setOpen}
+/>
+```
 
 ## Piano and drums
 
@@ -59,10 +72,10 @@ page that loads it from a CDN. `mount` draws a component and returns a function 
 draws it again with new props.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.4.0/theme/theme.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.5.0/theme/theme.css" />
 <div id="piano"></div>
 <script type="module">
-  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.4.0/dist/browser.js";
+  import { mount, Piano } from "https://cdn.jsdelivr.net/npm/@connorjohnlind/ui@0.5.0/dist/browser.js";
   const update = mount(document.getElementById("piano"), Piano, { octaves: 2 });
 </script>
 ```

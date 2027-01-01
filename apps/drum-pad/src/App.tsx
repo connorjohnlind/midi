@@ -4,11 +4,12 @@ import { keep, opened, type Part, putBack } from "./opened.ts";
 import { ProjectSettings } from "./ProjectSettings.tsx";
 import { connect, connection } from "./services.ts";
 import { chooseTab, tab as shownTab, TAB_OPTIONS, type TabName } from "./tab.ts";
+import { BassTab } from "./tabs/bass/BassTab.tsx";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
 import { DrumsTab } from "./tabs/drums/DrumsTab.tsx";
 import { MelodicsTab } from "./tabs/melodics/MelodicsTab.tsx";
 
-const TABS = { drums: DrumsTab, melodics: MelodicsTab, chords: ChordsTab };
+const TABS = { drums: DrumsTab, bass: BassTab, melodics: MelodicsTab, chords: ChordsTab };
 
 const linkedTab = (): TabName | null => {
   const link = opened.get();

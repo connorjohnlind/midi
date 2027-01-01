@@ -3,8 +3,9 @@ import { save, saved } from "./settings.ts";
 
 export const TAB_OPTIONS = [
   { value: "drums", label: "Drums" },
-  { value: "melodics", label: "Melodics" },
+  { value: "bass", label: "Bass" },
   { value: "chords", label: "Chords" },
+  { value: "melodics", label: "Melody" },
 ] as const;
 export type TabName = (typeof TAB_OPTIONS)[number]["value"];
 
@@ -16,3 +17,4 @@ export function chooseTab(name: TabName) {
   tab.set(name);
   save("tab", name);
 }
+export const labelOf = (name: TabName) => TAB_OPTIONS.find(({ value }) => value === name)!.label;

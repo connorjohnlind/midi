@@ -22,7 +22,7 @@ const PARTS = [
 
 /**
  * The adventure, one chord at a time: a first chord, rows of ideas for where to go from it, and then the loop as a
- * whole. One tap plays an idea, and another keeps it and goes on from there.
+ * whole. A tap plays an idea, as often as you like, and Keep, over the list, goes on from there.
  */
 export const Write = () => {
   const { loop, selected } = useValue(chords);
@@ -69,10 +69,10 @@ export const Write = () => {
         <h2>{title}</h2>
         {tried ? (
           <>
-            <button type="button" onClick={keepIdea}>
+            <button type="button" className="keep" onClick={keepIdea}>
               Keep
             </button>
-            <button type="button" onClick={() => tryLoop(null)}>
+            <button type="button" className="cancel" onClick={() => tryLoop(null)}>
               Cancel
             </button>
           </>
@@ -136,15 +136,10 @@ const lower = (text: string) => text[0].toLowerCase() + text.slice(1);
 const Row = ({ idea, now, isTrying }: { idea: Idea; now: number[]; isTrying: boolean }) => {
   const { word, why, theme, name, at, voice, loop } = idea;
   return (
-    <button
-      type="button"
-      className="idea"
-      aria-pressed={isTrying}
-      onClick={() => (isTrying ? keepIdea() : tryIdea(idea))}
-    >
+    <button type="button" className="idea" aria-pressed={isTrying} onClick={() => tryIdea(idea)}>
       <span>
         <strong>{word}</strong>
-        <b>{isTrying ? "Tap to keep" : name}</b>
+        <b>{name}</b>
       </span>
       <span>
         <small>{why}</small>

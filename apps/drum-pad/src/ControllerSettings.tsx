@@ -12,7 +12,7 @@ const MODES: { value: TurnMode; label: string }[] = [
 
 /** The knob controller, shown once something besides the box is connected. */
 export const ControllerSettings = () => {
-  const { inputs, output } = useValue(device.state);
+  const { inputs } = useValue(device.state);
   const name = useValue(controllerName);
   const setup = useValue(controller.setup);
   const learning = useValue(controller.learning);
@@ -28,7 +28,7 @@ export const ControllerSettings = () => {
           { value: "", label: "None" },
           ...names.map((each) => ({
             value: each,
-            label: each === output?.name ? `Through ${each}` : each,
+            label: device.isBox(each) ? `Through ${each}` : each,
           })),
         ]}
         value={name ?? ""}

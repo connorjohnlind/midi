@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GENRES, hitsOfBar, livingBar, MOST_DRUM_LINES, patternsOf, STEPS, WAYS } from "@connorjohnlind/midi";
 import { controller } from "../src/controller.ts";
+import { OWN_CHANNELS } from "../src/device.ts";
 import { device, transport } from "../src/services.ts";
 import { saved } from "../src/settings.ts";
 import { partsOf } from "../src/surface.ts";
@@ -12,7 +13,6 @@ import {
   drumsTake,
   labelOf,
   noteOf,
-  OWN_CHANNELS,
   setMuted,
   moveTo,
   takeBars,

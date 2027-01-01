@@ -1,6 +1,6 @@
 # Chords tab
 
-The **Chords** tab is a place to **write** chord loops that are complex, beautiful or haunting, one move at a time. The app has three tabs: Drums, [Melodics](melodics.md) and Chords. [Four clips](README.md) demonstrate its tools. [The app's README](../apps/drum-pad/README.md#write-chords) says how to use it.
+The **Chords** tab is a place to **write** chord loops that are complex, beautiful or haunting, one move at a time. The other tabs are Drums, [Bass](bass.md) and [Melody](melody.md). [Four clips](README.md) demonstrate its tools. [The app's README](../apps/drum-pad/README.md#write-chords) says how to use it.
 
 This is a set of writing tools, not a generator. You make every choice. The tab's job is to put unusual moves within reach, let you hear each one in place, and handle the voicing.
 
@@ -129,7 +129,7 @@ One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It
 
 ## Sending to the hardware
 
-- **Chords and bass each have a channel setting,** separate from the drum pads' channel. They start on the same one.
+- **Chords and bass each have a channel setting,** separate from the drum pads' channel. They start on the same one. With the Bass tab playing, only that bass is sent.
 - **Digitone II is the natural target.** Its [16 voices are shared by all tracks](https://perfectcircuit.com/signal/elektron-digitone-ii-review), so long releases can take voices from other tracks.
 - **One note per channel** puts each voice on its own channel. Digitakt II audio tracks are [monophonic](https://www.soundonsound.com/reviews/elektron-digitakt-ii?amp), so they need it to play a chord. Drift needs it too, because pitch bend moves a whole channel.
 - **Long notes need a new way to end.** `Sequencer` sends each note's end together with its start. A held chord can't work like that, because the tempo or the chord may change first and [Chrome can't cancel a message already sent](https://caniuse.com/mdn-api_midioutput_clear). Keep a list of sounding notes, send each end when it is due, and end them all on stop, page hide or a device change.

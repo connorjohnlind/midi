@@ -1,6 +1,9 @@
 import { createValue, type MidiDevice, type MidiPort } from "@connorjohnlind/midi";
 import { save, saved } from "./settings.ts";
+import { TAB_OPTIONS, type TabName } from "./tab.ts";
 
+/** In place of the note track 1 plays: middle C on channel 1 for track 1, on channel 2 for track 2, and so on. */
+export const OWN_CHANNELS = -1;
 /** How far a device's notes can be sent early or late. */
 export const MOST_EARLY_MS = 80;
 export const MOST_LATE_MS = 40;
@@ -8,18 +11,27 @@ export const MOST_LATE_MS = 40;
 /** Whether a device is known to be a knob controller, not a box to play. */
 export const isController = (name: string) => name === saved.controller || /oxi|\be16\b/i.test(name);
 
+/** The channel that reaches a box's active track until another is set. Sources differ, so the box's own menu decides. */
+const autoFor = (name: string) => (/digitone/i.test(name) ? 10 : 14);
+
+/** Whether an earlier visit gave each part of a tab a channel of its own, which one Auto Channel would undo. */
+const hasOwnChannels = (name: TabName) =>
+  (name === "drums" && Number(saved.notes) === OWN_CHANNELS) ||
+  (name === "chords" && Boolean((saved.chords as { split?: boolean } | undefined)?.split));
+
+type Picks = Record<TabName, MidiDevice | null>;
 type DeviceState = {
   inputs: MidiDevice[];
   outputs: MidiDevice[];
-  /** The box the page sends to, or null when there is none. */
-  output: MidiDevice | null;
-  /** Milliseconds to send ahead, as set for this device. Below 0 is later. */
-  early: number;
+  /** The box each tab sends to, or null when there is none. */
+  picks: Picks;
 };
+const picksOf = (pick: (name: TabName) => MidiDevice | null) =>
+  Object.fromEntries(TAB_OPTIONS.map(({ value }) => [value, pick(value)])) as Picks;
 
-/** The box the page sends to, and the timing set for it. */
+/** The box each tab sends to, and the timing set for it. */
 export function createDevice() {
-  const state = createValue<DeviceState>({ inputs: [], outputs: [], output: null, early: 0 });
+  const state = createValue<DeviceState>({ inputs: [], outputs: [], picks: picksOf(() => null) });
   const leaving = new Set<() => void>();
   let midi: MidiPort | null = null;
   // A browser that used an earlier version keeps the timing it had. A new one starts every device at 0.
@@ -27,53 +39,90 @@ export function createDevice() {
   if (!saved.earlyByDevice && !carries) save("earlyByDevice", {});
 
   const sendTo = (outputId: string, data: number[], time?: number) => Boolean(midi?.send(outputId, data, time));
+  const outputOf = (name: TabName) => state.get().picks[name];
+  const isAuto = (name: TabName) => saved.autoTabs?.[name] ?? !hasOwnChannels(name);
+  const autoOf = (name: TabName) => {
+    const box = outputOf(name)?.name ?? "";
+    return saved.autoChannels?.[name]?.[box] ?? autoFor(box);
+  };
   return {
     state,
     sendTo,
-    send(data: number[], time?: number) {
-      const { output } = state.get();
-      return output !== null && sendTo(output.id, data, time);
+    /** Sends to the box of a tab. Returns false when there is none. */
+    sendFrom:
+      (name: TabName) =>
+      ([status, ...rest]: number[], time?: number) => {
+        const output = outputOf(name);
+        if (!output) return false;
+        const toActive = (status & 0xf0) | (autoOf(name) - 1);
+        return sendTo(output.id, [isAuto(name) ? toActive : status, ...rest], time);
+      },
+    /** Whether a tab plays the box's active track, on its Auto Channel, whatever channels it has. It starts that way. */
+    isAuto,
+    setAuto(name: TabName, on: boolean) {
+      if (on === isAuto(name)) return;
+      for (const handler of leaving) handler();
+      save("autoTabs", { ...saved.autoTabs, [name]: on });
+      state.set({ ...state.get() });
     },
-    /** Milliseconds to send ahead. */
-    early: () => state.get().early,
-    /** Runs before the page switches to another device, to end notes on this one. */
+    /** The Auto Channel a tab uses, which is the one in its box's own menu. */
+    autoOf,
+    setAutoOf(name: TabName, channel: number) {
+      const output = outputOf(name);
+      if (!output) return;
+      for (const handler of leaving) handler();
+      const own = { ...saved.autoChannels?.[name], [output.name]: channel };
+      save("autoChannels", { ...saved.autoChannels, [name]: own });
+      state.set({ ...state.get() });
+    },
+    /** Whether any tab sends to a device of this name. */
+    isBox: (name: string | null | undefined) => Object.values(state.get().picks).some((each) => each?.name === name),
+    /** Milliseconds to send ahead for a tab, as set for its device. Below 0 is later. */
+    early: (name: TabName) => saved.earlyByDevice?.[outputOf(name)?.name ?? ""] ?? 0,
+    /** Runs before a tab switches to another device or channel, to end notes on the one it leaves. */
     onLeave: (handler: () => void) => void leaving.add(handler),
     connect(port: MidiPort) {
       midi = port;
       midi.onPortsChanged(list);
       list();
     },
-    choose(id: string) {
-      const output = state.get().outputs.find((each) => each.id === id) ?? null;
-      if (output) save("output", output.name);
-      choose(output);
+    choose(name: TabName, id: string) {
+      const output = state.get().outputs.find((each) => each.id === id);
+      if (!output) return;
+      save("outputs", { ...saved.outputs, [name]: output.name });
+      pick({ ...state.get().picks, [name]: output });
     },
-    setEarly(early: number) {
-      const { output } = state.get();
+    setEarly(name: TabName, early: number) {
+      const output = outputOf(name);
       if (output) save("earlyByDevice", { ...saved.earlyByDevice, [output.name]: early });
-      state.set({ ...state.get(), early });
+      state.set({ ...state.get() });
     },
   };
 
   function list() {
     const outputs = midi?.outputs() ?? [];
     const inputs = midi?.inputs() ?? [];
-    const current = state.get().output;
-    // Ids can change when a device comes back, so the choice is remembered by name.
-    const pick =
-      outputs.find(({ name }) => name === saved.output) ??
-      outputs.find(({ id }) => id === current?.id) ??
-      outputs.find(({ name }) => /digitakt|digitone|elektron|widi/i.test(name)) ??
-      outputs.find(({ name }) => !isController(name)) ??
-      null;
+    const before = state.get().picks;
     state.set({ ...state.get(), inputs, outputs });
-    choose(pick);
+    // Ids can change when a device comes back, so the choice is remembered by name. An earlier version had one for every tab.
+    pick(
+      picksOf(
+        (name) =>
+          outputs.find((each) => each.name === (saved.outputs?.[name] ?? saved.output)) ??
+          outputs.find(({ id }) => id === before[name]?.id) ??
+          outputs.find((each) => /digitakt|digitone|elektron|widi/i.test(each.name)) ??
+          outputs.find((each) => !isController(each.name)) ??
+          null,
+      ),
+    );
   }
 
-  function choose(output: MidiDevice | null) {
-    if (output?.id !== state.get().output?.id) for (const handler of leaving) handler();
-    if (output && carries) carryOver(output.name);
-    state.set({ ...state.get(), output, early: (output && saved.earlyByDevice?.[output.name]) ?? 0 });
+  function pick(picks: Picks) {
+    const before = state.get().picks;
+    const isLeft = TAB_OPTIONS.some(({ value }) => before[value] && before[value].id !== picks[value]?.id);
+    if (isLeft) for (const handler of leaving) handler();
+    for (const output of Object.values(picks)) if (output && carries) carryOver(output.name);
+    state.set({ ...state.get(), picks });
   }
 }
 

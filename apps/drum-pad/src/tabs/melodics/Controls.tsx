@@ -4,8 +4,9 @@ import { useIsWide } from "../../hooks.ts";
 import { Places } from "../../KnobPanel.tsx";
 import { harmony } from "../../services.ts";
 import { knobsChanged } from "../../surface.ts";
-import { ideasNow, type MelodicsPage, moreIdeas, openPage, tools, tryIdea } from "./actions.ts";
-import { shapeKnobs } from "./controls.ts";
+import { ChannelTracks } from "../../Tracks.tsx";
+import { ideasNow, LINE_NAMES, type MelodicsPage, moreIdeas, openPage, tools, tryIdea } from "./actions.ts";
+import { chooseLine, shapeKnobs } from "./controls.ts";
 import type { Idea, IdeaGroup } from "./ideas.ts";
 import { Keys } from "./Keys.tsx";
 import { dropIdea, keepIdea, melodics, melodicsPlayer, trying } from "./melodics.ts";
@@ -39,7 +40,29 @@ export const Controls = () => {
         fullWidth
       />
       <Shown />
+      <Channels />
     </section>
+  );
+};
+
+/** The channel of the open line, and of the others. A tap on one of theirs opens that line. */
+const Channels = () => {
+  const { line } = useValue(tools);
+  const { lines } = useValue(melodics.state);
+  const others = lines
+    .map(({ channel }, id) => ({ id, channel, mark: LINE_NAMES[id].at(-1)!, label: LINE_NAMES[id] }))
+    .filter(({ id }) => id !== line);
+  return (
+    <ChannelTracks
+      name="melodics"
+      channel={lines[line].channel}
+      onChoose={(channel) => {
+        const other = others.find((each) => each.channel === channel);
+        if (other) chooseLine(other.id);
+        else melodics.change(line, { channel });
+      }}
+      others={others}
+    />
   );
 };
 
@@ -51,6 +74,17 @@ const Shape = () => {
   return (
     <div className="melody-page">
       <Places name="melody" knobs={shapeKnobs()} />
+      <div className="page-row">
+        <Button type="button" variant="ghost" onClick={() => openPage({ page: "keys" })}>
+          Choose its notes
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => openPage({ page: "ideas", group: "line" })}>
+          Ideas for this line
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => openPage({ page: "ideas", group: "lines" })}>
+          Lines together
+        </Button>
+      </div>
     </div>
   );
 };

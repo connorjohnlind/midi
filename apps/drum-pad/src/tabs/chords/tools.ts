@@ -39,12 +39,12 @@ export const WALKS = [
 ];
 
 /** The pages of controls, in the order of the bar. */
-export const CHORDS_PAGES = ["shape", "write", "pulse"] as const;
+export const CHORDS_PAGES = ["shape", "write", "bass", "pulse"] as const;
 export type ChordsPage = (typeof CHORDS_PAGES)[number];
 
 /** How the tools are set. The knobs and the screen share it. */
 export const tools = createValue({
-  /** What is worked on: a chord with 16 knobs, ideas for it and the next one, or the rhythm. */
+  /** What is worked on: a chord with 16 knobs, ideas for it and the next one, other chords over the same bass, or the rhythm. */
   page: "shape" as ChordsPage,
   /** What Shape changes: the open chord, or all of them. */
   scope: "chord" as "chord" | "loop",

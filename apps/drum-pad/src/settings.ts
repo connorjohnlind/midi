@@ -1,6 +1,8 @@
 import type { ControllerSetup, Key } from "@connorjohnlind/midi";
+import type { TabName } from "./tab.ts";
 import type { SavedBeat } from "./tabs/drums/state.ts";
 import type { OldDrums } from "./tabs/drums/oldSet.ts";
+import type { SavedBass } from "./tabs/bass/bass.ts";
 import type { SavedMelodics } from "./tabs/melodics/saved.ts";
 
 const SETTINGS_KEY = "drum-pad";
@@ -16,6 +18,13 @@ export type Settings = OldDrums &
     controllerSetup: ControllerSetup;
     /** Whether the knobs are shown on an E16's own screen. */
     e16Screen: boolean;
+    /** The box each tab sends to, by name. */
+    outputs: Partial<Record<TabName, string>>;
+    /** The tabs that play the active track of their box. */
+    autoTabs: Partial<Record<TabName, boolean>>;
+    /** The Auto Channel set for each tab, by the device it was set for. */
+    autoChannels: Partial<Record<TabName, Record<string, number>>>;
+    /** Saved by an earlier version, for every tab. */
     output: string;
     /** Milliseconds to send ahead, for each device by name. */
     earlyByDevice: Record<string, number>;
@@ -35,6 +44,8 @@ export type Settings = OldDrums &
     /** An earlier version saved another shape, which `readMelodics` reads too. */
     melodics: SavedMelodics;
     melodicsTakeBars: number;
+    bass: SavedBass;
+    bassTakeBars: number;
     /** The channel of a MIDI keyboard, or 0 for any on an input of its own. */
     keyboardChannel: number;
     /** The Chords tab decides its shape. */

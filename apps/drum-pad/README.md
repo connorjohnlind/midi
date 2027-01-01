@@ -1,6 +1,6 @@
 # midi
 
-Drums, evolving melodic lines and chords, sent as MIDI from Chrome or Brave on an Android
+Drums, bass, chords and evolving melodic lines, sent as MIDI from Chrome or Brave on an Android
 phone to the Digitakt II or Digitone II. The app sends MIDI only and makes no sound.
 
 Open it at https://midi.connorlind.com.
@@ -51,10 +51,20 @@ is always where you left it. The pages after it have ideas to take, or other way
 Drag a knob up or down. A double tap puts it back, or presses it if it has nowhere to go back to.
 Round buttons need one tap.
 
+**The row of 16 at the bottom of every page is the box's tracks.** On Drums, each one is a track and its line. On the other
+tabs, each one is the MIDI channel the tab plays on, and a letter or number marks what else of the tab plays there.
+**Every tab starts on Auto:** all of it goes to the box's Auto Channel, which reaches whichever track is active. Tabs
+and lines that play together on one box then share that track, so give them channels to hear each on its own. Tap a
+channel to leave Auto, and **Auto** to go back. Drums has it under **Channels**, and its lowest notes still reach
+every track.
+
+**Each tab has its own device,** so drums can go to a Digitakt II and the rest to a Digitone II. Two boxes behind one
+port, such as a Bluetooth adapter, both hear everything: give their tracks different channels.
+
 **With,** under Start, plays the other tabs along, so you can hear a part where it belongs.
 
 **The project's settings are at the bottom,** the same under every tab: the key, the tempo, the
-device and when notes are sent. **Channels** opens the rest for each tab, and the controllers.
+open tab's device and when notes are sent to it. **Channels** opens the rest for each tab, and the controllers.
 
 ## Drums
 
@@ -156,6 +166,9 @@ Channel and Pads play, under **Channels**, set what the pads send:
 | Channels 1–16       | Middle C, each pad on its own channel | Each pad plays the track on its channel |
 | Notes from middle C | 60–75                                 | Pads play one sound up the scale        |
 
+A Digitone II also [plays its tracks from notes 0–15](https://www.elektron.se/media/2026/11/Digitone-2-User-Manual_ENG_OS1.12_261125.pdf),
+but each at its own default note. That suits drums. A part with pitches needs the track's channel or Auto.
+
 ## Open a song from a link
 
 A link can carry drums, chords and melodies together after its `#`, which the browser
@@ -190,62 +203,32 @@ https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab
   ends when the next one starts, if not before. They play as written, whatever the chords
   are. A line the link leaves out is muted.
 - **Knobs:** the Drums knobs start off, so a link's drums play as written until you turn one.
-  Every Melodics knob works on a link's melodies, which also start exactly as written.
+  Every Melody knob works on a link's melodies, which also start exactly as written.
 - **A link with a mistake opens nothing,** and the page says what is wrong with it.
 
-## Melodics
+## Bass
 
-Four lines, A to D, each with its own channel and mute. C and D start muted. **All** beside them makes
-ideas and knobs work on every line that plays. The rules are in
-[`design/melodics.md`](../../design/melodics.md).
+One line, one note at a time, on its own channel. The rules are in [`design/bass.md`](../../design/bass.md).
 
-The drawing is one bar of the line on 25 keys, as it is heard:
+The strip at the top of the drawing is the **ground**: the notes the bass rests on, as wide as they are long, each with the chord
+over it. Tap one to open and hear it. Under it is one bar of the bass as it is heard, then the kick and the bass in steps.
 
-- **Tap** an empty place to add a note, and a note to take it out. **Drag** a note to move it, or
-  its end to change its length. A note you place gets a small diamond and never moves by itself.
-- **A note drawn as an outline** was added by a change. Tap it to make it yours.
-- **The rows of squares** show where all four lines play, with as many squares as a line has steps. One
-  longer than a bar shows the 16 that play. Tap a name to open that line, and a square
-  to add or take out a hit.
-- **Dice** draws the line again with the same knobs, **Keep** makes the round that plays the one the
-  next ones start from, and **Undo** goes back up to 40 changes.
+- **Tap** an empty place to add a note, and a note to take it out. **Drag** a note to move it, or its end to
+  change its length. Your notes have a small diamond and move with the ground.
+- **A line between two notes** is a slide. Set the sound on the box to mono, with portamento that glides only
+  between notes that overlap.
+- **Own notes** writes the ground here, and a chord never changes it. **Follow chords** rests on the lowest notes of
+  the Chords tab. Change a note there and they become the bass's own.
+- **A dashed note isn't in the chord over it.** It still plays. Open it on **Ground** to leave it, **Move the bass** or
+  **Change the chord**.
+- **While the bass plays, the chords leave their own bass out.** Mute it to hear theirs.
+- **Dice** draws another bass with the same knobs, **Clear** takes out the notes you placed, and **Find chords** opens
+  chords to put over it, in the Chords tab.
 
-| Page      | What it is for |
-| --------- | -------------- |
-| **Shape** | A generator: a few pitches that turn over a rhythm of another length |
-| **Keys**  | Which notes the line may play over each chord |
-| **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
-
-| Knob of Shape          | What it does |
-| ---------------------- | ------------ |
-| Notes                  | How many pitches there are before they come again. At 1 it is a pulse |
-| Spread                 | How far apart they lie, from one note to the full 25 keys |
-| Path                   | How they are ordered: up, down, both, in jumps, step by step, or anywhere |
-| Each                   | How many hits stay on a pitch before the next |
-| Octave                 | Moves the 25 keys and the line |
-| Color                  | From the chord's own notes, through the scale, to the open notes around it |
-| Chords                 | What happens when the chord changes: never move, soften clashes, only chord notes, or go with them |
-| Dice                   | Turn for another draw, and back for the one before |
-| Hits, Even             | How many hits, and how evenly they are spread |
-| Length, Later          | How long the line is before it starts over, and how many steps later it starts |
-| Hold, Accents          | From short to held, and how many loud hits over their own loop |
-| Change                 | How much is new each round. At 0 the line repeats |
-| Listens                | Keeps to its own rhythm, or between the hits of the other lines |
-
-**Keys has a 25-key keyboard for each chord of the loop.** The chord's notes are tinted and numbered from its
-root, and a dot above marks each note of its scale. Tap a chord's name to open and hear it.
-
-- **Light the keys the line may play** while that chord is there, as many as you like and
-  in any order. Tap one again to take it out. **Chord**, **Scale** and **None** light many at once, for the open
-  chord or for every chord. A chord with none lit plays from the knobs of Shape.
-- **The knobs** are those of Shape that say how the line goes through the lit notes. Notes is how long the
-  pattern is, and Path its order. Change draws on the lit notes too. Spread, Color and Chords have no say
-  over a chord with notes lit.
-- **The lit notes go with their chord** when you move, copy or change it. They count where the chords are,
-  also while the chords are silent.
-
-A MIDI keyboard connected to the phone or computer lights the keys of the open chord while this page is open. If it arrives
-through the box's port, choose its channel under **MIDI keyboard** under Channels.
+| Page       | What it is for |
+| ---------- | -------------- |
+| **Shape**  | Where the bass goes, what it plays around that, its rhythm and its touch |
+| **Ground** | The notes it rests on by hand: a keyboard for each, and its length. **Copy the chords’** writes their lowest notes over yours |
 
 ## Record into the box
 
@@ -267,9 +250,9 @@ On a Digitone II, once:
 2. Turn off Live Rec Overdub in Settings > Personalize, so new notes replace old ones.
 3. Hold **RECORD** and press **PLAY** to start live recording.
 
-For chords and melodies on either box, set the tab's channel to the box's Auto Channel, in
-Settings > MIDI Config > Channels, to record onto whichever track is active, such as a melodic
-preset on the Digitakt II.
+Bass, chords and melodies on **Auto** record onto whichever track is active, such as a melodic preset on the
+Digitakt II. Each tab's **Auto Channel,** under **Channels**, must match the one in the box's Settings > MIDI Config >
+Channels.
 
 Then, whenever a part is ready:
 
@@ -289,11 +272,11 @@ Then, whenever a part is ready:
   micro timing. Set swing on the page or in the box's pattern, not both.
 - **Chords:** every chord strikes all its notes, whatever Notes that stay says, because the
   box keeps one length for all the notes of a step. A voice that lingers is recorded from
-  where it arrives. The Play knobs are recorded as you hear them. After a take, Melodics keeps following
+  where it arrives. The Play knobs are recorded as you hear them. After a take, Melody keeps following
   the chords.
 - **Drums:** a take is what the lines would play at that place in the song, with every
   change as it falls. The box then repeats exactly that.
-- **Melodics and Drums:** the menu beside Record sets the bars. Mute a line to leave it out.
+- **Drums, Bass and Melody:** Bars, beside Record, sets how long the take is, from 1 to 8. Mute a line to leave it out.
 - **If the box restarts or the page is hidden** during a take, it waits and starts over.
 
 ## Play it from a knob controller
@@ -304,13 +287,13 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | Channel | Knobs                                                                                                                            |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | 1       | Drums, Chaos: 1 to 8, in the page's order                                                                                        |
-| 2       | Melodics line A: 1 to 16, as on [an E16](#show-the-knobs-on-an-oxi-e16)                                                          |
-| 3       | Melodics line B: 1 to 16                                                                                                         |
+| 2       | Melody line A: 1 to 16, as on [an E16](#show-the-knobs-on-an-oxi-e16)                                                          |
+| 3       | Melody line B: 1 to 16                                                                                                         |
 | 4       | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
 | 5       | Chords, Write: 1 to 16                                                                                                           |
 | 6       | Mix: mutes, on every tab                                                                                                         |
-| 7, 8    | Melodics, the notes of the bar on line A and on line B: turn to change the note, press to take it out                            |
-| 9, 10   | Melodics, the lengths of those notes, for line A and line B                                                                      |
+| 7, 8    | Melody, the notes of the bar on line A and on line B: turn to change the note, press to take it out                            |
+| 9, 10   | Melody, the lengths of those notes, for line A and line B                                                                      |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
   in order.
@@ -325,7 +308,7 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 - **The controller's clock is ignored,** so the page keeps following the box.
 
 - **On the Mix channel,** turning left mutes a part, turning right brings it back, and a press
-  switches it. Drums start at knob 1. Melodics and Chords end at knob 15, and knob 16 turns
+  switches it. Drums start at knob 1. The other tabs end at knob 15, and knob 16 turns
   everything back on.
 - **A controller plugged into the box's own interface,** such as an H4MIDI over Bluetooth,
   arrives on the box's port. Choose **Through** and its name. Only the knobs' messages are taken
@@ -348,14 +331,14 @@ first USB port.
 | Tap Shift     | Goes between playing and writing                                               |
 | Hold Shift    | Shows the map. Press a knob to go there                                        |
 
-| Map                       |                 |                              |     |
-| ------------------------- | --------------- | ---------------------------- | --- |
-| Drums                     | Melodics        | Chords                       | Mix |
-| Core                      | Write           | More                         |     |
-| Play this tab, or stop it | Record this tab | Play every tab, or stop them |     |
+| Map                       |                 |                              |        |
+| ------------------------- | --------------- | ---------------------------- | ------ |
+| Drums                     | Bass            | Chords                       | Melody |
+| Mix                       | Core            | Write                        | More   |
+| Play this tab, or stop it | Record this tab | Play every tab, or stop them |        |
 
 **Core is the Shape page** of each tab, with every knob in the same place as on the screen. **Write** is
-Chaos on Drums, a knob for each note of the bar on Melodics, and Pulse on Chords. On a note, turn for the
+Chaos on Drums, a knob for each note of the bar on Melody, and Pulse on Chords. On a note, turn for the
 pitch, tap to take it out, hold and turn for its length, and hold to pin it. Play, Anchor, React, Patterns
 and the pages with ideas need the screen.
 
@@ -390,6 +373,9 @@ Two views show the same loop, and the switch above them changes between them:
 - **Roll:** the whole loop on a piano roll, with the bass in its own part below. A note
   that stays from one chord to the next is one bar.
 
+The names are those heard with the bass. The row under the drawing has the notes of the **Bass** tab, dashed where
+the chord doesn't have them. Tap one to open it there.
+
 In both, tap a chord's name to select and hear it. Drag a note to move that voice, or tap
 where it should go. Press and hold a note to pin it, so every tool leaves it alone.
 
@@ -398,7 +384,7 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
   Undo. B starts as a copy of A.
 - **Chord length:** drag the selected chord's right edge, or turn Length. It can be any
   number of 16ths up to 64.
-- **Loop length:** the menu beside Record, in bars of 16 steps. Set it to match the box's
+- **Loop length:** Bars, beside Record, in bars of 16 steps, from 1 to 8 or 16. Set it to match the box's
   pattern; it never changes by itself. **Fit chords** makes the loop exactly as long as its
   chords, so 7 and 11 steps loop every 18. In bars, the last chord holds to the end, and chords past the
   end are dimmed and aren't played. A loop from a link opens at the whole bars that hold its
@@ -417,7 +403,7 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
 
 - **Mute,** the speaker above the chords, silences the chords. Record still records them.
 
-While the loop plays, the Melodics tab follows its chords, muted or not.
+While the loop plays, the Melody tab follows its chords, muted or not.
 
 ### Pianos
 
@@ -427,7 +413,7 @@ While the loop plays, the Melodics tab follows its chords, muted or not.
   the notes of the project's key, the same distance apart and in the middle of each key. An arrow goes from dot to dot for each voice that moves from the
   chord before. A note outside the key gets a ring while it is used.
 - **The numbers on the keys** count from the chord's root, such as 1, ♭3 and 5.
-- **Melody** lights what the Melodics tab plays, brighter on a note of the chord. The numbers mark
+- **Melody** lights what the Melody tab plays, brighter on a note of the chord. The numbers mark
   the chord's notes, so you can play along.
 - **The octave follows the selected chord.** − and + move it until you select another. An arrow
   beside the piano's name says that a note lies past the 25 keys. It always sounds where it was written.
@@ -442,7 +428,8 @@ chord's name goes back.
 | Page      | What it is for |
 | --------- | -------------- |
 | **Shape** | 16 knobs for the open chord, or for **Every chord** at once |
-| **Write** | Ideas, one chord at a time. A tap plays one, another keeps it |
+| **Write** | Ideas, one chord at a time. A tap plays one, and **Keep** takes it |
+| **Over bass** | Chords over the bass that is there, in rows by what its note is in them, or for the whole loop |
 | **Pulse** | When the chords are struck |
 
 | Knob of Shape    | What it does to the open chord |
@@ -479,6 +466,60 @@ Nothing is looked up. The page works the ideas out from the notes you have, by t
 Tap a step under the chords to strike there. With no hits, each chord is held from its start.
 
 Drift bends pitch, so it assumes the synth's bend range is two semitones.
+
+## Melody
+
+Four lines, A to D, each with its own channel and mute. C and D start muted. **All** beside them makes
+ideas and knobs work on every line that plays. The rules are in
+[`design/melody.md`](../../design/melody.md).
+
+The drawing is one bar of the line on 25 keys, as it is heard:
+
+- **Tap** an empty place to add a note, and a note to take it out. **Drag** a note to move it, or
+  its end to change its length. A note you place gets a small diamond and never moves by itself.
+- **A note drawn as an outline** was added by a change. Tap it to make it yours.
+- **The rows of squares** show where all four lines play, with as many squares as a line has steps. One
+  longer than a bar shows the 16 that play. Tap a name to open that line, and a square
+  to add or take out a hit.
+- **Dice** draws the line again with the same knobs, **Keep** makes the round that plays the one the
+  next ones start from, and **Undo** goes back up to 40 changes.
+
+| Page      | What it is for |
+| --------- | -------------- |
+| **Shape** | A generator: a few pitches that turn over a rhythm of another length. The buttons under it open the other pages |
+| **Keys**  | Which notes the line may play over each chord |
+| **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
+
+| Knob of Shape          | What it does |
+| ---------------------- | ------------ |
+| Notes                  | How many pitches there are before they come again. At 1 it is a pulse |
+| Spread                 | How far apart they lie, from one note to the full 25 keys |
+| Path                   | How they are ordered: up, down, both, in jumps, step by step, or anywhere |
+| Each                   | How many hits stay on a pitch before the next |
+| Octave                 | Moves the 25 keys and the line |
+| Color                  | From the chord's own notes, through the scale, to the open notes around it |
+| Chords                 | What happens when the chord changes: never move, soften clashes, only chord notes, or go with them |
+| Dice                   | Turn for another draw, and back for the one before |
+| Hits, Even             | How many hits, and how evenly they are spread |
+| Length, Later          | How long the line is before it starts over, and how many steps later it starts |
+| Hold, Accents          | From short to held, and how many loud hits over their own loop |
+| Change                 | How much is new each round. At 0 the line repeats |
+| Listens                | Keeps to its own rhythm, or between the hits of the other lines |
+
+**Keys has a 25-key keyboard for each chord of the loop.** The chord's notes are tinted and numbered from its
+root, and a dot above marks each note of its scale. Tap a chord's name to open and hear it.
+
+- **Light the keys the line may play** while that chord is there, as many as you like and
+  in any order. Tap one again to take it out. **Chord**, **Scale** and **None** light many at once, for the open
+  chord or for every chord. A chord with none lit plays from the knobs of Shape.
+- **The knobs** are those of Shape that say how the line goes through the lit notes. Notes is how long the
+  pattern is, and Path its order. Change draws on the lit notes too. Spread, Color and Chords have no say
+  over a chord with notes lit.
+- **The lit notes go with their chord** when you move, copy or change it. They count where the chords are,
+  also while the chords are silent.
+
+A MIDI keyboard connected to the phone or computer lights the keys of the open chord while this page is open. If it arrives
+through the box's port, choose its channel under **MIDI keyboard** under Channels.
 
 ## Findings
 

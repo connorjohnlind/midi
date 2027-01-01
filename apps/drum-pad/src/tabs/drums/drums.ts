@@ -9,14 +9,13 @@ import {
   STEPS,
   type StepTime,
 } from "@connorjohnlind/midi";
-import { transport } from "../../services.ts";
+import { OWN_CHANNELS } from "../../device.ts";
+import { transportOf } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { createTakeBars, fromTheTop } from "../../takeBars.ts";
 import { drumFor, type DrumPattern } from "./pattern.ts";
 import { arrive, type DrumPart, keepKit, kit, openSet, putBackKit, setOf, setPart, startRound } from "./state.ts";
 
-/** Track 1 plays middle C on channel 1, track 2 on channel 2, and so on. */
-export const OWN_CHANNELS = -1;
 const MIDDLE_C = 60;
 
 export type DrumsState = {
@@ -96,7 +95,7 @@ function playStep(bar: LivingBar, step: number, { time, stepMs }: StepTime, note
 export const takeBars = createTakeBars("drumsTakeBars");
 const lengthOfTake = () => takeBars.get() * STEPS;
 /** Plays this round once for the box to record, the same every time. */
-export const drumsTake = createTake(transport, {
+export const drumsTake = createTake(transportOf("drums"), {
   length: lengthOfTake,
   begin: () => {
     drumsPlayer.stop();
@@ -112,5 +111,5 @@ const play: Play = (step, at, notes) => {
   const bar = arrive(step);
   playStep(livingBar(kit.get().beat, bar), step % STEPS, at, notes);
 };
-export const drumsPlayer = transport.add(play);
+export const drumsPlayer = transportOf("drums").add(play);
 drumsPlayer.onChange(() => drumsPlayer.on && drumsTake.cancel());

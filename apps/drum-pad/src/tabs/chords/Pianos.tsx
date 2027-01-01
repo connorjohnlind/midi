@@ -99,7 +99,7 @@ const Frame = ({ name, low, isOpen, onOpen, onShift, outside, above, children }:
   );
 };
 
-/** What Melodics plays, over the notes of the chord that is open. */
+/** What Melody plays, over the notes of the chord that is open. */
 const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => {
   const { lines } = useValue(melodics.state);
   const { loop, selected } = useValue(chords);
@@ -136,7 +136,7 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
       }}
       above={<KeyDots low={low} />}
     >
-      <Keyboard low={low} label="Melody: what Melodics plays, over the chord" marks={marks} />
+      <Keyboard low={low} label="Melody: what the Melody tab plays, over the chord" marks={marks} />
     </Frame>
   );
 };

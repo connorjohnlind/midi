@@ -26,7 +26,7 @@ import {
   STEPS,
   VOICES,
 } from "@connorjohnlind/midi";
-import { device, harmony, transport } from "../../services.ts";
+import { device, harmony, transportOf } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
 import { fromTheTop } from "../../takeBars.ts";
 import {
@@ -141,6 +141,10 @@ export function tapStrike(step: number) {
   setPulse({ hand: isOwn === !isOn ? hand : { ...hand, [step % STEPS]: !isOn } });
 }
 
+/** Whether the Bass tab plays the bass, so that the chords leave theirs out. */
+export const bassElsewhere = createValue(false);
+bassElsewhere.onChange((isOn) => isOn && latestStep >= 0 && keepToSong());
+
 // How far the loop is ahead of the song, and the step that counts from. It is 0 until the loop's length changes
 // while it plays, and again when the song starts over.
 let moved = { from: 0, by: 0 };
@@ -152,10 +156,15 @@ const DRAWN_STEPS = 3;
 /** Keeps the loop where it is when a change while it plays gives it other lengths. */
 function stayInPlace(before: ChordsState, after: ChordsState) {
   if (latestStep < 0) return;
+  // A bass that plays keeps to the song, so the chords do too.
+  if (bassElsewhere.get()) return keepToSong();
   const at = latestStep + pushOf(after.play);
   const by = placeAfter(before, after, at + moved.by) - at;
   if (by !== moved.by) moved = { from: Math.max(1, latestStep - DRAWN_STEPS), by };
 }
+
+/** Plays the loop from where the song is. */
+const keepToSong = () => void (moved = { from: Math.max(1, latestStep), by: 0 });
 
 /** The place in a changed loop that carries on from a place in the one before. */
 function placeAfter(before: ChordsState, after: ChordsState, place: number): number {
@@ -213,19 +222,19 @@ export const loopLength = (state: ChordsState) => loopSteps(playedLoop(state));
 export const takeSteps = (state: ChordsState) => (state.bars ? state.bars * STEPS : loopLength(state));
 
 /** Plays the loop once for the box to record. */
-export const chordsTake = createTake(transport, {
+export const chordsTake = createTake(transportOf("chords"), {
   length: () => takeSteps(chords.get()),
   begin: () => {
     chordsPlayer.stop();
     const perform = createPerformance({ ...chords.get(), muted: false }, harmony.key.get().root);
     return fromTheTop(
-      createChordTakePlay(() => perform()),
+      createChordTakePlay(() => ({ ...perform(), noBass: bassElsewhere.get() })),
       takeSteps(chords.get()),
     );
   },
 });
-const play = createChordPlay(performanceAt);
-export const chordsPlayer = transport.add((step, at, notes) => {
+const play = createChordPlay((step) => ({ ...performanceAt(step), noBass: bassElsewhere.get() }));
+export const chordsPlayer = transportOf("chords").add((step, at, notes) => {
   if (step < latestStep) moved = { from: 0, by: 0 };
   latestStep = step;
   play(step, at, notes);
@@ -261,7 +270,7 @@ harmony.setPlaces((step) => {
 });
 
 // Hearing chords by hand, outside the loop.
-const heard = new Notes(device.send, () => 0);
+const heard = new Notes(device.sendFrom("chords"), () => 0);
 /** The chord heard by hand now, by its place in the loop. */
 export const hearing = createValue<number | null>(null);
 let nextHeard: ReturnType<typeof setTimeout> | undefined;
@@ -582,6 +591,11 @@ export function keepLoop() {
   change({});
 }
 
+/** Whether the loop is more than the chord it starts with. */
+export function isLoopWritten() {
+  const { loop } = chords.get();
+  return loop.length > 1 || loop[0].notes.some((note, i) => note !== firstLoop().loop[0].notes[i]);
+}
 function firstLoop(): Written {
   return { loop: [createChord(0, "m9")], bars: FIRST_BARS };
 }

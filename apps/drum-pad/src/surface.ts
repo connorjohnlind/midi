@@ -13,26 +13,28 @@ import {
 import { controller, controllerName, sendToController, setControllerPage, takeFirst } from "./controller.ts";
 import { reopen } from "./services.ts";
 import { save, saved } from "./settings.ts";
-import { chooseTab, tab, TAB_OPTIONS, type TabName } from "./tab.ts";
+import { chooseTab, tab, TAB_OPTIONS, labelOf, type TabName } from "./tab.ts";
 
 /** The controller channel whose knobs mute, in a plain scene too. */
 const MIX_CHANNEL = 6;
 const PLACES: Record<TabName, { short: string; color: Rgb }> = {
   drums: { short: "Drum", color: [255, 140, 40] },
-  melodics: { short: "Melo", color: [40, 210, 190] },
+  bass: { short: "Bass", color: [90, 200, 90] },
   chords: { short: "Chrd", color: [140, 110, 255] },
+  melodics: { short: "Melo", color: [40, 210, 190] },
 };
 
 const empty = (name: TabName): Instrument => ({
-  title: TAB_OPTIONS.find(({ value }) => value === name)!.label,
+  title: labelOf(name),
   ...PLACES[name],
   core: () => [],
   parts: () => [],
 });
 const instruments: Record<TabName, Instrument> = {
   drums: empty("drums"),
-  melodics: empty("melodics"),
+  bass: empty("bass"),
   chords: empty("chords"),
+  melodics: empty("melodics"),
 };
 
 const surface = createSurface(instruments, tab.get());

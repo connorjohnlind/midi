@@ -2,18 +2,21 @@ import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import type { ComponentType } from "react";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
-import { chords, undoable } from "./chords.ts";
+import { ChannelTracks } from "../../Tracks.tsx";
+import { chords, setOutput, undoable } from "./chords.ts";
 import { pulseKnobs, setScope, shapeKnobs, showPage } from "./controls.ts";
+import { Over } from "./Over.tsx";
+import { channelOf } from "./player.ts";
 import { Strikes } from "./Strikes.tsx";
 import { CHORDS_PAGES, type ChordsPage, setTools, tools } from "./tools.ts";
 import { Write } from "./Write.tsx";
 
 const PAGES = CHORDS_PAGES.map((value) => ({
   value,
-  label: value[0].toUpperCase() + value.slice(1),
+  label: value === "bass" ? "Over bass" : value[0].toUpperCase() + value.slice(1),
 }));
 
-/** Three ways to work on the same loop: 16 knobs on its chords, ideas for where to go, and their rhythm. */
+/** Ways to work on the same loop: 16 knobs on its chords, ideas for where to go, other chords over its bass, and their rhythm. */
 export const Controls = () => {
   const { page } = useValue(tools);
   const Shown = SHOWN[page];
@@ -28,7 +31,27 @@ export const Controls = () => {
         fullWidth
       />
       <Shown />
+      <Channels />
     </section>
+  );
+};
+
+/** The voices of a split chord each have a channel, and the bass can have one too. */
+const Channels = () => {
+  const output = useValue(chords);
+  const { channel, bassChannel, split } = output;
+  const voices = split ? [2, 3, 4].map((voice) => channelOf(voice, output)) : [];
+  return (
+    <ChannelTracks
+      name="chords"
+      channel={channel}
+      // The bass goes along until it has a channel of its own.
+      onChoose={(next) => setOutput({ channel: next, ...(bassChannel === channel && { bassChannel: next }) })}
+      others={[
+        ...voices.map((each, i) => ({ channel: each, mark: String(i + 2), label: `voice ${i + 2}` })),
+        ...(bassChannel === channel ? [] : [{ channel: bassChannel, mark: "B", label: "the bass" }]),
+      ]}
+    />
   );
 };
 
@@ -84,4 +107,4 @@ function suggest(part: "change" | "next") {
   showPage("write");
 }
 
-const SHOWN: Record<ChordsPage, ComponentType> = { write: Write, pulse: PulsePage, shape: Shape };
+const SHOWN: Record<ChordsPage, ComponentType> = { write: Write, bass: Over, pulse: PulsePage, shape: Shape };
