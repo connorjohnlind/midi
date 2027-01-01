@@ -1,0 +1,224 @@
+/**
+ * Common drum figures by genre, to try one after another. They are the shared vocabulary of each genre, written here,
+ * and not the beat of any one song. Every kick goes with every snare, and every hat with every other sound on top.
+ */
+import { LIVING_LINES, type Start } from "./livingBeat.ts";
+
+/** One line of 16 steps: X is an accent, x a hit, m a softer one and o a ghost. */
+type Figure = string;
+type Tops = { hats: Figure[]; over: { open?: Figure; perc?: Figure; stab?: Figure }[] };
+export type Genre = { name: string; kicks: Figure[]; snares: Figure[] } & Tops;
+
+const LOUDNESS: Record<string, number> = { X: 118, x: 100, m: 72, o: 45 };
+const NOTHING = "................";
+const BACKBEAT = "....X.......X...";
+const EIGHTHS = "x.m.x.m.x.m.x.m.";
+const OFFBEATS = "..x...x...x...x.";
+
+export const GENRES: Genre[] = [
+  {
+    name: "Boom bap",
+    kicks: [
+      "X.........x.....",
+      "X.x.......x.....",
+      "X......x..x.....",
+      "X..x......x.....",
+      "X.....x...x..x..",
+      "X.x....x..x.....",
+      "X.......x.x.....",
+      "X..x..x...x.....",
+      "X......xx....x..",
+    ],
+    snares: [BACKBEAT, "....X..o....X...", "....X..o.o..X..o", "....X....o..X.o."],
+    hats: [
+      EIGHTHS,
+      "x.x.x.x.x.x.x.x.",
+      "x.m.x.mox.m.x.m.",
+      "x.mox.m.x.mox.m.",
+      "xomoxomoxomoxomo",
+      "x.m.x.m.xox.x.m.",
+      "x...x.m.x...x.m.",
+      "x.m.xom.x.m.xomo",
+    ],
+    over: [
+      {},
+      { open: "..............x." },
+      { open: "......x........." },
+      { open: "..........x.....", perc: "...............o" },
+      { perc: "......m.......m." },
+      { open: "..............x.", perc: "...m......m....." },
+    ],
+  },
+  {
+    name: "Trip hop",
+    kicks: [
+      "X.........x.....",
+      "X..x..x.........",
+      "X.......x.......",
+      "X.....x.........",
+      "X..x......xx....",
+      "X......x..x....x",
+      "X.x.......x..x..",
+    ],
+    snares: [BACKBEAT, "....X.......X..o", "....X..o.o..X...", "....X.....o.X..o"],
+    hats: [EIGHTHS, "x...m...x...m...", "x.m.x.m.x.mox.mo", "..m...m...m...m.", "xomoxomoxomoxomo", "x..m..x.x..m..x."],
+    over: [
+      {},
+      { open: "..........x....." },
+      { perc: "...o..m....o..m." },
+      { open: "..............x.", stab: "x..............." },
+      { perc: ".......m......m." },
+    ],
+  },
+  {
+    name: "Dub techno",
+    kicks: ["X...X...X...X...", "X...X...X...X..o", "X...X..oX...X...", "X.......X......."],
+    snares: [NOTHING, "............x...", "....o.......o...", "....m.......m..o", ".......o......o."],
+    hats: [
+      OFFBEATS,
+      "..x...x...x...xo",
+      "o.x.o.x.o.x.o.x.",
+      "o.xoo.xoo.xoo.xo",
+      "..m..om...m..om.",
+      "omxoomxoomxoomxo",
+    ],
+    over: [
+      { stab: "..x............." },
+      { stab: "...x......x....." },
+      { stab: "..x..x.........." },
+      { stab: "......x.........", perc: ".....o......o..." },
+      { open: "..............m.", stab: "...x............" },
+      { stab: "..x.......x..x.." },
+    ],
+  },
+  {
+    name: "IDM",
+    kicks: [
+      "X..x......x..x..",
+      "X.....xx..x.....",
+      "X..x..x..x..x...",
+      "X.x....x.x....x.",
+      "X......x.xx....x",
+      "X....x....x..x..",
+      "Xx....x....x.x..",
+      "X..........xx.x.",
+    ],
+    snares: [
+      BACKBEAT,
+      "....X..o.X..o.x.",
+      "....X.....x.....",
+      "...x..X..o..X..o",
+      "....X.ox....X.xx",
+      ".......X....o.X.",
+    ],
+    hats: [
+      "xmommxomxmommxom",
+      "x.xmo.xx.mo.xmo.",
+      "x..x..x..x..x.xx",
+      "xx.xx.xx.xx.xx.x",
+      "x.omx.omx.omxxxx",
+      ".xmo..xm.x.mo.xx",
+    ],
+    over: [
+      {},
+      { perc: "x..x..x..x..x..." },
+      { perc: ".x....x..x....x.", stab: "...x............" },
+      { open: "......x.........", perc: "..x....x..x....." },
+      { perc: "....xx.....x.xxx" },
+      { open: "..............x.", stab: "..x....x....x..." },
+    ],
+  },
+  {
+    name: "Electro",
+    kicks: [
+      "X.....x...x.....",
+      "X..x......x.....",
+      "X.....x.....x...",
+      "X..x..x...x.....",
+      "X.x...x...x..x..",
+      "X......x..x.....",
+    ],
+    snares: [BACKBEAT, "....X.......X..x", "....X.......X.x.", "....X..x....X..."],
+    hats: ["xmxmxmxmxmxmxmxm", EIGHTHS, "x.xxx.xxx.xxx.xx", "..xx..xx..xx..xx", "xxx.xxx.xxx.xxxx"],
+    over: [
+      {},
+      { open: "..............x." },
+      { perc: "x..x..x...x..x.." },
+      { perc: "..x..x..x..x..x." },
+      { open: "......x.......x.", perc: "...x......x....." },
+    ],
+  },
+  {
+    name: "House",
+    kicks: ["X...X...X...X...", "X...X...X...X..x", "X...X...X..xX...", "X...X..xX...X..."],
+    snares: [BACKBEAT, "....X..o....X...", "....X.......X..o", "....x..x....x.x."],
+    hats: [OFFBEATS, "xmxmxmxmxmxmxmxm", "o.x.o.x.o.x.o.x.", "x.xxx.xxx.xxx.xx", "m.xom.xom.xom.xo"],
+    over: [
+      {},
+      { open: OFFBEATS },
+      { perc: "...x..x....x..x." },
+      { perc: "x..x..x...x.x..." },
+      { stab: "x..x..x..x..x..." },
+      { open: "..x...x...x...x.", stab: "...x......x....." },
+    ],
+  },
+  {
+    name: "2-step",
+    kicks: [
+      "X.........x.....",
+      "X......x..x.....",
+      "X.........x..x..",
+      "X..x......x.....",
+      "X.....x...x.....",
+      "X..........x....",
+    ],
+    snares: [BACKBEAT, "....X..o....X..o", "....X..o.o..X...", "....X.......X.o."],
+    hats: ["..x...x...x...x.", "..xo..xo..xo..xo", "x.m.o.xmo.m.x.mo", ".xm..xm..xm..xm.", "x..mx.m.x..mx.m."],
+    over: [
+      {},
+      { perc: ".......x......x." },
+      { perc: "...m..m....m..m." },
+      { open: "..........x....." },
+      { open: "......x.........", perc: ".............x.o" },
+    ],
+  },
+  {
+    name: "Breaks",
+    kicks: [
+      "X.x.......xx....",
+      "X.x.......x.....",
+      "X.x....x..x.....",
+      "X..x..x...xx....",
+      "X.....x.x.x.....",
+      "X.x.......x..x..",
+    ],
+    snares: ["....X..o.o..X..o", "....X..x....X...", "....X..o.o....X.", "....X..o.X..o.X.", BACKBEAT],
+    hats: ["x.x.x.x.x.x.x.x.", EIGHTHS, "xmxmxmxmxmxmxmxm", "x.xmx.x.x.xmx.x.", "x.x.x.xxx.x.x.x."],
+    over: [
+      {},
+      { open: "..........x....." },
+      { open: "......x........." },
+      { perc: "o.o.o.o.o.o.o.o." },
+      { open: "..............x.", perc: "..m..m....m..m.." },
+    ],
+  },
+];
+
+const [KICK, SNARE, HAT, OPEN, PERC, STAB] = LIVING_LINES.keys();
+/** A beat comes in two halves that go with any other: the kick and snare, and everything on top. */
+export type Half = "bottom" | "top";
+export const HALVES: Record<Half, number[]> = { bottom: [KICK, SNARE], top: [HAT, OPEN, PERC, STAB] };
+
+const velocities = (figure?: Figure) => Array.from(figure ?? NOTHING, (sign) => LOUDNESS[sign] ?? 0);
+
+/** Pairs every one of a with every one of b, so that the first ones already show many of both. */
+const pairs = <A, B>(a: A[], b: B[]): [A, B][] =>
+  b.flatMap((_, by) => a.map((each, i): [A, B] => [each, b[(i + by) % b.length]]));
+
+/** Every pattern of one half in a genre: 16 velocities for each line of `HALVES`. */
+export function patternsOf({ kicks, snares, hats, over }: Genre, half: Half): Start[] {
+  if (half === "bottom") return pairs(kicks, snares).map((figures) => figures.map((figure) => velocities(figure)));
+  return pairs(hats, over).map(([hat, { open, perc, stab }]) =>
+    [hat, open, perc, stab].map((figure) => velocities(figure)),
+  );
+}

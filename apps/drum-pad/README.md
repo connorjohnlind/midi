@@ -64,44 +64,45 @@ device and when notes are sent. **Channels** opens the rest for each tab, and th
 
 ## Drums
 
-Tap Start, then press play on the box. The pattern follows
-the box's tempo, start, stop, continue and song position, and keeps playing while
-other tabs are open. If the box was already playing when the page opened, stop
-it and press play again so the page knows where the bar starts.
+Tap Start, then press play on the box. The drums follow the box's tempo, start, stop, continue and
+song position, and keep playing while other tabs are open. If the box was already playing when the
+page opened, stop it and press play again so the page knows where the bar starts.
 
-**Write steps.** Each line is a row of 16 small squares, with more rows of 16 when it is longer.
-Tap a square to write a hit, an accent or a ghost, whichever is chosen below. Tapping it again
-silences it. A step you wrote has a dot, and no knob takes it away. Tap a line's name to choose
-it. The Pad knob says which pad it plays, and there can be up to eight lines.
+There is one pattern of six lines, on the left, and four ways to work on it. Changing page changes
+nothing you hear.
 
-**Shape one line or all of them.** The switch above the lines says which, for the knobs and the mute.
+| Page          | What it is for |
+| ------------- | -------------- |
+| **Patterns**  | Try beats one after the other. The kick and snare come from one genre and what is on top from any other |
+| **Chaos**     | Take the pattern apart with eight knobs while it plays |
+| **React**     | Make one line set off another |
+| **All lines** | Shape many lines at once, also of other parts: how much they play, how evenly, how long each one lasts and where it starts |
 
-| Knob    | On one line                                               | On all lines                                      |
-| ------- | --------------------------------------------------------- | ------------------------------------------------- |
-| Density | How many hits it plays besides the ones you wrote         | One hit per line, through each line as it is at 50, to busy |
-| Shift   | Moves the line later, up to 15 steps                      | Moves lines 2–4 later by different amounts        |
-| Loops   | How many steps before it repeats, up to 64                | Shortens lines 2–4 by 1, 3 and 5 steps, so they drift apart |
-| Drop    | Skips more hits by chance                                 | The same, and line 1 least                        |
-| Swing   | Delays every second step for all lines, up to a triplet feel | The same                                       |
-| Accent  | Every hit equal, to strong beats and quiet off-beats      | The same                                          |
+**A chosen pattern plays exactly as it is,** with every knob off. The first knob you turn starts from
+there. **Knobs on** and **Knobs off** compare the two. The patterns are common figures of each genre,
+written here, and not the beat of any one song: `packages/midi/src/engine/drumPatterns.ts`.
 
-The knobs for all
-lines work on top of each line's own, so putting them back returns every line to how it was.
+| Knob    | What it does, from off to 100                                                      |
+| ------- | ---------------------------------------------------------------------------------- |
+| Change  | Moves, adds and takes away hits, each bar from the one before, and how far from the pattern it can go |
+| Loose   | Lets Change move the main beats too. Beat 1 of the kick always stays               |
+| Cut     | Swaps quarters of a bar, and sticks on a few steps before a new chord or every fourth bar |
+| Rolls   | Turns some hits into quick repeats                                                 |
+| Lengths | Gives one line after another its own length, so they drift apart. The kick never does |
+| React   | How often lines answer, double or leave room for each other. It also lets them fade in and out |
+| Echo    | Repeats the stab, then the percussion and the snare, 3 steps later, softer each time |
+| Time    | First each line gets its own time, such as an early snare over a late kick. Past 40, the bar also slows down and catches up |
 
-**Density never moves a hit.** Each line has its hits in a fixed order. Turning up adds the
-next one and turning down takes the last one away: the line's own hits from the strongest
-beat to the weakest, then the step before each of them, then the rest.
+**Mutate, Pocket and Dub** set all eight at once and leave the pattern alone. **New beat** then draws
+another pattern of that kind. Nothing here is random while it plays: the same pattern and knobs always
+give the same bars, so a take can be recorded again.
 
-**Line up** starts every line over together at the next bar, after different lengths
-have drifted apart.
+**Tap a square** to add or silence a step by hand. It stays, whatever the knobs do, and has a dot. Tap
+it again to let go of it. The colors say why each hit is there. A blue edge shows where a shorter line
+starts over. Tap a line's name to mute it.
 
-**New hits** spreads a new number of hits as evenly as possible. **Clear** empties the line, or all of
-them, to write from nothing. **Undo** takes back the last 50 changes.
-
-**Morph turns beat A into beat B,** one step at a time over all the lines, the weakest steps
-first. Stop anywhere to keep playing a beat in between. The steps and knobs change the beat
-you hear most of; a step written in between goes into both. Copy starts one beat from the
-other.
+**Loop** repeats these bars instead of going on. **Keep bar** writes the bar you hear into the pattern and
+takes the knobs off, without echoes, rolls or late hits. **Undo** takes back the last 50 changes.
 
 Channel and Pads play, under **Channels**, set what the pads send:
 
@@ -137,8 +138,8 @@ https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab
 
 - **`#song` takes any of the parts,** at least one. `#drums` and `#chords` take only their own.
 - **Drums:** up to 16, each with its own name of up to six letters and one digit, starting
-  with a capital. `src/tabs/drums/pattern.ts` lists the names the page knows and the pad
-  each plays. Change a drum's pad on its line, and later links use it too.
+  with a capital. `src/tabs/drums/pattern.ts` says which of the six lines each name plays on.
+  Drums on the same line keep the louder hit.
 - **Chords:** one to eight, in order. A length is a whole number from 1 to 64. Write sharps as flats, `Gb4` for F♯4, or as `F%234`.
 - **Melodies:** one note at a time on each line, from C0 to G9, one start to a step. A note
   ends when the next one starts, if not before. They play as written, whatever the chords
@@ -243,7 +244,7 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 
 | Channel | Knobs |
 | --- | --- |
-| 1 | Drums, all lines: 1 to 6 |
+| 1 | Drums, Chaos: 1 to 8, in the page's order |
 | 2 | Melodics line A: 1 to 16, in the page's order |
 | 3 | Melodics line B: 1 to 16 |
 | 4 | Chords, Play: Hits, Start, Pace, Drop, Swing, Accent, Gate, Strum, Color, Spread, Linger, Register, Mutate, Shade, Drift, Voices |
@@ -251,7 +252,6 @@ optional. Once one is connected, **Knob controller** at the bottom of the page p
 | 6 | Mix: mutes, on every tab |
 | 7, 8 | Melodics, your notes on line A and on line B: turn to change the note, press for a rest or a note |
 | 9, 10 | Melodics, the lengths of those notes, for line A and line B |
-| 11 | Drums, Write: 16 steps of the open line. Turn for silent, ghost, hit or accent; press to write or silence |
 
 - **CC 102 to 117** are knobs 1 to 16. **Learn turns** takes any others: turn each knob
   in order.
@@ -295,16 +295,12 @@ first USB port.
 | Core | Write | More | |
 | Play this tab, or stop it | Record this tab | Play every tab, or stop them | |
 
-On Drums, the knobs shape the open line. Tap 5, 6, 7 or 8 for lines 1 to 4, and the open line
-again for all lines. Turning 8 reaches the others. Writing shows 16 steps of the line, and
-12 picks which when it is longer. Turn for silent, ghost, hit or accent, or tap to write and silence.
-
 | Drums | | | |
 | --- | --- | --- | --- |
-| 1 Density, tap to mute | 2 Shift, tap for 0 | 3 Loops, tap to line them up | 4 Drop |
-| 5 Swing, tap for line 1 | 6 Accent, tap for line 2 | 7 Pad the line plays, tap for line 3 | 8 Line, tap for line 4 |
-| 9 New hits | 10 Undo | 11 Clear | 12 Bar to write, on lines over 16 steps |
-| | 14 Copy this beat to the other | 15 Morph, tap for beat A or B | |
+| 1 Change | 2 Loose | 3 Cut | 4 Rolls |
+| 5 Lengths | 6 React | 7 Echo | 8 Time |
+| 9 Kick and snare: the next pattern | 10 On top: the next pattern | 11 Genre of 9 | 12 Genre of 10 |
+| 13 Knobs on or off | 14 Keep bar | 15 New beat | 16 Undo |
 
 On Melodics, tap 5 for line A or 6 for line B. While a row plays, tap 9 for a new row and 10 to
 go back. While your own notes play, tap 1 to mute, 9 to return to the row and 10 to undo. Turn 3

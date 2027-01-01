@@ -21,13 +21,37 @@ export type RuleId =
   | "echo"
   | "hop"
   | "cycle"
-  | "even"
   | "chop"
   | "stutter"
   | "roll"
   | "bend"
   | "late";
 export type Rules = Record<RuleId, number>;
+
+/** What a person turns, each from 0, where it does nothing, to 1. Most move more than one rule. */
+export const LIVING_KNOBS = ["change", "loose", "cut", "rolls", "lengths", "react", "echo", "time"] as const;
+export type LivingKnob = (typeof LIVING_KNOBS)[number];
+export type LivingKnobs = Record<LivingKnob, number>;
+export const livingKnobsAt = (value: number) =>
+  Object.fromEntries(LIVING_KNOBS.map((name) => [name, value])) as LivingKnobs;
+/** With every knob at 0, a pattern plays exactly as it is. */
+export const rulesOf = ({ change, loose, cut, rolls, lengths, react, echo, time }: LivingKnobs): Rules => ({
+  leash: change,
+  change: 0.8 * change,
+  anchor: 1 - loose,
+  crowd: 0.5,
+  grip: react,
+  breathe: 0.6 * react ** 2,
+  echo,
+  hop: 0.5 * echo * loose,
+  cycle: lengths,
+  chop: 0.8 * cut,
+  stutter: cut,
+  roll: rolls,
+  // First each line gets its own time, then the whole bar stretches.
+  late: Math.min(1, 1.5 * time),
+  bend: Math.max(0, time - 0.4),
+});
 
 /** What a line does about another one. `to` past the last line is one of the parts in `outside`. */
 export type Listening = { how: "free" | "answer" | "avoid" | "double"; to: number };
@@ -65,8 +89,7 @@ export type LivingBar = (LivingHit | null)[][];
 type Pool = { loud?: string; soft?: string; hits?: [number, number]; ghosts?: [number, number]; always?: number[] };
 export type Way = {
   name: string;
-  bpm: number;
-  rules: Rules;
+  knobs: LivingKnobs;
   pools: Pool[];
   web: (seed: number) => Listening[];
   chains: (seed: number) => Chain[];
@@ -79,25 +102,8 @@ const free = (): Listening => ({ how: "free", to: KICK });
  */
 export const WAYS: Way[] = [
   {
-    name: "Mutating",
-    bpm: 104,
-    rules: {
-      leash: 0.65,
-      change: 0.5,
-      anchor: 0.3,
-      crowd: 0.5,
-      grip: 0.65,
-      breathe: 0.25,
-      echo: 0.15,
-      hop: 0.6,
-      cycle: 0.45,
-      even: 0.2,
-      chop: 0.35,
-      stutter: 0.45,
-      roll: 0.35,
-      bend: 0.35,
-      late: 0.1,
-    },
+    name: "Mutate",
+    knobs: { change: 0.65, loose: 0.7, cut: 0.4, rolls: 0.35, lengths: 0.45, react: 0.6, echo: 0.15, time: 0.6 },
     pools: [
       { loud: "8022201131222120", hits: [3, 5], always: [0] },
       { loud: "1000701112117111", hits: [2, 3], soft: "1101000111010323", ghosts: [1, 3], always: [4] },
@@ -124,25 +130,8 @@ export const WAYS: Way[] = [
     ],
   },
   {
-    name: "Boom bap",
-    bpm: 89,
-    rules: {
-      leash: 0.3,
-      change: 0.35,
-      anchor: 0.95,
-      crowd: 0.45,
-      grip: 0.35,
-      breathe: 0.1,
-      echo: 0,
-      hop: 0,
-      cycle: 0,
-      even: 0,
-      chop: 0.3,
-      stutter: 0.12,
-      roll: 0.12,
-      bend: 0,
-      late: 0.6,
-    },
+    name: "Pocket",
+    knobs: { change: 0.3, loose: 0.05, cut: 0.25, rolls: 0.12, lengths: 0, react: 0.35, echo: 0, time: 0.5 },
     pools: [
       { loud: "8010112130612301", hits: [3, 4], soft: "0001000201001001", ghosts: [0, 1], always: [0] },
       { loud: "0000900000009000", hits: [2, 2], soft: "0101001303010213", ghosts: [2, 3], always: [4, 12] },
@@ -165,25 +154,8 @@ export const WAYS: Way[] = [
     ],
   },
   {
-    name: "Dub techno",
-    bpm: 122,
-    rules: {
-      leash: 0.25,
-      change: 0.15,
-      anchor: 1,
-      crowd: 0.4,
-      grip: 0.4,
-      breathe: 0.75,
-      echo: 0.8,
-      hop: 0.15,
-      cycle: 0.35,
-      even: 0.3,
-      chop: 0,
-      stutter: 0,
-      roll: 0.05,
-      bend: 0,
-      late: 0.15,
-    },
+    name: "Dub",
+    knobs: { change: 0.25, loose: 0, cut: 0, rolls: 0.05, lengths: 0.35, react: 0.5, echo: 0.8, time: 0.15 },
     pools: [
       { hits: [4, 4], always: [0, 4, 8, 12] },
       { loud: "0000200000009001", hits: [1, 1] },
@@ -213,8 +185,6 @@ export type LivingBeat = {
   seed: number;
   /** Picks which of the many ways away from the same start is taken. */
   road: number;
-  /** How much of each way there is. They add up to 1. */
-  mix: number[];
   rules: Rules;
   /** How far from the start each bar of the journey should be, from 0 to 1. After the last it starts over. */
   stray: number[];
@@ -271,27 +241,11 @@ function poolHits({ loud, soft, hits = [0, 0], ghosts = [0, 0], always = [] }: P
   return steps.map((step) => (strong.includes(step) ? (step % 8 === 4 ? 112 : HIT) : quiet.includes(step) ? GHOST : 0));
 }
 
-/** The hits to start from. Between two ways, each step comes from one or the other, so a small move changes a few. */
-export function startOfWays(seed: number, shares: number[]): Start {
-  const each = WAYS.map(({ pools }, way) => pools.map((pool, line) => poolHits(pool, seed, way, line)));
-  return LIVING_LINES.map((_, line) =>
-    steps.map((step) => {
-      let at = chance(seed, line, step, 5);
-      const way = shares.findIndex((share) => (at -= share) < 0);
-      return each[Math.max(0, way)][line][step] || (line === KICK && !step ? HIT : 0);
-    }),
+/** Hits drawn by chance in one of the ways. */
+export const drawFigure = (seed: number, way: number): Start =>
+  WAYS[way].pools.map((pool, line) =>
+    poolHits(pool, seed, way, line).map((velocity, step) => velocity || (line === KICK && !step ? HIT : 0)),
   );
-}
-
-export const mixRules = (shares: number[]): Rules => {
-  const rules = { ...WAYS[0].rules };
-  for (const id of Object.keys(rules) as RuleId[])
-    rules[id] = sumOf(shares.map((share, i) => share * WAYS[i].rules[id]));
-  return rules;
-};
-const mostOf = (shares: number[]) => WAYS[shares.indexOf(Math.max(...shares))];
-export const webOf = (seed: number, shares: number[]) => mostOf(shares).web(seed);
-export const chainsOf = (seed: number, shares: number[]) => mostOf(shares).chains(seed);
 
 // Loops of different lengths
 
@@ -343,7 +297,7 @@ function shapeOf(seed: number, figure: Start, rules: Rules, rings: Ring[]): Shap
       ring.amount === null ? null : orderOf(own, seed + line).slice(0, Math.round(ring.amount * own.length));
     const hits = spread(
       heard ? own.map((velocity, step) => (heard.includes(step) ? velocity || HIT : 0)) : own,
-      ring.even ?? rules.even,
+      ring.even ?? 0,
     );
     const turn = mod(ring.turn ?? 0, own.length);
     return { length, turn, hits: steps.map((step) => (step < own.length ? hits[mod(step - turn, own.length)] : 0)) };
@@ -452,6 +406,7 @@ export function changedHits(beat: LivingBeat, bar: number): Start {
   const known = walks.get(beat) ?? [from.hits];
   walks.set(beat, known);
   if (bar < from.bar) return from.before[bar - from.bar + from.before.length] ?? from.hits;
+  if (!rules.leash) return home;
   const wanted = bar - from.bar;
   while (known.length <= wanted) {
     const at = from.bar + known.length;
@@ -574,7 +529,8 @@ function chainedBar(beat: LivingBeat, bar: number): LivingBar {
   chained.set(beat, known);
   const before = known.get(bar);
   if (before) return before;
-  const { chains, kept, since } = beat;
+  const { kept, since, rules } = beat;
+  const chains = rules.grip ? beat.chains : [];
   if (kept && bar === since) {
     known.set(bar, kept);
     return kept;
@@ -771,18 +727,23 @@ export function keepBar(beat: LivingBeat, bar: number, at = bar): LivingBeat {
   const heard = livingBar(beat, bar);
   const kept = heard.map((line) => line.map((each) => (each && each.why !== "echo" ? hit(each.full, "home") : null)));
   const bare = hitsOfBar(heard);
-  const phases = LIVING_LINES.map((_, line) => placeInLoop(beat, line, bar, 0));
+  // A line that was changed on the way no longer repeats within the bar, so then it lasts the whole of it.
+  const lengths = bare.map((line, i) => {
+    const length = beat.lengths[i];
+    return length < STEPS && line.every((velocity, step) => velocity === line[step % length]) ? length : STEPS;
+  });
+  const phases = lengths.map((length, i) => (length < STEPS ? placeInLoop(beat, i, bar, 0) : 0));
   const figure = bare.map((line, i) => {
     const loop = steps.map(() => 0);
-    for (const step of steps.slice(0, beat.lengths[i]))
-      loop[((phases[i] + step) % beat.lengths[i]) % STEPS] = line[step];
+    for (const step of steps.slice(0, lengths[i])) loop[(phases[i] + step) % lengths[i]] = line[step];
     return loop;
   });
   return {
     ...beat,
     figure,
-    rings: beat.lengths.map((length) => ({ length, amount: null, turn: 0, even: 0 })),
-    turns: beat.lengths.map(() => 0),
+    rings: lengths.map((length) => ({ length, amount: null, turn: 0, even: 0 })),
+    lengths,
+    turns: lengths.map(() => 0),
     phases,
     home: figure,
     from: { bar: at, hits: figure, before: [] },
@@ -793,28 +754,23 @@ export function keepBar(beat: LivingBeat, bar: number, at = bar): LivingBeat {
   };
 }
 
-/** Moves between the ways. Steps that start the same in both stay as they have become. */
-export function moveTo(beat: LivingBeat, bar: number, shares: number[], rules = mixRules(shares)): LivingBeat {
-  const isSame = mostOf(shares) === mostOf(beat.mix);
-  const { web, chains } = isSame ? beat : { web: webOf(beat.seed, shares), chains: chainsOf(beat.seed, shares) };
-  const next = { ...beat, mix: shares, web, chains };
-  if (beat.kept) return changeAt(next, bar, { rules });
-  return { ...reshape(beat, bar, { rules, figure: startOfWays(beat.seed, shares) }), mix: shares, web, chains };
-}
-
 export const noTaps = (): (number | null)[][] => LIVING_LINES.map(() => steps.map(() => null));
 export const noRings = (): Ring[] => LIVING_LINES.map(() => ({ length: null, amount: null, turn: null, even: null }));
-export function newLivingBeat(seed: number, shares: number[], rules = mixRules(shares), rings = noRings()): LivingBeat {
-  const figure = startOfWays(seed, shares);
+type NewBeat = { figure?: Start; rules?: Rules; rings?: Ring[] };
+/** A beat that starts from a figure, or from one drawn the way it is played. */
+export function newLivingBeat(
+  seed: number,
+  way: number,
+  { figure = drawFigure(seed, way), rules = rulesOf(WAYS[way].knobs), rings = noRings() }: NewBeat = {},
+): LivingBeat {
   const shape = shapeOf(seed, figure, rules, rings);
   return {
     seed,
     road: 1,
-    mix: shares,
     rules,
     stray: [0, 0.35, 0.6, 0.85, 1, 0.75, 0.45, 0.15],
-    web: webOf(seed, shares),
-    chains: chainsOf(seed, shares),
+    web: WAYS[way].web(seed),
+    chains: WAYS[way].chains(seed),
     feel: random(seed, 100) < 0.5 ? "rush" : "drag",
     figure,
     rings,

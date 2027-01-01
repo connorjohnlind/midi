@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { livingBar, STEPS } from "@connorjohnlind/midi";
+import { GENRES, hitsOfBar, livingBar, patternsOf, STEPS, WAYS } from "@connorjohnlind/midi";
 import { controller } from "../src/controller.ts";
 import { changeJourney } from "../src/journey.ts";
 import { device, transport } from "../src/services.ts";
@@ -21,8 +21,11 @@ import {
   growFrom,
   living,
   newBeat,
-  setMix,
-  setRule,
+  keepHeard,
+  pick,
+  setKnob,
+  setWay,
+  toggleKnobs,
   tapLiving,
   toggleLoop,
   undoLiving,
@@ -100,11 +103,19 @@ test("lines play notes on one channel, or one note on their own channels", () =>
 test("Undo takes back a turn of a knob at once, a new beat, a step and a kept bar, but not mutes", () => {
   while (canUndoLiving.get()) undoLiving();
   const before = round();
-  for (const value of [0.5, 0.7, 1]) setRule("chop", value);
+  for (const value of [0.5, 0.7, 1]) setKnob("cut", value);
   assert.notDeepEqual(round(), before);
   undoLiving();
   assert.deepEqual(round(), before);
-  for (const change of [newBeat, () => tapLiving(4, 5), () => growFrom(5), () => setMix([0, 1, 0])]) {
+  for (const change of [
+    newBeat,
+    () => tapLiving(4, 5),
+    () => growFrom(5),
+    () => setWay(1),
+    () => pick("top", 3, 5),
+    toggleKnobs,
+    keepHeard,
+  ]) {
     change();
     assert.notDeepEqual(round(), before);
     setMuted(2, true);
@@ -117,7 +128,7 @@ test("Undo takes back a turn of a knob at once, a new beat, a step and a kept ba
 });
 
 test("All lines shapes a drum line's length, hits and place, and it keeps its bar's pulse", () => {
-  const lineOf = (i: number) => everyPart().find(({ name }) => name === "drums")!.parts[i].line!;
+  const lineOf = (i: number) => everyPart().filter(({ tab }) => tab === "drums")[i].line!;
   lineOf(4).setCycle(7);
   lineOf(4).setEven(1);
   lineOf(4).setAmount(3 / 7);
@@ -143,18 +154,56 @@ test("a road of another length starts from this round, and the beat stays as it 
   changeJourney({ bars: 8 });
 });
 
-test("a beat is remembered as it is", () => {
-  setRule("leash", 1);
+test("a chosen pattern plays as it is, and the first knob turned starts from there", () => {
+  setWay(0);
+  pick("bottom", 0, 2);
+  pick("top", 3, 7);
+  const [bottom, top] = [patternsOf(GENRES[0], "bottom")[2], patternsOf(GENRES[3], "top")[7]];
+  for (const bar of round()) assert.deepEqual(bar, [...bottom, ...top]);
+  setKnob("rolls", 0.5);
+  const { knobs, isPlain, beat } = living.get();
+  assert.equal(isPlain, false);
+  assert.deepEqual([knobs.rolls, knobs.change, knobs.cut], [0.5, 0, 0]);
+  for (const bar of round()) assert.deepEqual(bar, [...bottom, ...top]);
+  assert.ok(
+    livingBar(beat, 0)
+      .concat(livingBar(beat, 1))
+      .flat()
+      .some((hit) => hit?.roll),
+  );
+  setWay(0);
+  assert.deepEqual(living.get().beat.figure, [...bottom, ...top], "the knobs lie on top");
+  toggleKnobs();
+  for (const bar of round()) assert.deepEqual(bar, [...bottom, ...top]);
+  toggleKnobs();
+  assert.equal(living.get().knobs.cut, WAYS[0].knobs.cut);
+});
+
+test("Keep writes the bar that is heard into the pattern, and every bar then plays it", () => {
+  setWay(0);
+  setKnob("echo", 0);
+  const { beat, first, shown } = living.get();
+  const heard = hitsOfBar(livingBar(beat, first + shown)).map((line) => line.map(Boolean));
+  keepHeard();
+  assert.equal(living.get().isPlain, true);
+  assert.deepEqual(
+    barNow(0).map((line) => line.map(Boolean)),
+    heard,
+  );
+});
+
+test("a beat and its knobs are remembered as they are", () => {
+  setKnob("change", 1);
   tapLiving(3, 9);
-  const { turned, taps, seed } = JSON.parse(JSON.stringify(saved.beat));
-  assert.ok(turned.leash > 0);
+  const { knobs, taps, seed } = JSON.parse(JSON.stringify(saved.beat));
+  assert.equal(knobs.change, 1);
   assert.equal(taps[3].filter((tap: number | null) => tap !== null).length, 1);
   assert.equal(seed, living.get().beat.seed);
 });
 
-test("a controller turns the rules", () => {
+test("a controller turns the knobs", () => {
   controller.setup.set({ ...controller.setup.get(), mode: "relative-2s", presses: [] });
-  setRule("leash", 0.2);
-  controller.receive([0xb0, 103, 20]);
-  assert.ok(Math.abs(living.get().beat.rules.leash - 0.4) < 0.01, `${living.get().beat.rules.leash}`);
+  setKnob("change", 0.2);
+  controller.receive([0xb0, 102, 20]);
+  assert.ok(Math.abs(living.get().knobs.change - 0.4) < 0.01);
 });

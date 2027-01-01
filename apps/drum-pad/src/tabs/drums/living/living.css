@@ -53,40 +53,28 @@
   background: #fff;
 }
 .living-line .home,
-.legend .home,
-.timing .home {
+.legend .home {
   background: #6d5fd6;
-  fill: #6d5fd6;
 }
 .living-line .changed,
-.legend .changed,
-.timing .changed {
+.legend .changed {
   background: #cdc6ff;
-  fill: #cdc6ff;
 }
 .living-line .line,
-.legend .line,
-.timing .line {
+.legend .line {
   background: #3fb8a5;
-  fill: #3fb8a5;
 }
 .living-line .echo,
-.legend .echo,
-.timing .echo {
+.legend .echo {
   background: #3f6fb0;
-  fill: #3f6fb0;
 }
 .living-line .cut,
-.legend .cut,
-.timing .cut {
+.legend .cut {
   background: #d9954a;
-  fill: #d9954a;
 }
 .living-line .tap,
-.legend .tap,
-.timing .tap {
+.legend .tap {
   background: #e8e8ee;
-  fill: #e8e8ee;
 }
 .legend {
   display: flex;
@@ -109,75 +97,6 @@
   display: grid;
   gap: 14px;
 }
-.way-pad {
-  position: relative;
-  width: 100%;
-  max-width: 300px;
-  margin: 0 auto;
-}
-.way-pad > div {
-  touch-action: none;
-  cursor: grab;
-}
-.way-pad svg {
-  display: block;
-  width: 100%;
-}
-.way-pad polygon {
-  fill: rgba(128, 114, 240, 0.08);
-  stroke: var(--card-border);
-  stroke-width: 1.5;
-}
-.way-pad line {
-  stroke: var(--accent);
-  stroke-width: 2;
-}
-.way-pad circle {
-  fill: var(--text-primary);
-}
-.way-pad button {
-  position: absolute;
-  bottom: -2px;
-  padding: 4px 6px;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  font: 600 12px var(--font-sans);
-  cursor: pointer;
-}
-.way-pad button[aria-pressed="true"] {
-  color: var(--accent);
-}
-.way-pad button:nth-of-type(1) {
-  top: 0;
-  bottom: auto;
-  left: 58%;
-}
-.way-pad button:nth-of-type(2) {
-  left: 0;
-}
-.way-pad button:nth-of-type(3) {
-  right: 0;
-}
-.listening {
-  display: grid;
-  gap: 6px;
-}
-.listening > div {
-  display: grid;
-  grid-template-columns: 64px repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-.timing {
-  flex: 1;
-  width: 100%;
-  min-height: 120px;
-}
-.timing line {
-  stroke: rgba(255, 255, 255, 0.16);
-}
 .living-head {
   grid-column: 1 / -1;
 }
@@ -192,8 +111,4 @@
   gap: 6px 8px;
   color: var(--text-secondary);
   font-size: 12px;
-}
-/* The beat keeps its own height beside the longer card of controls. */
-.half:has(.living-body) {
-  align-self: start;
 }

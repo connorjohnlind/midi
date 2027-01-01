@@ -1,147 +1,117 @@
-import {
-  type Chain,
-  changedHits,
-  distanceOf,
-  type Feel,
-  type Listening,
-  livingBar,
-  LIVING_LINES,
-  type RuleId,
-  STEPS,
-  WAYS,
-} from "@connorjohnlind/midi";
-import { Button, Select, Toggle, useValue } from "@connorjohnlind/ui";
-import type { ReactNode } from "react";
-import { dragOn, Slider } from "./shared.tsx";
-import {
-  LINE_CHOICES,
-  living,
-  newWeb,
-  setChain,
-  setFeel,
-  setListening,
-  setMix,
-  setRule,
-  startOfRule,
-} from "./state.ts";
+import { type Chain, GENRES, type Half, HALVES, LIVING_LINES, patternsOf, WAYS } from "@connorjohnlind/midi";
+import { Button, Select, useValue } from "@connorjohnlind/ui";
+import { useEffect, useRef, useState } from "react";
+import { Places } from "../../../KnobPanel.tsx";
+import { knobsChanged } from "../../../surface.ts";
+import { chaosKnobs } from "../controls.ts";
+import { living, newReactions, pick, setChain, setWay } from "./state.ts";
 
-const percent = (value: number) => `${Math.round(value * 100)}%`;
+const GENRE_CHOICES = GENRES.map(({ name }, value) => ({ value, label: name }));
+const HALF_NAMES: Record<Half, string> = { bottom: "Kick and snare", top: "On top" };
 
-const Rule = ({ id, label, ends }: { id: RuleId; label: string; ends: [string, string] }) => {
-  const { beat } = useValue(living);
+/** Tries patterns one after the other. The two halves come from any two genres. */
+export const PatternsPage = () => (
+  <div className="page patterns">
+    <PatternList half="bottom" />
+    <PatternList half="top" />
+  </div>
+);
+
+const PatternList = ({ half }: { half: Half }) => {
+  const picked = useValue(living).picks[half];
+  const [genre, setGenre] = useState(picked?.genre ?? 0);
+  const chosen = picked?.genre === genre ? picked.at : null;
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Only the list scrolls, never the page.
+    const box = list.current;
+    const row = chosen === null ? null : (box?.children[chosen] as HTMLElement | undefined);
+    if (!box || !row) return;
+    const top = row.offsetTop - box.offsetTop;
+    if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight)
+      box.scrollTop = top - box.clientHeight / 3;
+  }, [chosen, genre]);
+  const name = HALF_NAMES[half];
   return (
-    <Slider
-      label={label}
-      text={percent(beat.rules[id])}
-      ends={ends}
-      value={beat.rules[id]}
-      start={startOfRule(id)}
-      onChange={(value) => setRule(id, value)}
-    />
+    <section aria-label={name}>
+      <h2>{name}</h2>
+      <Select
+        hideLabel
+        label={`Genre of ${name.toLowerCase()}`}
+        options={GENRE_CHOICES}
+        value={genre}
+        onValueChange={setGenre}
+      />
+      <Button type="button" variant="ghost" onClick={() => pick(half, genre, chosen === null ? 0 : chosen + 1)}>
+        Next
+      </Button>
+      <div className="pattern-list" ref={list}>
+        {patternsOf(GENRES[genre], half).map((lines, at) => (
+          <button
+            key={at}
+            type="button"
+            aria-label={`${GENRES[genre].name} ${at + 1}`}
+            aria-pressed={at === chosen}
+            onClick={() => pick(half, genre, at)}
+          >
+            <svg viewBox={`0 0 16 ${HALVES[half].length}`} preserveAspectRatio="none" aria-hidden="true">
+              {lines.flatMap((line, y) =>
+                line.map((velocity, x) => (
+                  <rect
+                    key={`${x} ${y}`}
+                    x={x + 0.1}
+                    y={y + 0.15}
+                    width={0.8}
+                    height={0.7}
+                    className={velocity ? "" : x % 4 ? "rest" : "rest beat"}
+                    opacity={velocity ? 0.3 + (0.7 * velocity) / 127 : 1}
+                  />
+                )),
+              )}
+            </svg>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 };
-const Page = ({ children }: { children: ReactNode }) => <div className="page living-page">{children}</div>;
 
-// The corners of the triangle, and the point between them for each share.
-const CORNERS = [
-  [100, 8],
-  [14, 104],
-  [186, 104],
-];
-const WIDTH = 200;
-const TALL = 124;
-const SNAP = 0.1;
-function sharesAt(x: number, y: number): number[] {
-  const [[ax, ay], [bx, by], [cx, cy]] = CORNERS;
-  const size = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
-  const a = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / size;
-  const b = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / size;
-  const inside = [a, b, 1 - a - b].map((share) => (share < SNAP ? 0 : share));
-  const sum = inside.reduce((all, share) => all + share, 0);
-  return inside.map((share) => share / sum);
-}
-
-/** One dot between three ways of playing. */
-const WayPad = () => {
-  const { beat } = useValue(living);
-  const at = (axis: number) => beat.mix.reduce((sum, share, i) => sum + share * CORNERS[i][axis], 0);
+/** Takes the pattern apart while it plays. */
+export const ChaosPage = () => {
+  useValue(knobsChanged);
   return (
-    <div className="way-pad">
-      <div
-        role="img"
-        aria-label={WAYS.map(({ name }, i) => `${name} ${percent(beat.mix[i])}`).join(", ")}
-        {...dragOn(({ x, y }) => setMix(sharesAt(x * WIDTH, (1 - y) * TALL)))}
-      >
-        <svg viewBox={`0 0 ${WIDTH} ${TALL}`}>
-          <polygon points={CORNERS.map((corner) => corner.join()).join(" ")} />
-          {CORNERS.map(([x, y], i) => (
-            <line key={i} x1={at(0)} y1={at(1)} x2={x} y2={y} opacity={0.15 + beat.mix[i] * 0.85} />
-          ))}
-          <circle cx={at(0)} cy={at(1)} r="8" />
-        </svg>
+    <div className="page">
+      <Places knobs={chaosKnobs()} name="chaos" isLarge />
+      <div className="page-row three" role="group" aria-label="Ready settings">
+        {WAYS.map(({ name }, way) => (
+          <Button key={name} type="button" variant="ghost" onClick={() => setWay(way)}>
+            {name}
+          </Button>
+        ))}
       </div>
-      {WAYS.map(({ name }, i) => (
-        <button
-          key={name}
-          type="button"
-          aria-pressed={beat.mix[i] === 1}
-          onClick={() =>
-            setMix(
-              WAYS.map((_, way) => (way === i ? 1 : 0)),
-              "",
-            )
-          }
-        >
-          {name}
-        </button>
-      ))}
     </div>
   );
 };
 
-/** How the beat behaves, how far it goes and what stays. */
-export const EvolvePage = () => {
-  const { beat, first, shown } = useValue(living);
-  const away = distanceOf(beat.home, changedHits(beat, first + shown));
-  return (
-    <Page>
-      <WayPad />
-      <h2>
-        This bar has {away} {away === 1 ? "step" : "steps"} that the start doesn’t
-      </h2>
-      <Rule id="leash" label="Leash" ends={["Stays home", "Goes far"]} />
-      <Rule id="change" label="Change" ends={["Holds a figure", "New every bar"]} />
-      <Rule id="anchor" label="Anchor" ends={["Pulse can move", "Pulse is fixed"]} />
-      <Rule id="crowd" label="Hits" ends={["Loses some", "Gains more"]} />
-      <Rule id="cycle" label="Cycles" ends={["All one bar", "Each its own length"]} />
-      <Rule id="even" label="Even" ends={["As drawn", "Spread evenly"]} />
-    </Page>
-  );
-};
-
-const HOWS: { value: Listening["how"]; label: string }[] = [
-  { value: "free", label: "on its own" },
-  { value: "answer", label: "answers" },
-  { value: "avoid", label: "avoids" },
-  { value: "double", label: "doubles" },
-];
+const LINE_CHOICES = LIVING_LINES.map((label, value) => ({ value, label }));
 const THENS: { value: Chain["then"]; label: string }[] = [
   { value: "roll", label: "rolls" },
-  { value: "skip", label: "skips" },
+  { value: "skip", label: "goes quiet" },
   { value: "jump", label: "starts over" },
-  { value: "hit", label: "answers once" },
+  { value: "hit", label: "answers" },
 ];
 const NEVER = 0;
 const MOST_COUNTED = 16;
 const COUNTS = Array.from({ length: MOST_COUNTED + 1 }, (_, value) => ({
   value,
-  label: value === NEVER ? "never" : `${value} hits`,
+  label: value === NEVER ? "no hits" : value === 1 ? "1 hit" : `${value} hits`,
 }));
+
 /** One line counts another's hits, and does something each time it gets to a number. */
-const ChainRow = ({ index }: { index: number }) => {
+const ChainCard = ({ index }: { index: number }) => {
   const { line, every, target, then } = useValue(living).beat.chains[index];
   return (
-    <div className="chain" role="group" aria-label={`Count ${index + 1}`}>
+    <div className="chain" role="group" aria-label={`Reaction ${index + 1}`}>
       <span>After</span>
       <Select
         hideLabel
@@ -178,92 +148,27 @@ const ChainRow = ({ index }: { index: number }) => {
   );
 };
 
-/** What each line does about another one. */
+const HOWS = { free: "", answer: "answers", avoid: "leaves room for", double: "doubles" };
+/** Makes one line set off another. */
 export const ReactPage = () => {
   const { beat } = useValue(living);
+  const listening = beat.web.flatMap(({ how, to }, i) =>
+    how === "free" || !LIVING_LINES[to] ? [] : [`${LIVING_LINES[i]} ${HOWS[how]} ${LIVING_LINES[to]}.`],
+  );
   return (
-    <Page>
-      <div className="listening">
-        {beat.web.map(({ how, to }, i) => (
-          <div key={i}>
-            <strong>{LIVING_LINES[i]}</strong>
-            <Select
-              hideLabel
-              label={`What ${LIVING_LINES[i]} does`}
-              options={HOWS}
-              value={how}
-              onValueChange={(next) => setListening(i, { how: next, to: to === i ? (i ? 0 : 1) : to })}
-            />
-            {how !== "free" && (
-              <Select
-                hideLabel
-                label={`Who ${LIVING_LINES[i]} listens to`}
-                options={LINE_CHOICES.filter(({ value }) => value !== i)}
-                value={to}
-                onValueChange={(next) => setListening(i, { to: next })}
-              />
-            )}
-          </div>
-        ))}
-      </div>
+    <div className="page">
       {beat.chains.map((_, i) => (
-        <ChainRow key={i} index={i} />
+        <ChainCard key={i} index={i} />
       ))}
-      <Button type="button" variant="ghost" onClick={newWeb}>
+      {listening.length > 0 && (
+        <p className="page-note">
+          {beat.rules.grip ? "All the time: " : "With React up: "}
+          {listening.join(" ")}
+        </p>
+      )}
+      <Button type="button" variant="ghost" onClick={newReactions}>
         New reactions
       </Button>
-      <Rule id="grip" label="React" ends={["Lines ignore it", "Every time"]} />
-      <Rule id="breathe" label="Turns" ends={["All stay", "Fade in and out"]} />
-      <Rule id="echo" label="Echo" ends={["Dry", "Long echoes"]} />
-      <Rule id="hop" label="Hop" ends={["Same line", "Echo changes line"]} />
-    </Page>
-  );
-};
-
-const FEELS: { value: Feel; label: string }[] = [
-  { value: "rush", label: "Snare early, kick late" },
-  { value: "drag", label: "Snare late" },
-];
-/** What happens to all the lines at once. */
-export const TimePage = () => {
-  const { beat, first, shown } = useValue(living);
-  const bar = livingBar(beat, first + shown);
-  return (
-    <Page>
-      <h2>When each hit of this bar plays</h2>
-      <svg className="timing" viewBox={`0 0 ${STEPS} 6`} preserveAspectRatio="none" aria-hidden="true">
-        {[0, 4, 8, 12].map((x) => (
-          <line key={x} x1={x} x2={x} y1={0} y2={6} vectorEffect="non-scaling-stroke" />
-        ))}
-        {bar.map((line, i) =>
-          line.map(
-            (hit, step) =>
-              hit && (
-                <rect
-                  key={`${i} ${step}`}
-                  className={hit.why}
-                  x={step + hit.late}
-                  y={i + 0.95 - (hit.velocity / 127) * 0.85}
-                  width={0.22}
-                  height={(hit.velocity / 127) * 0.85}
-                />
-              ),
-          ),
-        )}
-      </svg>
-      <Rule id="chop" label="Cut" ends={["Whole bars", "Quarters swap"]} />
-      <Rule id="stutter" label="Stick" ends={["Runs on", "Repeats a few steps"]} />
-      <Rule id="roll" label="Rolls" ends={["None", "Many, uneven"]} />
-      <Rule id="bend" label="Bend" ends={["Straight", "Slows and catches up"]} />
-      <Rule id="late" label="Lazy" ends={["On time", "Each line its own time"]} />
-      <Toggle
-        options={FEELS}
-        value={beat.feel}
-        onValueChange={(next) => setFeel(next as Feel)}
-        ariaLabel="Which way the snare pulls"
-        uniformWidth
-        fullWidth
-      />
-    </Page>
+    </div>
   );
 };

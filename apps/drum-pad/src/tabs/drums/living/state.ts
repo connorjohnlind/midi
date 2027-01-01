@@ -1,44 +1,51 @@
 /** The beat that keeps changing: what plays now, and everything a person can do to it. */
 import {
+  type Chain,
   changeAt,
   createValue,
+  GENRES,
+  type Half,
+  HALVES,
   HIT,
+  isAway,
   keepBar,
-  type Listening,
   type LivingBar,
   type LivingBeat,
-  noTaps,
   livingBar,
+  type LivingKnob,
+  type LivingKnobs,
+  livingKnobsAt,
   LIVING_LINES,
-  type Chain,
-  chainsOf,
-  type Feel,
-  reshape,
-  rewind,
-  type Ring,
-  lockBar,
-  mixRules,
-  moveTo,
+  mod,
   newLivingBeat,
+  noRings,
+  noTaps,
+  patternsOf,
   placeInLoop,
-  type RuleId,
-  type Rules,
+  reshape,
+  type Ring,
+  rulesOf,
   STEPS,
   strayAt,
   WAYS,
-  webOf,
 } from "@connorjohnlind/midi";
 import { barOf, heldBar, journey } from "../../../journey.ts";
-import { bpm, harmony, transport } from "../../../services.ts";
+import { harmony } from "../../../services.ts";
 import { latest, save, saved } from "../../../settings.ts";
 
 const MOST_UNDOS = 50;
 const ONE_TURN_MS = 800;
 
+export type Picks = Partial<Record<Half, { genre: number; at: number }>>;
 type LivingState = {
   beat: LivingBeat;
-  /** What each rule was turned by, on top of the way of playing. */
-  turned: Partial<Rules>;
+  knobs: LivingKnobs;
+  /** Whether the knobs are off, so that the pattern plays as it is. */
+  isPlain: boolean;
+  /** Which way New beat draws, and the knobs were last set to. */
+  way: number;
+  /** The pattern chosen for each half, as its genre and place in the list. */
+  picks: Picks;
   /** The bar this round starts on. A round is as long as the road, and then it repeats or goes on. */
   first: number;
   /** What the lines were as this round began, to play it again. */
@@ -56,45 +63,43 @@ function journeyNow() {
   const nameAt = (step: number) => harmony.chordAt(step).name;
   const arrivals = bars.map((bar) => nameAt((bar + own.bars) * STEPS) !== nameAt((bar + own.bars) * STEPS - 1));
   return {
-    stray: bars.map((bar) => strayAt(own, bar)),
+    // At home with the other parts, the drums still wander around their pattern as far as Change lets them.
+    stray: bars.map((bar) => (isAway(own) ? strayAt(own, bar) : 1)),
     road: own.seed,
     arrivals: arrivals.some(Boolean) ? arrivals : [],
   };
 }
 
 const FIRST_SEED = 11;
-const FIRST_MIX = [1, 0, 0];
-/** What is remembered of a beat. The rest follows from it. */
-export type SavedBeat = Pick<
+type Saved = Pick<
   LivingBeat,
-  "seed" | "mix" | "figure" | "rings" | "phases" | "kept" | "web" | "chains" | "feel" | "taps" | "locks"
-> & { turned: Partial<Rules>; isLoop: boolean };
+  "seed" | "figure" | "rings" | "phases" | "kept" | "web" | "chains" | "feel" | "taps" | "locks"
+>;
+/** What is remembered of a beat. The rest follows from it. */
+export type SavedBeat = Saved & Pick<LivingState, "knobs" | "isPlain" | "way" | "picks" | "isLoop">;
+
+const OFF = livingKnobsAt(0);
+const rulesNow = ({ knobs, isPlain }: Pick<LivingState, "knobs" | "isPlain">) => rulesOf(isPlain ? OFF : knobs);
 
 function readBeat(own?: SavedBeat): LivingState {
-  const { turned = {}, isLoop = false, ...parts }: Partial<SavedBeat> = own ?? {};
-  const { seed = FIRST_SEED, mix = FIRST_MIX } = parts;
-  const plain = { ...newLivingBeat(seed, mix, rulesFor(mix, turned)), ...parts };
-  const beat = { ...rewind(reshape(plain, 0, {})), ...journeyNow() };
-  return { beat, turned, first: 0, began: beat.from, isLoop, shown: 0 };
+  const { knobs, isPlain = false, way = 0, picks = {}, isLoop = false, ...parts }: Partial<SavedBeat> = own ?? {};
+  const all = { knobs: { ...WAYS[way].knobs, ...knobs }, isPlain, way, picks, isLoop };
+  const plain = { ...newLivingBeat(parts.seed ?? FIRST_SEED, way, { ...parts, rules: rulesNow(all) }), ...parts };
+  const beat = { ...plain, ...journeyNow() };
+  return { ...all, beat, first: 0, began: beat.from, shown: 0 };
 }
 /** The beat as it was when this round began, with the round as the first. */
 function savedBeat(): SavedBeat {
-  const { beat, turned, isLoop, first } = living.get();
-  const { seed, mix, figure, rings, phases, kept, web, chains, feel, taps, locks } = beat;
-  // The loops go on from where they are.
-  const phasesNow = phases.map((_, line) => placeInLoop(beat, line, first, 0));
+  const { beat, first, knobs, isPlain, way, picks, isLoop } = living.get();
+  const { seed, figure, rings, phases, kept, web, chains, feel, taps, locks } = beat;
   const moved = Object.entries(locks).map(([bar, lines]) => [Number(bar) - first, lines]);
   return {
-    ...{ seed, mix, figure, rings, phases: phasesNow, web, chains, feel, taps, turned, isLoop },
+    ...{ seed, figure, rings, web, chains, feel, taps, knobs, isPlain, way, picks, isLoop },
+    // The loops go on from where they are.
+    phases: phases.map((_, line) => placeInLoop(beat, line, first, 0)),
     kept: beat.since === first ? kept : null,
     locks: Object.fromEntries(moved.filter(([bar]) => Number(bar) >= 0)),
   };
-}
-const clamp = (value: number) => Math.max(0, Math.min(1, value));
-function rulesFor(shares: number[], turned: Partial<Rules>): Rules {
-  const rules = mixRules(shares);
-  for (const id of Object.keys(turned) as RuleId[]) rules[id] = clamp(rules[id] + turned[id]!);
-  return rules;
 }
 export const living = createValue(readBeat(saved.beat));
 export const keepBeat = () => save("beat", savedBeat());
@@ -126,7 +131,7 @@ function nextRound() {
   if (isLoop) return change({ beat: { ...beat, arrivals, from: began } });
   const next = first + stray.length;
   const { from } = changeAt(beat, next, {});
-  change({ beat: { ...beat, arrivals }, first: next, began: { ...from, before: [] } });
+  change({ beat: { ...beat, arrivals }, first: next, began: from });
 }
 export const leave = () => (isPlaying = false);
 heldBar.onChange((bar) => bar !== null && !isPlaying && change({ shown: bar }));
@@ -165,7 +170,7 @@ export function undoLiving() {
 function apply(make: (beat: LivingBeat, bar: number) => LivingBeat, other: Partial<LivingState> = {}) {
   const { beat, began, first } = living.get();
   const again = make({ ...beat, from: began }, first);
-  change({ beat: make(beat, barNow()), began: { ...again.from, before: [] }, ...other });
+  change({ beat: make(beat, barNow()), began: again.from, ...other });
   keepBeat();
 }
 function edit(make: (beat: LivingBeat, bar: number) => LivingBeat, what = "", other: Partial<LivingState> = {}) {
@@ -174,42 +179,72 @@ function edit(make: (beat: LivingBeat, bar: number) => LivingBeat, what = "", ot
 }
 // The journey belongs to every part, so Undo here leaves it alone.
 journey.onChange(({ bars }) => {
-  const { beat, turned, isLoop, shown } = living.get();
+  const { beat, shown } = living.get();
   // Rounds of another length are counted from this one again.
-  if (bars !== beat.stray.length)
-    change({ ...readBeat(savedBeat()), turned, isLoop, shown: Math.min(shown, bars - 1) });
+  if (bars !== beat.stray.length) change({ ...readBeat(savedBeat()), shown: Math.min(shown, bars - 1) });
   else apply((own, bar) => changeAt(own, bar, journeyNow()));
 });
 
 // What a person can do
 
-/** Moves between the ways of playing. What the knobs were turned by stays. */
-export function setMix(shares: number[], what = "mix") {
-  const { turned } = living.get();
-  edit((beat, bar) => moveTo(beat, bar, shares, rulesFor(shares, turned)), what);
-  if (transport.sync === "own") bpm.set(Math.round(shares.reduce((sum, share, i) => sum + share * WAYS[i].bpm, 0)));
-}
-export const startOfRule = (id: RuleId) => mixRules(living.get().beat.mix)[id];
-/** These two shape every line at once, over what each was given on its own. */
-const SHAPED: Partial<Record<RuleId, "length" | "even">> = { cycle: "length", even: "even" };
-export function setRule(id: RuleId, value: number) {
-  const turned = { ...living.get().turned, [id]: value - startOfRule(id) };
+const withRules = (next: Pick<LivingState, "knobs" | "isPlain">, what = "", rings?: Ring[]) =>
   edit(
     (beat, bar) => {
-      const rules = { ...beat.rules, [id]: value };
-      const own = SHAPED[id];
-      return own
-        ? reshape(beat, bar, { rules, rings: beat.rings.map((ring) => ({ ...ring, [own]: null })) })
-        : changeAt(beat, bar, { rules });
+      const rules = rulesNow(next);
+      return reshape(beat, bar, { rules, ...(rings && { rings }) });
     },
-    id,
-    { turned },
+    what,
+    next,
+  );
+/** Turns a knob. When they are off, only this one comes on, so the change starts from the pattern as it is. */
+export function setKnob(name: LivingKnob, value: number) {
+  const { knobs, isPlain, beat } = living.get();
+  // Lengths shapes every line at once, over what each was given on its own.
+  const rings = name === "lengths" ? beat.rings.map((ring) => ({ ...ring, length: null })) : undefined;
+  withRules({ knobs: { ...(isPlain ? OFF : knobs), [name]: value }, isPlain: false }, name, rings);
+}
+/** Sets all the knobs at once. The pattern stays, and New beat then draws this way. */
+export function setWay(way: number) {
+  const { seed } = living.get().beat;
+  const { knobs, web, chains } = WAYS[way];
+  edit(
+    (beat, bar) => ({ ...reshape(beat, bar, { rules: rulesOf(knobs) }), web: web(seed), chains: chains(seed) }),
+    "",
+    { knobs, way, isPlain: false },
   );
 }
-export const setListening = (line: number, listening: Partial<Listening>) =>
-  edit((beat, bar) =>
-    changeAt(beat, bar, { web: beat.web.map((each, i) => (i === line ? { ...each, ...listening } : each)) }),
+/** Takes the knobs off the pattern, or puts them back as they were. */
+export function toggleKnobs() {
+  const { knobs, isPlain, way } = living.get();
+  const isStill = Object.values(knobs).every((value) => !value);
+  withRules({ knobs: isStill ? WAYS[way].knobs : knobs, isPlain: !isPlain });
+}
+
+/** Plays one half of a pattern exactly as it is, over the other half that plays now. */
+export function pick(half: Half, genre: number, at: number) {
+  const patterns = patternsOf(GENRES[genre], half);
+  const place = mod(at, patterns.length);
+  const lines = HALVES[half];
+  const of = <T>(own: T[], make: (index: number) => T) =>
+    own.map((each, line) => (lines.includes(line) ? make(lines.indexOf(line)) : each));
+  edit(
+    (beat, bar) => {
+      const figure = of(beat.figure, (i) => patterns[place][i]);
+      const rings = of(beat.rings, () => noRings()[0]);
+      // The new half starts on beat 1, and a step set by hand on a line goes with that line.
+      const plain = {
+        ...beat,
+        kept: null,
+        locks: {},
+        phases: of(beat.phases, () => 0),
+        taps: of(beat.taps, () => noTaps()[0]),
+      };
+      return reshape(plain, bar, { figure, rings, rules: rulesOf(OFF) });
+    },
+    `pick ${half}`,
+    { picks: { ...living.get().picks, [half]: { genre, at: place } }, isPlain: true },
   );
+}
 
 /** Gives a line its own length, amount, evenness or turn. Many lines changed together are undone together. */
 export const setRing = (line: number, ring: Partial<Ring>) =>
@@ -218,31 +253,35 @@ export const setRing = (line: number, ring: Partial<Ring>) =>
       reshape(beat, bar, { rings: beat.rings.map((each, i) => (i === line ? { ...each, ...ring } : each)) }),
     "lines",
   );
-export const setFeel = (feel: Feel) => edit((beat, bar) => changeAt(beat, bar, { feel }));
+const LEAST_REACT = 0.6;
+/** Reactions are heard only while React is up, so changing one turns it up. */
+function react(make: (beat: LivingBeat) => Partial<LivingBeat>) {
+  const { knobs, isPlain } = living.get();
+  const own = isPlain ? OFF : knobs;
+  const next = { knobs: own.react ? own : { ...own, react: LEAST_REACT }, isPlain: false };
+  edit((beat, bar) => changeAt(beat, bar, { ...make(beat), rules: rulesNow(next) }), "", next);
+}
 export const setChain = (index: number, chain: Partial<Chain>) =>
-  edit((beat, bar) =>
-    changeAt(beat, bar, { chains: beat.chains.map((each, i) => (i === index ? { ...each, ...chain } : each)) }),
-  );
+  react(({ chains }) => ({ chains: chains.map((each, i) => (i === index ? { ...each, ...chain } : each)) }));
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 /** Lines that listen to each other in another way. */
-export function newWeb() {
+export function newReactions() {
   const seed = newSeed();
-  edit((beat, bar) => changeAt(beat, bar, { web: webOf(seed, FIRST_MIX), chains: chainsOf(seed, FIRST_MIX) }));
+  react(() => ({ web: WAYS[0].web(seed), chains: WAYS[0].chains(seed) }));
 }
-/** Another beat, played the same way. */
+/** Draws another beat. The knobs stay as they are. */
 export function newBeat() {
   const seed = newSeed();
-  const { turned, first } = living.get();
-  edit((beat) => {
-    const next = newLivingBeat(seed, beat.mix, rulesFor(beat.mix, turned));
-    return {
-      ...next,
-      ...journeyNow(),
-      from: { ...next.from, bar: first },
-      since: first,
-    };
-  });
+  const { way, first } = living.get();
+  edit(
+    ({ rules }) => {
+      const next = newLivingBeat(seed, way, { rules });
+      return { ...next, ...journeyNow(), from: { ...next.from, bar: first }, since: first };
+    },
+    "",
+    { picks: {} },
+  );
 }
 /** Makes a bar of the round the start, and grows the round again from it. */
 export function growFrom(bar: number) {
@@ -252,10 +291,15 @@ export function growFrom(bar: number) {
   change({ beat: next, began: next.from });
   keepBeat();
 }
-export const toggleLock = () => {
-  const bar = barNow();
-  edit((beat) => lockBar(beat, bar));
-};
+/** Writes the bar that is heard into the pattern, and takes the knobs off it. */
+export function keepHeard() {
+  const { beat, first, shown } = living.get();
+  const next = keepBar(beat, first + (heldBar.get() ?? shown), first);
+  remember();
+  const plain = { ...reshape(next, first, { rules: rulesOf(OFF) }), kept: null };
+  change({ beat: plain, began: plain.from, isPlain: true, picks: {} });
+  keepBeat();
+}
 export function toggleLoop() {
   change({ isLoop: !living.get().isLoop });
   keepBeat();
@@ -286,13 +330,9 @@ export function putBackBeat() {
   forget();
   living.set(readBeat(latest().beat));
 }
-const LINK_RULES: Partial<Rules> = { leash: 0.5, change: 0.4, anchor: 0.8, crowd: 0.5 };
-/** Plays bars as they are written, over and over. The rules start at nothing, ready to be turned up. */
+/** Plays bars as they are written, over and over, with the knobs off. */
 export function openBeat(bars: number[][][], length: number) {
   forget();
-  const base = mixRules(FIRST_MIX);
-  const turned: Partial<Rules> = {};
-  for (const id of Object.keys(base) as RuleId[]) turned[id] = (LINK_RULES[id] ?? 0) - base[id];
   const [figure] = bars;
   const written = (bar: number[][]): LivingBar =>
     bar.map((line) =>
@@ -302,7 +342,6 @@ export function openBeat(bars: number[][][], length: number) {
   living.set(
     readBeat({
       seed: FIRST_SEED,
-      mix: FIRST_MIX,
       figure,
       rings: LIVING_LINES.map(() => ({ length, amount: null, turn: 0, even: 0 })),
       phases: LIVING_LINES.map(() => 0),
@@ -313,7 +352,10 @@ export function openBeat(bars: number[][][], length: number) {
       taps: noTaps(),
       // Bars that differ are kept as they are. Free one to let it change.
       locks: bars.length > 1 ? Object.fromEntries(rounds) : {},
-      turned,
+      knobs: WAYS[0].knobs,
+      isPlain: true,
+      way: 0,
+      picks: {},
       isLoop: true,
     }),
   );

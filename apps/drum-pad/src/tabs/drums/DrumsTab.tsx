@@ -9,16 +9,15 @@ import { DrumControls } from "./DrumControls.tsx";
 import { drums, drumsPlayer, drumsTake, takeBars } from "./drums.ts";
 import "./living/living.css";
 import { LivingLine, WHYS } from "./living/LivingLine.tsx";
-import { canUndoLiving, living, newBeat, toggleLock, toggleLoop, undoLiving } from "./living/state.ts";
+import { canUndoLiving, keepHeard, living, newBeat, toggleKnobs, toggleLoop, undoLiving } from "./living/state.ts";
 
 export const DrumsTab = () => {
   const { muted } = useValue(drums);
-  const { beat, first, shown, isLoop } = useValue(living);
+  const { beat, first, shown, isLoop, isPlain } = useValue(living);
   const bars = useValue(takeBars);
   const undoable = useValue(canUndoLiving);
   const step = useSongStep(useIsOn(drumsPlayer));
   const number = first + shown;
-  const isLocked = Object.hasOwn(beat.locks, number);
   return (
     <TabPage
       player={drumsPlayer}
@@ -27,11 +26,14 @@ export const DrumsTab = () => {
       lengthMenu={<BarsSelect label="Record length" options={TAKE_BARS} value={bars} onValueChange={takeBars.set} />}
       head={
         <div className="actions living-head">
-          <Button type="button" variant="ghost" aria-pressed={isLoop} onClick={toggleLoop}>
-            {isLoop ? "Looping" : "Loop"}
+          <Button type="button" variant="ghost" aria-pressed={!isPlain} onClick={toggleKnobs}>
+            {isPlain ? "Knobs off" : "Knobs on"}
           </Button>
-          <Button type="button" variant="ghost" aria-pressed={isLocked} onClick={toggleLock}>
-            {isLocked ? "Free this bar" : "Keep this bar"}
+          <Button type="button" variant="ghost" aria-pressed={isLoop} onClick={toggleLoop}>
+            Loop
+          </Button>
+          <Button type="button" variant="ghost" onClick={keepHeard}>
+            Keep bar
           </Button>
         </div>
       }

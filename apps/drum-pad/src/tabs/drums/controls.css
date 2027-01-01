@@ -29,59 +29,53 @@
   padding-inline: 4px !important;
   white-space: nowrap;
 }
-.slider {
+.page-row.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.patterns {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 56px;
-  align-items: center;
-  column-gap: 8px;
-  color: var(--text-secondary);
-  font-size: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.slider strong {
-  color: var(--text-primary);
-  font-weight: 600;
+.patterns section {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
 }
-.slider > div {
-  display: flex;
-  grid-column: 2;
-  justify-content: space-between;
-  font-size: 11px;
-  line-height: 14px;
+.pattern-list {
+  display: grid;
+  gap: 4px;
+  height: 372px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.slider button {
-  padding: 0;
-  border: 0;
+.pattern-list button {
+  padding: 5px 6px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
   background: none;
-  color: var(--text-primary);
-  font: inherit;
-  text-align: right;
-  white-space: nowrap;
   cursor: pointer;
 }
-.slider button:disabled {
-  color: var(--text-secondary);
-  cursor: default;
+.pattern-list button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
 }
-.slider input {
+.pattern-list svg {
+  display: block;
   width: 100%;
-  height: 28px;
-  margin: 0;
-  background: none;
-  appearance: none;
-  cursor: pointer;
-  touch-action: pan-y;
+  height: 32px;
 }
-.slider input::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right, var(--accent) var(--fill), #25252d var(--fill));
+.pattern-list rect {
+  fill: #8b7cf5;
 }
-.slider input::-webkit-slider-thumb {
-  width: 22px;
-  height: 22px;
-  margin-top: -8px;
-  border-radius: 50%;
-  background: var(--text-primary);
-  appearance: none;
+.pattern-list .rest {
+  fill: rgba(255, 255, 255, 0.04);
 }
-/* Feel */
+.pattern-list .beat {
+  fill: rgba(255, 255, 255, 0.1);
+}
+/* Eight knobs need two of the four rows. */
+.page > .knob-panel {
+  grid-template-rows: repeat(2, minmax(var(--knob-row), auto));
+  gap: 12px 4px;
+}

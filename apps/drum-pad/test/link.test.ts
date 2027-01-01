@@ -5,7 +5,7 @@ import { readLink } from "../src/link.ts";
 import { keep, opened, openLink, putBack } from "../src/opened.ts";
 import { bpm, swing } from "../src/services.ts";
 import { chords, chordsPlayer, undo } from "../src/tabs/chords/chords.ts";
-import { living, setRule } from "../src/tabs/drums/living/state.ts";
+import { living, setKnob as setDrumKnob } from "../src/tabs/drums/living/state.ts";
 import { melodics, startRow, takeBars } from "../src/tabs/melodics/melodics.ts";
 import { setKnob } from "../src/tabs/melodics/controls.ts";
 import { drumsPlayer } from "../src/tabs/drums/drums.ts";
@@ -132,7 +132,7 @@ test("a link plays as it is written, also over more bars or fewer steps", () => 
 });
 
 test("a drum link leaves your beat alone until you keep it", () => {
-  setRule("echo", 0.9);
+  setDrumKnob("echo", 0.9);
   bpm.set(100);
   const mine = heard(0, 8);
 
@@ -140,18 +140,18 @@ test("a drum link leaves your beat alone until you keep it", () => {
   assert.equal(drumsPlayer.on, false);
   assert.equal(bpm.get(), 122);
   assert.notDeepEqual(heard(0, 8), mine);
-  setRule("echo", 0.1);
+  setDrumKnob("echo", 0.1);
   putBack();
   assert.equal(opened.get(), null);
   assert.deepEqual([heard(0, 8), bpm.get(), swing.get()], [mine, 100, 0]);
-  assert.equal(living.get().beat.rules.echo, 0.9);
+  assert.equal(living.get().knobs.echo, 0.9);
 
   openLink(DRUM_LINK);
-  setRule("echo", 0.3);
+  setDrumKnob("echo", 0.3);
   keep();
   openLink("#drums?BD=2");
   putBack();
-  assert.ok(Math.abs(living.get().beat.rules.echo - 0.3) < 1e-9);
+  assert.ok(Math.abs(living.get().knobs.echo - 0.3) < 1e-9);
   assert.equal(bpm.get(), 122);
 });
 

@@ -4,7 +4,7 @@ import { setMuted } from "../drums.ts";
 import { tapLiving } from "./state.ts";
 
 export const WHYS: Record<Why, { label: string; words: string }> = {
-  home: { label: "Start", words: "from the start" },
+  home: { label: "Pattern", words: "from the pattern" },
   changed: { label: "Changed", words: "changed" },
   line: { label: "Reacts", words: "reacts to another line" },
   echo: { label: "Echo", words: "echo" },

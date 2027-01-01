@@ -1,15 +1,15 @@
 import { Toggle } from "@connorjohnlind/ui";
 import { useState } from "react";
 import "./controls.css";
-import { LinesPage as AllLinesPage } from "../../LinesPage.tsx";
-import { EvolvePage, ReactPage, TimePage } from "./living/pages.tsx";
+import { LinesPage } from "../../LinesPage.tsx";
+import { ChaosPage, PatternsPage, ReactPage } from "./living/pages.tsx";
 
-const PAGES = { Evolve: EvolvePage, React: ReactPage, Time: TimePage, "All lines": AllLinesPage };
+const PAGES = { Patterns: PatternsPage, Chaos: ChaosPage, React: ReactPage, "All lines": LinesPage };
 type PageName = keyof typeof PAGES;
 
-/** The right card: how the beat behaves, how its lines hear each other, and what happens to all of them at once. */
+/** The right card: four ways of working on the same pattern. */
 export const DrumControls = () => {
-  const [name, setName] = useState<PageName>("Evolve");
+  const [name, setName] = useState<PageName>("Patterns");
   const Page = PAGES[name];
   return (
     <section className="card half drum-controls" aria-label="Controls">

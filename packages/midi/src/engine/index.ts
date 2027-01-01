@@ -1,4 +1,5 @@
 export * from "./clock.ts";
+export * from "./drumPatterns.ts";
 export * from "./drums.ts";
 export * from "./livingBeat.ts";
 export * from "./follow.ts";
