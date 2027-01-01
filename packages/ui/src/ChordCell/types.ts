@@ -1,8 +1,8 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 export type ChordCellProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "name" | "children"> & {
   /** The large line, such as the root of the chord: Cm. */
-  name: string;
+  name: ReactNode;
   /** The small line under it, such as the rest of its name: 7/E♭. */
   detail?: string;
   isSelected?: boolean;

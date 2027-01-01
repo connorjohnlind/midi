@@ -13,6 +13,8 @@ const CAP_RADIUS = 24;
 const MARK = { from: 18.5, to: 23 };
 /** Longer text is drawn smaller, so that it stays on the cap. */
 const TEXT = { short: 15, long: 11.5, most: 3 };
+/** A single letter has room to stay readable on a small knob. */
+const LETTER_PX = 11;
 
 const line = (deg: number, from: number, to: number) => {
   const [x, y] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
@@ -24,6 +26,7 @@ type CapProps = { value: number; size: number; text?: string; color: string };
 export const Cap = ({ value, size, text, color }: CapProps) => {
   // A value above 0 always lights more than the first.
   const lit = value > 0 ? Math.max(2, Math.round(value * (LIGHTS - 1)) + 1) : 0;
+  const fontSize = text && text.length > TEXT.most ? TEXT.long : TEXT.short;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${BOX} ${BOX}`}>
       {Array.from({ length: LIGHTS }, (_, i) => (
@@ -49,7 +52,7 @@ export const Cap = ({ value, size, text, color }: CapProps) => {
           style={{
             ...styles.centerLabel,
             fill: UI.TEXT_PRIMARY,
-            fontSize: text.length > TEXT.most ? TEXT.long : TEXT.short,
+            fontSize: text.length > 1 ? fontSize : Math.max(fontSize, (LETTER_PX * BOX) / size),
           }}
         >
           {text}

@@ -1,10 +1,15 @@
 import type { MidiChordBar, MidiChordControls } from "../../../../types.ts";
+import { splitNumeral } from "./splitNumeral.ts";
 import { restGlyphForBeats, type RestKind } from "./restDurations.ts";
 
-export const MAX_BARS_PER_ROW = 4;
-const MAX_BARS_PER_CROWDED_ROW = 2;
-// The most chords a quarter of a phone's width fits.
-const MAX_CHORDS_PER_NARROW_BAR = 2;
+// The narrowest chart the bars have to fit in, in pixels.
+const LEAST_WIDTH = { wide: 600, narrow: 312 };
+const BARS_PER_ROW = [4, 2];
+// About the width of a letter on each line of a `ChordCell`, and of its edges.
+const NAME_LETTER = 7.5;
+const DETAIL_LETTER = 6.2;
+const CELL_EDGES = 3;
+const REST_WIDTH = 10;
 export const EPSILON = 1e-6;
 
 const REST_UNITS = [4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25];
@@ -16,12 +21,11 @@ export type ChartBar = MidiChordBar & {
 
 export type ChartChord = {
   beat: number;
-  dotted: boolean;
+  /** How long it sounds in this bar. */
+  beats: number;
   index: number;
   segment: MidiChordControls["segments"][number];
-  staccato: boolean;
   tiedFromPrevious: boolean;
-  width: number;
 };
 
 export type PlacedChord = {
@@ -62,7 +66,7 @@ const createFallbackBars = (chords: MidiChordControls, duration: number): ChartB
   });
 };
 
-const createChartBars = (chords: MidiChordControls, duration: number): ChartBar[] =>
+export const createChartBars = (chords: MidiChordControls, duration: number): ChartBar[] =>
   (chords.bars?.length ? chords.bars : createFallbackBars(chords, duration))
     .filter((bar) => bar.time < duration - EPSILON && bar.duration > EPSILON)
     .map((bar, index) => ({ ...bar, index }));
@@ -82,27 +86,23 @@ export const resolveSegmentBeat = (segment: MidiChordControls["segments"][number
   return bar.beat + (elapsed / bar.duration) * bar.beats;
 };
 
-export const createChartRows = (chords: MidiChordControls, duration: number, barsPerRow: number): ChartBar[][] => {
-  const bars = createChartBars(chords, duration);
-  const rows: ChartBar[][] = [];
-
-  for (let index = 0; index < bars.length; index += barsPerRow) {
-    rows.push(bars.slice(index, index + barsPerRow));
-  }
-
-  return rows;
+const widthOf = ({ chords, rests, repeatOfPrevious }: ChartBarPattern): number => {
+  if (repeatOfPrevious) return REST_WIDTH;
+  const widths = chords.map(({ segment }) => {
+    const { name, detail } = splitNumeral(segment);
+    return Math.max(name.length * NAME_LETTER, detail.length * DETAIL_LETTER) + CELL_EDGES;
+  });
+  return widths.reduce((sum, width) => sum + width, rests.length * REST_WIDTH);
 };
 
-/** Bars per line on a phone: fewer when any bar holds many chords. */
-export const getNarrowBarsPerRow = (chords: MidiChordControls): number => {
-  const bars = createChartBars(chords, chords.duration);
-  const crowded = bars.some(
-    (bar) =>
-      chords.segments.filter(
-        (segment) => segment.time >= bar.time - EPSILON && segment.time < bar.time + bar.duration - EPSILON,
-      ).length > MAX_CHORDS_PER_NARROW_BAR,
-  );
-  return crowded ? MAX_BARS_PER_CROWDED_ROW : MAX_BARS_PER_ROW;
+/** The bars in lines of four, or of fewer when a bar holds too much to fit. */
+export const createChartRows = (bars: ChartBarPattern[], isNarrow: boolean): ChartBarPattern[][] => {
+  const widest = Math.max(...bars.map(widthOf), 0);
+  const room = isNarrow ? LEAST_WIDTH.narrow : LEAST_WIDTH.wide;
+  const perRow = BARS_PER_ROW.find((count) => count * widest <= room) ?? 1;
+  const rows: ChartBarPattern[][] = [];
+  for (let index = 0; index < bars.length; index += perRow) rows.push(bars.slice(index, index + perRow));
+  return rows;
 };
 
 export const createRowGridBeats = (bars: ChartBar[], rowBeatFrame: number): number[] => {
@@ -112,17 +112,17 @@ export const createRowGridBeats = (bars: ChartBar[], rowBeatFrame: number): numb
   return remainingBeats > EPSILON ? [...barBeats, remainingBeats] : barBeats;
 };
 
-const chordSignature = (chord: ChartChord, barStart: number, barBeats: number): string =>
+const chordSignature = (chord: ChartChord, barStart: number): string =>
   [
     chord.segment.numeral,
     chord.segment.numeralSubscript ?? "",
     chord.segment.label,
     Math.round((chord.beat - barStart) * 1000) / 1000,
-    Math.round((chord.width / 100) * barBeats * 1000) / 1000,
+    Math.round(chord.beats * 1000) / 1000,
   ].join(":");
 
 const barPatternSignature = (bar: ChartBar, chords: ChartChord[]): string =>
-  [Math.round(bar.beats * 1000) / 1000, ...chords.map((chord) => chordSignature(chord, bar.beat, bar.beats))].join("|");
+  [Math.round(bar.beats * 1000) / 1000, ...chords.map((chord) => chordSignature(chord, bar.beat))].join("|");
 
 const decomposeGap = (gapStart: number, gapEnd: number): ChartRest[] => {
   const rests: ChartRest[] = [];
@@ -202,20 +202,11 @@ export const createBarPattern = (
       .map((chord) => ({ ...chord, tiedFromPrevious: false })),
   ].sort((a, b) => a.beat - b.beat || a.index - b.index);
 
-  const equalShare = barChords.length > 0 ? bar.beats / barChords.length : bar.beats;
-
-  const chartChords = barChords.map((chord) => {
-    const effective = Math.min(chord.endBeat, barEnd) - Math.max(chord.beat, barStart);
-    return {
-      beat: chord.beat,
-      dotted: effective > equalShare + EPSILON,
-      staccato: effective < equalShare - EPSILON,
-      index: chord.index,
-      segment: chord.segment,
-      tiedFromPrevious: chord.tiedFromPrevious,
-      width: bar.beats > EPSILON ? (effective / bar.beats) * 100 : 0,
-    };
-  });
+  const chartChords = barChords.map(({ beat, endBeat, ...chord }) => ({
+    ...chord,
+    beat,
+    beats: Math.min(endBeat, barEnd) - Math.max(beat, barStart),
+  }));
 
   return {
     bar,

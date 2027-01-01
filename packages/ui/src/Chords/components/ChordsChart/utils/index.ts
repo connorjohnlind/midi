@@ -1,13 +1,12 @@
 export {
   createBarPattern,
+  createChartBars,
   createChartRows,
   createRowGridBeats,
   EPSILON,
-  getNarrowBarsPerRow,
-  MAX_BARS_PER_ROW,
   resolveSegmentBeat,
 } from "./chartUtils.ts";
 export type { ChartBar, ChartBarPattern, ChartChord, ChartRest, PlacedChord } from "./chartUtils.ts";
-export { createChordLabel } from "./chordLabel.tsx";
+export { splitNumeral } from "./splitNumeral.ts";
 export { restGlyphForBeats } from "./restDurations.ts";
 export type { RestKind } from "./restDurations.ts";
