@@ -5,7 +5,7 @@ import { Keyboard } from "../../Keyboard.tsx";
 import { harmony } from "../../services.ts";
 import { chords, tryLoop } from "./chords.ts";
 import { chordIdeas, type Idea, loopIdeas, nextIdeas } from "./ideas.ts";
-import { LoopLength } from "./LoopLength.tsx";
+import { LoopSpeed } from "./LoopLength.tsx";
 import { isShown, windowFor } from "./keys.ts";
 import { keepIdea, tools, tryIdea } from "./tools.ts";
 
@@ -84,7 +84,7 @@ export const Write = () => {
         </p>
       )}
       <div className="idea-list" ref={list}>
-        {part === "loop" && <LoopLength />}
+        {part === "loop" && <LoopSpeed />}
         {groups.map(({ name, ideas }) => (
           <section key={name} aria-label={name}>
             <h3>{name}</h3>

@@ -1,24 +1,26 @@
-import { Button, Select, useValue } from "@connorjohnlind/ui";
-import { barsText } from "../../text.ts";
-import { canScale, chords, LOOP_BARS, scaleLoop, setBars } from "./chords.ts";
+import { Button, useValue } from "@connorjohnlind/ui";
+import { BarsSelect } from "../../components.tsx";
+import { canScale, chords, scaleLoop, setBars } from "./chords.ts";
 
-const LENGTHS = LOOP_BARS.map((bars) => ({ value: bars, label: bars ? barsText(bars) : "Fit chords" }));
+/** At 0 the loop is as long as its chords, which gives every length between these. */
+const LENGTHS = [0, 1, 2, 4, 8, 16];
 const SCALES = [
-  { by: 0.5, label: "Half" },
-  { by: 2, label: "Double" },
+  { by: 0.5, label: "Half as long" },
+  { by: 2, label: "Twice as long" },
 ];
 
 /** How long the chords go before they start over. */
-export const LoopBars = () => (
-  <Select hideLabel label="Loop length" options={LENGTHS} value={useValue(chords).bars} onValueChange={setBars} />
-);
+export const LoopBars = () => {
+  const { bars } = useValue(chords);
+  const options = LENGTHS.includes(bars) ? LENGTHS : [...LENGTHS, bars].sort((a, b) => a - b);
+  return <BarsSelect label="Loop length" options={options} value={bars} onValueChange={setBars} />;
+};
 
-/** The same, and all of them faster or slower. */
-export const LoopLength = () => {
+/** All the chords faster or slower. */
+export const LoopSpeed = () => {
   useValue(chords);
   return (
-    <div className="loop-length">
-      <LoopBars />
+    <div className="loop-speed">
       {SCALES.map(({ by, label }) => (
         <Button key={label} type="button" variant="ghost" disabled={!canScale(by)} onClick={() => scaleLoop(by)}>
           {label}

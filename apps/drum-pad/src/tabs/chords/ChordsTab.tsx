@@ -2,7 +2,6 @@ import { fitLoop, MAX_CHORDS, nameOf, performLoop } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
 import { Icon, MuteButton } from "../../components.tsx";
-import { useIsOn } from "../../hooks.ts";
 import { harmony } from "../../services.ts";
 import { TabPage } from "../../TabPage.tsx";
 import {
@@ -10,7 +9,6 @@ import {
   chords,
   chordsPlayer,
   chordsTake,
-  isKeepable,
   keepTrying,
   lastChange,
   moveChord,
@@ -95,16 +93,14 @@ export const ChordsTab = () => {
   );
 };
 
-/** The loop as written, or as the knobs make it while their pages are open. */
+/** The loop as it is heard, the same on every page of controls. */
 const Loop = () => {
   const state = useValue(chords);
-  const { page, idea, at } = useValue(tools);
+  const { idea, at } = useValue(tools);
   const { root } = useValue(harmony.key);
   const { bars, view, selected, voice } = state;
   const shown = shownLoop(state);
-  const isOn = useIsOn(chordsPlayer);
-  const isPlay = page !== "write" && (isOn || isKeepable(state));
-  const loop = isPlay ? performLoop(shown, playKnobs(state), root) : shown;
+  const loop = performLoop(shown, playKnobs(state), root);
   return (
     <LoopView
       view={view}
@@ -112,7 +108,7 @@ const Loop = () => {
       played={fitLoop(loop, bars)}
       selected={idea === null || !state.trying ? selected : at}
       voice={voice}
-      canEdit={!isPlay && !state.trying}
+      canEdit={!state.trying}
     />
   );
 };

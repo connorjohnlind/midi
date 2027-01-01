@@ -3,8 +3,8 @@ import { useValue } from "@connorjohnlind/ui";
 import { type PointerEvent, useRef } from "react";
 import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
-import { hear, placeSound, putAt, tapSound, tools } from "./actions.ts";
-import { melodics, soundsIn } from "./melodics.ts";
+import { barsInView, hear, placeSound, putAt, tapSound, tools } from "./actions.ts";
+import { heldInto, melodics, soundsIn, startsIn } from "./melodics.ts";
 
 const OCTAVE = 12;
 /** How close to its end a note is taken to change its length, in steps. */
@@ -35,8 +35,7 @@ export const Roll = ({ id, bar, step }: RollProps) => {
   const { melody, muted } = lines[id];
   const from = bar * STEPS;
   const sounds = soundsIn(id, bar);
-  // A note that began in the bar before goes on into this one.
-  const held = bar ? soundsIn(id, bar - 1).filter((sound) => sound.step + sound.length > from) : [];
+  const held = heldInto(id, bar);
   const others = lines.flatMap(({ muted }, i) => (i === id || muted ? [] : soundsIn(i, bar)));
 
   const chord = harmony.chordAt(from);
@@ -94,7 +93,7 @@ export const Roll = ({ id, bar, step }: RollProps) => {
   };
 
   const now = step === null ? null : step - from;
-  const cursorAt = cursor - from;
+  const cursorAt = cursor - (bar % barsInView()) * STEPS;
   return (
     <div className="roll" style={{ "--rows": rows.length } as React.CSSProperties}>
       <div className="roll-names" aria-hidden="true">
@@ -120,6 +119,9 @@ export const Roll = ({ id, bar, step }: RollProps) => {
         ))}
         {page === "keys" && !live && cursorAt >= 0 && cursorAt < STEPS && <u style={{ left: percent(cursorAt) }} />}
         {now !== null && now >= 0 && now < STEPS && <s style={{ left: percent(now) }} />}
+        {startsIn(melody, bar).map((at) => (
+          <q key={at} style={{ left: percent(at) }} />
+        ))}
         {others.map(
           ({ step: at, note, length: lasts }, i) =>
             rows.includes(note) && (

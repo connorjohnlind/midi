@@ -7,7 +7,7 @@ import { harmony } from "../../services.ts";
 import { StepGrid } from "../../StepGrid.tsx";
 import { TabPage } from "../../TabPage.tsx";
 import { TAKE_BARS } from "../../takeBars.ts";
-import { chosenLines, clearLines, LINE_NAMES, nextTune, shownBar, tapStep, tools } from "./actions.ts";
+import { barsInView, chosenLines, clearLines, LINE_NAMES, nextTune, shownBar, tapStep, tools } from "./actions.ts";
 import { Controls } from "./Controls.tsx";
 import { chooseLine } from "./controls.ts";
 import {
@@ -18,11 +18,13 @@ import {
   melodicsTake,
   past,
   soundsIn,
+  startsIn,
   takeBars,
   takeSteps,
   trying,
   undo,
 } from "./melodics.ts";
+import { Overview } from "./Overview.tsx";
 import { Roll } from "./Roll.tsx";
 import "./melodics.css";
 
@@ -53,7 +55,7 @@ export const MelodicsTab = () => {
       head={
         <>
           <p className="bar-now">
-            Bar {(bar % Math.ceil(lines[line].melody.steps / STEPS)) + 1}
+            Bar {(bar % barsInView()) + 1}
             <small>{harmony.chordAt(bar * STEPS).name}</small>
           </p>
           <Toggle
@@ -97,7 +99,10 @@ export const MelodicsTab = () => {
       }
       controls={<Controls />}
     >
-      <Roll id={line} bar={bar} step={step} />
+      <div className="melody-canvas">
+        <Overview id={line} bar={bar} step={step} />
+        <Roll id={line} bar={bar} step={step} />
+      </div>
       <div className="lane-list">
         {lines.map((_, id) => (
           <Hits key={id} id={id} bar={bar} step={step} />
@@ -112,6 +117,7 @@ const Hits = ({ id, bar, step }: { id: LineId; bar: number; step: number | null 
   const { line } = useValue(tools);
   const { melody, muted } = melodics.state.get().lines[id];
   const sounds = new Map(soundsIn(id, bar).map((sound) => [sound.step - bar * STEPS, sound]));
+  const starts = startsIn(melody, bar);
   const levelOf = (at: number): StepLevel | undefined => {
     const sound = sounds.get(at);
     return sound && (sound.isAdded ? "soft" : sound.accent ? "accent" : "normal");
@@ -127,6 +133,7 @@ const Hits = ({ id, bar, step }: { id: LineId; bar: number; step: number | null 
           return {
             level: levelOf(at),
             label: `Step ${at + 1}`,
+            isStart: starts.includes(at),
             hasDot: sound && !sound.isAdded && melody.notes[sound.index].pinned,
           };
         })}
