@@ -14,7 +14,7 @@ import {
   written,
 } from "@connorjohnlind/midi";
 import { controllerName } from "../../controller.ts";
-import { controls, device, harmony, transport } from "../../services.ts";
+import { controls, device, harmony } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 import { tab } from "../../tab.ts";
 import {
@@ -34,7 +34,8 @@ import { type Idea, type IdeaGroup, ideasFor } from "./ideas.ts";
 
 export type MelodicsPage = "shape" | "keys" | "ideas";
 export const LINE_NAMES = ["Line A", "Line B", "Line C", "Line D"];
-export const NEW_LENGTHS = [1, 2, 3, 4, 8, 16];
+/** How long a note is that is put in by hand, until it is dragged. */
+export const NEW_LENGTH = 2;
 const MOST_SEED = 2 ** 31;
 const HEARD_MS = 400;
 /** The OXI E16 sends its presses as notes 0 to 16 on channel 1. */
@@ -50,14 +51,8 @@ export const tools = createValue({
   line: 0 as LineId,
   /** Whether a change is for every line that plays. */
   forAll: false,
-  /** The step of the song the next key writes. */
-  cursor: 0,
-  /** How long the next note is. */
-  length: 2,
   /** The chord of the loop whose notes are open. */
   chord: 0,
-  /** What a key does: it chooses a note the line may play over the chord, or writes one where the song is. */
-  keys: "choose" as "choose" | "play",
   /** Whether the quick choices of notes are for every chord, not only the open one. */
   everyChord: false,
   /** The bar of the overview that stays open, or null to follow the song. */
@@ -74,8 +69,6 @@ export function chosenLines(): LineId[] {
 /** Changes every chosen melody. Changes of one `kind` close together are undone as one. */
 export const change = (kind: string, make: (melody: Melody) => Melody) =>
   edit(kind && `${kind} ${chosenLines().join()}`, chosenLines(), make);
-
-const stepNow = () => transport.stepAt(performance.now());
 
 /** The ideas of the group that is open, from the lines as they were before one was tried. */
 export const ideasNow = (): Idea[] =>
@@ -112,10 +105,9 @@ export function shownBar(step: number | null) {
   const now = step === null ? 0 : Math.floor(step / STEPS);
   return view === null ? now : now - (now % bars) + (view % bars);
 }
-/** Keeps a bar of the overview open, or follows the song again. The next key goes there. */
+/** Keeps a bar of the overview open, or follows the song again. */
 export function openBar(view: number) {
-  const { view: before, cursor } = tools.get();
-  setTools(view === before ? { view: null } : { view, cursor: view * STEPS + (cursor % STEPS) });
+  setTools({ view: view === tools.get().view ? null : view });
 }
 
 /* A note changed by hand is written as it is heard, and stays there from then on. */
@@ -184,33 +176,15 @@ export function hear(id: LineId, note: number) {
 
 /** The chord whose notes are open. It is the last one when there are fewer now. */
 export const openChord = () => Math.min(tools.get().chord, chords.get().loop.length - 1);
-/** Chooses a key for the open line over a chord, or writes it as a note. */
+/** Chooses a key for the open line over a chord, or takes it out. */
 export function pressKey(note: number, chord = openChord()) {
-  const { line, keys } = tools.get();
+  const { line } = tools.get();
   setTools({ chord });
-  if (keys === "play") return writeKey(note);
   const { melody } = melodics.state.get().lines[line];
   if (!melody.notes.length) throwDice();
   toggleKey(line, chord, note);
   hear(line, note);
 }
-
-/** Writes a key where the song is, or at the cursor while nothing plays, which then moves on. */
-export function writeKey(note: number) {
-  const { line, cursor, length } = tools.get();
-  const now = stepNow();
-  if (now !== null) {
-    putAt(line, now, note, length, "live");
-    return;
-  }
-  putAt(line, cursor, note, length);
-  hear(line, note);
-  moveCursor(cursor + length);
-}
-export const moveCursor = (step: number) => {
-  const cursor = mod(step, barsInView() * STEPS);
-  setTools({ cursor, view: Math.floor(cursor / STEPS) });
-};
 
 /** The channel to take a MIDI keyboard's notes from on any input, or 0 for every channel of an input of its own. */
 export const keyboardChannel = createValue(saved.keyboardChannel ?? 0);

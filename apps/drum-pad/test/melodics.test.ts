@@ -23,7 +23,7 @@ import {
   throwDice,
   tools,
   tryIdea,
-  writeKey,
+  putAt,
 } from "../src/tabs/melodics/actions.ts";
 import {
   addChord,
@@ -63,9 +63,6 @@ beforeEach(() => {
     group: "line",
     line: 0,
     forAll: false,
-    cursor: 0,
-    length: 2,
-    keys: "play",
     take: 0,
     view: null,
   });
@@ -129,9 +126,7 @@ test("a dial back at its start leaves the tune as it was, and the dice turned ba
 });
 
 test("a note placed by hand is heard every round, through knobs, ideas and roads", () => {
-  setTools({ page: "keys", cursor: 5 });
-  writeKey(61);
-  assert.equal(tools.get().cursor, 7);
+  putAt(0, 5, 61, 2);
   const isThere = (why: string) => {
     for (const bar of [0, 2, 4, 6]) {
       const note = soundsIn(0, bar).find(({ step }) => step === bar * STEPS + 5)?.note;
@@ -186,7 +181,7 @@ const LOOP = [chordOf([36, 51, 60, 62, 70]), chordOf([30, 53, 61, 66, 70], 24), 
 
 test("a line plays only the notes chosen over each chord, in the order the knobs give", () => {
   openLoop(LOOP);
-  setTools({ page: "keys", keys: "choose", chord: 0 });
+  setTools({ page: "keys", chord: 0 });
   const own = notesFrom(40, 64);
   for (const key of [67, 60, 70]) pressKey(key, 0);
   for (const key of [66, 61]) pressKey(key, 1);
@@ -230,7 +225,7 @@ test("a note moved by hand leaves the others of the pattern as they were", () =>
 
 test("the chosen notes go where their chord goes", () => {
   openLoop(LOOP);
-  setTools({ page: "keys", keys: "choose" });
+  setTools({ page: "keys" });
   LOOP.forEach((_, i) => pressKey(60 + i, i));
   const pools = () => melodyOf().pools;
   selectChord(0);
@@ -324,7 +319,7 @@ test("each line can be shaped with the others, and tells when it repeats", () =>
   assert.equal(lineOf().repeats(), null);
 });
 
-test("a MIDI keyboard writes only while the keys are open, on its channel, and never takes an E16's presses", () => {
+test("a MIDI keyboard chooses notes only while the keys are open, on its channel, and never takes an E16's presses", () => {
   const send = (...data: number[]) => controls.some((take) => take("keys", new Uint8Array(data)));
   tab.set("melodics");
   clearLines();
@@ -335,10 +330,7 @@ test("a MIDI keyboard writes only while the keys are open, on its channel, and n
   assert.equal(send(0x90, 60, 0), false);
   assert.equal(send(0x91, 62, 100), false);
   assert.equal(send(0x90, 16, 100), false);
-  assert.deepEqual(
-    melodyOf().notes.map(({ pitch }) => pitch),
-    [60],
-  );
+  assert.deepEqual(poolOf(melodyOf(), 0), [60]);
 });
 
 test("notes from an earlier version and its rows play as they did, on their channels", () => {
@@ -399,7 +391,7 @@ test("the overview keeps a bar open, or follows the song, and is as long as the 
   assert.equal(barsInView(), 4);
   assert.deepEqual([shownBar(null), shownBar(6 * STEPS)], [0, 6]);
   openBar(1);
-  assert.deepEqual([shownBar(null), shownBar(6 * STEPS), tools.get().cursor], [1, 5, STEPS]);
+  assert.deepEqual([shownBar(null), shownBar(6 * STEPS)], [1, 5]);
   openBar(1);
   assert.equal(shownBar(6 * STEPS), 6);
   change("", (melody) => ({ ...melody, steps: 7 * STEPS }));

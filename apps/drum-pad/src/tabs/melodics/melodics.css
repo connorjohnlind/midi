@@ -120,7 +120,7 @@
 .roll-grid > .tone {
   background: rgb(255 255 255 / 0.075);
 }
-.roll-grid > :is(b, i, s, u) {
+.roll-grid > :is(b, i, s) {
   position: absolute;
   pointer-events: none;
 }
@@ -128,17 +128,11 @@
   height: calc(var(--row) - 1px);
   border-radius: 4px;
 }
-.roll-grid > :is(s, u) {
+.roll-grid > s {
   top: 0;
   bottom: 0;
   width: 6.25%;
-}
-.roll-grid > s {
   background: rgb(255 255 255 / 0.1);
-}
-.roll-grid > u {
-  border: 1.5px solid var(--accent);
-  border-radius: 4px;
 }
 /* Where the line starts over. */
 .roll-grid > q {
@@ -282,16 +276,6 @@
   align-content: start;
   gap: 8px;
 }
-.touch-keys header button {
-  width: auto;
-}
-.touch-keys header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 40px 40px;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
 /* Quick choices of notes, for one chord or for all. */
 .choose {
   display: grid;
@@ -379,7 +363,7 @@
   }
   /* Shorter under the knobs. */
   .knob-panel ~ .chord-keys {
-    --keyboard-height: 60px;
+    --keyboard-height: 72px;
   }
   .chord-keys:has(> :nth-child(5)) {
     --keyboard-height: 48px;

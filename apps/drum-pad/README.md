@@ -212,7 +212,7 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 | Page      | What it is for |
 | --------- | -------------- |
 | **Shape** | A generator: a few pitches that turn over a rhythm of another length |
-| **Keys**  | Which notes the line may play over each chord, or your own notes written where the song is |
+| **Keys**  | Which notes the line may play over each chord |
 | **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
 
 | Knob of Shape          | What it does |
@@ -234,7 +234,7 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 **Keys has a 25-key keyboard for each chord of the loop.** The chord's notes are tinted and numbered from its
 root, and a dot above marks each note of its scale. Tap a chord's name to open and hear it.
 
-- **Notes for each chord:** light the keys the line may play while that chord is there, as many as you like and
+- **Light the keys the line may play** while that chord is there, as many as you like and
   in any order. Tap one again to take it out. **Chord**, **Scale** and **None** light many at once, for the open
   chord or for every chord. A chord with none lit plays from the knobs of Shape.
 - **The knobs** are those of Shape that say how the line goes through the lit notes. Notes is how long the
@@ -242,10 +242,8 @@ root, and a dot above marks each note of its scale. Tap a chord's name to open a
   over a chord with notes lit.
 - **The lit notes go with their chord** when you move, copy or change it. They count where the chords are,
   also while the chords are silent.
-- **Play along:** a key writes a note where the song is, or on the chord you play it over while nothing
-  plays. It stays there, whether or not it is lit.
 
-A MIDI keyboard connected to the phone or computer plays the Keys page while it is open. If it arrives
+A MIDI keyboard connected to the phone or computer lights the keys of the open chord while this page is open. If it arrives
 through the box's port, choose its channel under **MIDI keyboard** under Channels.
 
 ## Record into the box

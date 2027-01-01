@@ -3,7 +3,7 @@ import { useValue } from "@connorjohnlind/ui";
 import { type PointerEvent, useRef } from "react";
 import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
-import { barsInView, hear, placeSound, putAt, tapSound, tools } from "./actions.ts";
+import { hear, NEW_LENGTH, placeSound, putAt, tapSound } from "./actions.ts";
 import { heldInto, melodics, soundsIn, startsIn } from "./melodics.ts";
 
 const OCTAVE = 12;
@@ -28,7 +28,6 @@ type Drag = {
 /** One bar of a line as it is heard, on its 25 keys. Tap to add or take out a note, and drag to move it. */
 export const Roll = ({ id, bar, step }: RollProps) => {
   const { lines } = useValue(melodics.state);
-  const { page, keys, cursor, length } = useValue(tools);
   const key = useValue(harmony.key);
   const grid = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -64,7 +63,7 @@ export const Roll = ({ id, bar, step }: RollProps) => {
       const isEnd = sound.length > 1 && sound.step - from + sound.length - x < END;
       drag.current = { sound, isEnd, x, isMoved: false };
     } else {
-      putAt(id, from + Math.floor(x), note, length);
+      putAt(id, from + Math.floor(x), note, NEW_LENGTH);
       hear(id, note);
     }
   };
@@ -93,7 +92,6 @@ export const Roll = ({ id, bar, step }: RollProps) => {
   };
 
   const now = step === null ? null : step - from;
-  const cursorAt = cursor - (bar % barsInView()) * STEPS;
   return (
     <div className="roll" style={{ "--rows": rows.length } as React.CSSProperties}>
       <div className="roll-names" aria-hidden="true">
@@ -117,9 +115,6 @@ export const Roll = ({ id, bar, step }: RollProps) => {
         {rows.map((note) => (
           <div key={note} className={chord.tones.includes(note % OCTAVE) ? "tone" : ""} />
         ))}
-        {page === "keys" && keys === "play" && cursorAt >= 0 && cursorAt < STEPS && (
-          <u style={{ left: percent(cursorAt) }} />
-        )}
         {now !== null && now >= 0 && now < STEPS && <s style={{ left: percent(now) }} />}
         {startsIn(melody, bar).map((at) => (
           <q key={at} style={{ left: percent(at) }} />
