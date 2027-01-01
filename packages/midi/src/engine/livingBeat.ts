@@ -269,8 +269,7 @@ function shapeOf(
     const { length, amount, turn, even, chaos } = values[line];
     const shorter = LENGTHS[Math.floor(random(seed, line, 97) * LENGTHS.length)];
     // A line whose hits all come later would fall silent, so it keeps its length.
-    const isDealt =
-      rules.cycle * chaos > reachOf(seed, line, 96) && drawn.slice(0, shorter).some(Boolean) === drawn.some(Boolean);
+    const isDealt = rules.cycle * chaos > reachOf(seed, line, 96) && drawn.slice(0, shorter).some(Boolean);
     const size = length ?? (isDealt ? shorter : Math.max(1, drawn.length));
     // A longer loop goes through the pattern again.
     const own = Array.from({ length: size }, (_, step) => drawn[step % drawn.length] ?? 0);

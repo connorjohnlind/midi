@@ -108,7 +108,7 @@ export function lineKnobs(): SurfaceKnob[] {
       text: percent,
     }),
     valueKnob("drop", "Drop", "Drop", "leaves out"),
-    valueKnob("accent", "Accn", "Accent", "loud and soft"),
+    valueKnob("accent", "Accn", "Accent", "contrast"),
     valueKnob("late", "Late", "Late", "behind"),
     valueKnob("roll", "Roll", "Rolls", "repeats"),
     valueKnob("chaos", "Chao", "Chaos", "can move it"),
