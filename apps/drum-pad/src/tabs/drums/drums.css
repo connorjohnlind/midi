@@ -271,6 +271,19 @@
   }
 }
 @media (min-width: 800px) {
+  /* A few lines spread out over the card, and many close up. */
+  .half-body:has(> .drum-lines) {
+    grid-template-rows: 1fr auto;
+  }
+  .drum-lines {
+    display: flex;
+    flex-direction: column;
+  }
+  .drum-lines > * {
+    flex: 1 0 auto;
+    align-content: center;
+    max-height: 54px;
+  }
   /* The knobs use the whole height of the card. */
   .page > .knob-panel {
     flex: 1;

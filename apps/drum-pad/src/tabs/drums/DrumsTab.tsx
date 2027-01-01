@@ -58,7 +58,7 @@ export const DrumsTab = () => {
       }
       controls={<DrumPages />}
     >
-      <div className="lane-list">
+      <div className="lane-list drum-lines">
         {parts.map((_, i) => (
           <DrumLine key={i} index={i} current={step === null ? null : step % STEPS} />
         ))}
