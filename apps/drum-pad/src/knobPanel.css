@@ -1,3 +1,8 @@
+@property --dial {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 52px;
+}
 /* Equal places, so nothing moves from one page or tab to the next. */
 .knob-panel {
   display: grid;
@@ -17,7 +22,6 @@
   line-height: 16px;
   text-align: center;
   white-space: nowrap;
-  --dial: 52px;
 }
 .knob-place svg:not(.icon) {
   display: block;
@@ -88,26 +92,22 @@
     font-size: 10px;
   }
 }
-/* The rows share the height there is, and the knobs grow with them. */
+/* The rows share the height there is. The knobs have one size on every page, which the fullest page has room for. */
 @media (min-width: 800px) {
   .knob-panel {
+    --dial: clamp(36px, 11cqh - 5.5px, 60px);
+    --named: calc(var(--dial) + 17px);
     flex: 1 1 0;
     grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-    min-height: calc(var(--rows) * 50px);
+    min-height: calc(var(--rows) * (var(--named) + 4px) - 4px);
     max-height: calc(var(--rows) * 140px);
   }
   .knob-place {
     container-type: size;
   }
-  .knob-place > * {
-    --dial: min(100cqh - 32px, 100cqw - 8px, 84px);
-  }
-  @container (max-height: 73px) {
-    .knob-place > * {
-      --dial: min(100cqh - 17px, 100cqw - 8px);
-    }
-    .knob-place > small {
-      display: none;
-    }
+  /* What it does is under the name where a whole line has room. */
+  .knob-place > small {
+    min-height: 0;
+    height: clamp(0px, (100cqh - var(--named) - 13px) * 99, 14px);
   }
 }

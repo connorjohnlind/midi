@@ -404,6 +404,17 @@ button.lane-name {
 .path rect.moves {
   fill: var(--accent);
 }
+/* Buttons under the knobs of a page. */
+.page-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.page-row > button {
+  padding-inline: 4px !important;
+  white-space: nowrap;
+}
 /* A titled part of a page of controls. */
 .groups {
   display: grid;
@@ -471,6 +482,7 @@ button.lane-name {
     max-height: 620px;
   }
   .half {
+    container: half / size;
     display: flex;
     flex-direction: column;
     gap: 8px;

@@ -212,7 +212,7 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 
 | Page      | What it is for |
 | --------- | -------------- |
-| **Shape** | A generator: a few pitches that turn over a rhythm of another length |
+| **Shape** | A generator: a few pitches that turn over a rhythm of another length. The buttons under it open the other pages |
 | **Keys**  | Which notes the line may play over each chord |
 | **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
 
