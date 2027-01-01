@@ -38,7 +38,7 @@ export const App = () => {
         uniformWidth
         fullWidth
       />
-      {state !== "open" && (
+      {state !== "open" && state !== "unsupported" && (
         <Button type="button" disabled={state !== "idle"} onClick={connect}>
           Connect MIDI
         </Button>

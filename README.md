@@ -1,7 +1,7 @@
 # midi
 
 A sequencer for the Digitakt II and Digitone II that runs in the browser and
-sends MIDI. Open it at https://midi.connorlind.com. It makes no sound of its own.
+sends MIDI. Open it at https://midi.connorlind.com. Without a box, it plays its own 808 and Rhodes.
 
 | Folder | Holds |
 | --- | --- |

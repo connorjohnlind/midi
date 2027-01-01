@@ -10,10 +10,11 @@ import {
   type StepTime,
 } from "@connorjohnlind/midi";
 import { OWN_CHANNELS } from "../../device.ts";
-import { transportOf } from "../../services.ts";
+import { sound, transportOf } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
+import { KIT, type KitSound } from "../../sound/sound.ts";
 import { createTakeBars, fromTheTop } from "../../takeBars.ts";
-import { drumFor, type DrumPattern } from "./pattern.ts";
+import { drumFor, type DrumPattern, soundFor } from "./pattern.ts";
 import { arrive, type DrumPart, keepKit, kit, openSet, putBackKit, setOf, setPart, startRound } from "./state.ts";
 
 const MIDDLE_C = 60;
@@ -78,6 +79,15 @@ export const noteOf = (pad: number) => {
   const { channel, firstNote } = drums.get();
   return firstNote === OWN_CHANNELS ? { channel: pad + 1, note: MIDDLE_C } : { channel, note: firstNote + pad };
 };
+
+/** The page's own sound for a note that `noteOf` gives: what the line is named after, or what its track plays. */
+export function drumAt(channel: number, note: number): KitSound | null {
+  const { firstNote } = drums.get();
+  const pad = firstNote === OWN_CHANNELS ? channel - 1 : note - firstNote;
+  const name = kit.get().parts.find((part) => part.pad === pad)?.name;
+  return (name && soundFor(name)) || (KIT[pad] ?? null);
+}
+sound.readDrums(drumAt);
 
 /** Plays one step of every line, late and with rolls as the bar says. */
 function playStep(bar: LivingBar, step: number, { time, stepMs }: StepTime, notes: Notes) {

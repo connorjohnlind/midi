@@ -194,7 +194,7 @@ One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It
 - **One note per channel** puts each voice on its own channel. Digitakt II audio tracks are [monophonic](https://www.soundonsound.com/reviews/elektron-digitakt-ii?amp), so they need it to play a chord. Drift needs it too, because pitch bend moves a whole channel.
 - **Long notes need a new way to end.** `Sequencer` sends each note's end together with its start. A held chord can't work like that, because the tempo or the chord may change first and [Chrome can't cancel a message already sent](https://caniuse.com/mdn-api_midioutput_clear). Keep a list of sounding notes, send each end when it is due, and end them all on stop, page hide or a device change.
 - **A held note stays held.** If a voice doesn't move between chords, don't strike it again unless a hit asks for it, or the "Notes that stay" setting does, for sounds that fade while a key is held.
-- **The page makes no sound.** Everything is heard on the connected synth, a chord tried in Doors included, and the page says so when none is connected.
+- **The synth makes the sound.** Everything is heard on it, a chord tried in Doors included. Without one, the page plays its own Rhodes and says so.
 - **The Digitone II comes first.** By default all five notes go to one of its tracks, on channel 4, and the bass can move to its own channel.
 
 ## To find out
