@@ -75,6 +75,8 @@ ways to paint on those lines. Changing page changes nothing you hear.
 | Page          | What it is for |
 | ------------- | -------------- |
 | **Line**      | Everything about the line you tapped on the left: its name, the track it plays and its ten knobs |
+| **Play**      | Whole beats under a finger, and the 16 knobs they are written from |
+| **Anchor**    | Who fits around whom: one knob for the chaos of each track |
 | **Chaos**     | New beat draws hits for the whole kit, and eight knobs take them apart while they play, for every line, only the one you tapped, or all the others |
 | **React**     | Make one line count another's hits, and do something each time. It draws the whole round, and says how many bars to record |
 | **Patterns**  | Try common figures of a genre one after the other, and send each part to the line you want |
@@ -99,6 +101,31 @@ colors say why each hit is there.
 
 **New hits** draws the line again so that it moves the way it did: a line on the backbeat gets another
 backbeat, and a busy one stays busy. **New beat** does it for every line.
+
+**Play and Anchor write whole beats from rules,** and nothing in them is a stored pattern. Slide over the
+field: further right the beat breaks up, and further up it gets busier. Each square shows the beat it
+plays, and a small move changes a few hits. They write on every line that doesn't stay, and only when
+you turn something on these two pages. What you tapped by hand stays until you ask for a **New beat**.
+
+| Play knob           | What it does |
+| ------------------- | ------------ |
+| Busy, Broken        | The two directions of the field |
+| Apart               | From hits that land together to hits in each other's gaps |
+| Gather              | From hits spread out to hits in bunches |
+| Soft                | Adds quiet hits beside the loud ones |
+| Weight              | Moves hits from the lines that drive and answer to the ones that flow and color |
+| One                 | From a beat that avoids the first step to one that stands on it |
+| Space               | Opens a hole of up to half a bar |
+| Bars, Vary, Fill    | How long the phrase is, how far its later bars go from the first, and how full it ends |
+| Cell                | Makes the lines with chaos start over after an odd number of steps, so they drift against the calm ones |
+| Change, Rolls, Time | The same as on Chaos |
+
+On **Anchor**, the anchor is written first, and each line fits around the ones before it. Double tap a
+track's knob, or use the button, to make it the anchor. The knob is how far that line goes: 0 holds the
+beat, 50 goes as far as Broken does, and 100 is as broken as it gets. A wild anchor pulls the others with it.
+Each track also moves in some way, whatever sound it has: it **drives**, **answers**, **flows**,
+**colors**, or **stays** as it is while the others fit around it.
+The rules are in `packages/midi/src/engine/beatWriter.ts`.
 
 | Chaos knob | What it does, from off to 100                                                      |
 | ---------- | ---------------------------------------------------------------------------------- |

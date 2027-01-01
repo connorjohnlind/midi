@@ -1,3 +1,4 @@
+export * from "./beatWriter.ts";
 export * from "./clock.ts";
 export * from "./drumPatterns.ts";
 export * from "./drums.ts";

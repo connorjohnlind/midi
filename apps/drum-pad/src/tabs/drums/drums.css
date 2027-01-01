@@ -266,6 +266,12 @@
   font-weight: 600;
   cursor: pointer;
 }
+@media (max-width: 420px) {
+  .drum-controls > [role="radiogroup"] button {
+    padding-inline: 0 !important;
+    font-size: 11px !important;
+  }
+}
 @media (max-width: 380px) {
   .chips button {
     font-size: 11px;

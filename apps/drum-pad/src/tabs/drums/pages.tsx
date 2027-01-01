@@ -12,9 +12,11 @@ import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
+import { AnchorPage } from "./AnchorPage.tsx";
 import { Chips, moving, Tracks, useLineChoices } from "./Chips.tsx";
 import { chaosKnobs, lineKnobs, reactKnobs } from "./controls.ts";
 import { labelOf, takeBars } from "./drums.ts";
+import { PlayPage } from "./PlayPage.tsx";
 import {
   chainsNow,
   clear,
@@ -244,6 +246,8 @@ const Figures = ({ rows }: { rows: number[][] }): ReactNode => (
 
 const PAGES = {
   Shape: ShapePage,
+  Play: PlayPage,
+  Anchor: AnchorPage,
   Chaos: ChaosPage,
   React: ReactPage,
   Patterns: PatternsPage,

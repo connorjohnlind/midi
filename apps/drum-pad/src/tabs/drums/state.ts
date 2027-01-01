@@ -30,6 +30,9 @@ import {
   weave,
   withLine,
   withoutLine,
+  WRITE_START,
+  type WriteKnobs,
+  type WriterRow,
 } from "@connorjohnlind/midi";
 import { latest, save, saved, type Settings } from "../../settings.ts";
 import { readOldSet } from "./oldSet.ts";
@@ -40,7 +43,16 @@ const ONE_TURN_MS = 800;
 export const PADS = 16;
 
 /** What a line plays on. Without a name it goes by its track. */
-export type DrumPart = { name: string; pad: number; muted: boolean };
+export type DrumPart = {
+  name: string;
+  pad: number;
+  muted: boolean;
+  /** How Play and Anchor write it. Without one, it follows from the place of the line. */
+  way?: WriterRow["way"];
+  chaos?: number;
+  /** Its place among the lines that are written. The lowest is the anchor. */
+  rank?: number;
+};
 /** The last pattern tried of each kind, as its genre and place in the list. */
 type Picks = Record<number, { genre: number; at: number }>;
 export type DrumsNow = {
@@ -52,6 +64,8 @@ export type DrumsNow = {
   knobs: LivingKnobs;
   /** Whether the knobs and reactions are off, so that the pattern plays as it is. */
   isPlain: boolean;
+  /** What Play and Anchor write from. */
+  writer: { seed: number; knobs: WriteKnobs };
   /** The line each part of a pattern goes to, or null to leave it out. */
   goes: (number | null)[];
   picks: Picks;
@@ -73,6 +87,7 @@ const START_LINES = 6;
 const FIRST_SEED = 11;
 /** What is remembered. The rest follows from it. */
 export type SavedBeat = Pick<DrumsNow, "parts" | "knobs" | "isPlain" | "goes" | "picks" | "isLoop"> &
+  Partial<Pick<DrumsNow, "writer">> &
   Pick<LivingBeat, "seed" | "figure" | "values" | "phases" | "chains" | "taps">;
 
 const OFF = livingKnobsAt(0);
@@ -103,10 +118,11 @@ const firstSet = () =>
     })),
   );
 
-function openSaved({ seed, figure, values, phases, chains, taps, ...own }: SavedBeat): DrumsNow {
+function openSaved({ seed, figure, values, phases, chains, taps, writer, ...own }: SavedBeat): DrumsNow {
   const all = values.map((each) => ({ ...LINE_START, ...each }));
   const beat = { ...newLivingBeat(figure, { seed, rules: rulesNow(own), values: all, chains }), phases, taps };
-  return { ...own, beat, chosen: 0, first: 0, began: beat.from, shown: 0 };
+  const written = { seed: writer?.seed ?? FIRST_SEED, knobs: { ...WRITE_START, ...writer?.knobs } };
+  return { ...own, writer: written, beat, chosen: 0, first: 0, began: beat.from, shown: 0 };
 }
 /** What was saved, by this version or an earlier one. */
 function readSaved(own: Settings): DrumsNow {
@@ -117,11 +133,11 @@ export const kit = createValue(readSaved(saved));
 const change = (part: Partial<DrumsNow>) => kit.set({ ...kit.get(), ...part });
 /** Remembers the drums as they were when this round began, with the round as the first. */
 export function keepKit() {
-  const { parts, beat, first, knobs, isPlain, goes, picks, isLoop } = kit.get();
+  const { parts, beat, first, knobs, isPlain, goes, picks, isLoop, writer } = kit.get();
   const { seed, figure, values, chains, taps } = beat;
   // The loops go on from where they are.
   const phases = figure.map((_, line) => placeInLoop(beat, line, first, 0));
-  save("beat", { parts, seed, figure, values, phases, chains, taps, knobs, isPlain, goes, picks, isLoop });
+  save("beat", { parts, seed, figure, values, phases, chains, taps, knobs, isPlain, goes, picks, isLoop, writer });
 }
 
 // Where the song is
@@ -166,13 +182,15 @@ function remember(what = "") {
   }
   last = { what, at };
 }
+const momentOf = ({ name, pad, muted }: DrumPart) => ({ name, pad, muted });
 export function undo() {
   const before = past.pop();
   last = { what: "", at: 0 };
   if (!before) return;
   const { parts, shown, isLoop } = kit.get();
   // Mutes, names and tracks belong to the moment, so Undo only brings back lines.
-  const kept = before.parts.length === parts.length ? parts : before.parts;
+  const isSame = before.parts.length === parts.length;
+  const kept = before.parts.map((part, i) => (isSame ? { ...part, ...momentOf(parts[i]) } : part));
   kit.set({ ...before, parts: kept, shown, isLoop });
   canUndo.set(past.length > 0);
   keepKit();
@@ -188,7 +206,7 @@ export const openSet = (set: SavedBeat) => replaceAll(openSaved(set));
 
 type Make = (beat: LivingBeat, bar: number) => LivingBeat;
 /** Changes the beat from the bar that plays, and the start of the round with it, for the next time around. */
-function edit(make: Make, what = "", other: Partial<DrumsNow> = {}) {
+export function edit(make: Make, what = "", other: Partial<DrumsNow> = {}) {
   remember(what);
   const { beat, began, first } = kit.get();
   const again = make({ ...beat, from: began }, first);
