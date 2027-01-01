@@ -2,6 +2,8 @@
 import {
   amountOf,
   buttonKnob,
+  cellOf,
+  CELLS,
   type Chain,
   homeAt,
   LINE_START,
@@ -11,11 +13,15 @@ import {
   type LivingKnob,
   LONGEST_LINE,
   muteKnob,
+  PHRASES,
+  phraseOf,
   rangeKnob,
   type Part,
   stepKnob,
   type SurfaceKnob,
   type WovenLine,
+  WRITE_START,
+  type WriteKnob,
 } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
@@ -34,6 +40,7 @@ import {
   newBeat,
   newHits,
   resetShared,
+  PADS,
   ROUND_BARS,
   setChain,
   setKnob,
@@ -45,6 +52,7 @@ import {
   THENS,
   undo,
 } from "./state.ts";
+import { chaosOf, orderNow, resetWriter, setAnchor, setChaos, setWriter, wayOf, writeOther } from "./writer.ts";
 
 const percent = (value: number) => String(Math.round(value * 100));
 
@@ -169,6 +177,14 @@ const valueOf = (name: LivingKnob) => {
   const { knobs, isPlain } = kit.get();
   return isPlain ? 0 : knobs[name];
 };
+const livingKnob = (name: LivingKnob) =>
+  rangeKnob({
+    ...KNOB_NAMES[name],
+    get: () => valueOf(name),
+    set: (value) => setKnob(name, value),
+    start: 0,
+    text: (value) => (value ? percent(value) : "off"),
+  });
 const sharedKnob = (id: SharedValue, short: string, label: string, hint: string): SurfaceKnob =>
   rangeKnob({
     short,
@@ -182,15 +198,7 @@ const sharedKnob = (id: SharedValue, short: string, label: string, hint: string)
   });
 /** What moves every line: how the pattern comes apart, and below it what each line has of its own, all together. */
 export const chaosKnobs = (): SurfaceKnob[] => [
-  ...LIVING_KNOBS.map((name) =>
-    rangeKnob({
-      ...KNOB_NAMES[name],
-      get: () => valueOf(name),
-      set: (value) => setKnob(name, value),
-      start: 0,
-      text: (value) => (value ? percent(value) : "off"),
-    }),
-  ),
+  ...LIVING_KNOBS.map(livingKnob),
   sharedKnob("amount", "Hits", "Hits", "fewer, more"),
   sharedKnob("even", "Even", "Even", "spread out"),
   sharedKnob("drop", "Drop", "Drop", "leaves out"),
@@ -200,6 +208,95 @@ export const chaosKnobs = (): SurfaceKnob[] => [
   buttonKnob({ short: "New", label: "New beat", press: newBeat }),
   buttonKnob({ short: "Keep", label: "Keep bar", press: keepHeard }),
 ];
+
+// Whole beats, written onto the lines
+
+const writeKnob = (id: WriteKnob, short: string, label: string, hint: string): SurfaceKnob =>
+  rangeKnob({
+    short,
+    label,
+    hint,
+    get: () => kit.get().writer.knobs[id],
+    set: (value) => setWriter({ [id]: value }),
+    start: WRITE_START[id],
+    text: percent,
+  });
+/** A knob that goes through a few choices. Its value is the middle of the one it is on. */
+const choiceKnob = (
+  id: WriteKnob,
+  own: { short: string; label: string; hint: string },
+  count: number,
+  at: () => number,
+  text: (at: number) => string,
+): SurfaceKnob => ({
+  ...stepKnob({
+    ...own,
+    min: 0,
+    max: count - 1,
+    get: at,
+    set: (next) => setWriter({ [id]: (next + 0.5) / count }),
+    text,
+  }),
+  reset: () => resetWriter(id),
+  hasStart: true,
+});
+/** What a beat is written from: where its hits are, how it goes on, and how it moves while it plays. */
+export const writeKnobs = (): SurfaceKnob[] => [
+  writeKnob("busy", "Busy", "Busy", "more hits"),
+  writeKnob("broken", "Brkn", "Broken", "off the grid"),
+  writeKnob("apart", "Aprt", "Apart", "in the gaps"),
+  writeKnob("gather", "Gthr", "Gather", "in bunches"),
+  writeKnob("soft", "Soft", "Soft", "ghost hits"),
+  writeKnob("weight", "Wght", "Weight", "beat to detail"),
+  writeKnob("one", "One", "One", "how solid"),
+  writeKnob("space", "Spce", "Space", "a hole"),
+  choiceKnob(
+    "bars",
+    { short: "Bars", label: "Bars", hint: "then repeats" },
+    PHRASES.length,
+    () => PHRASES.indexOf(phraseOf(kit.get().writer.knobs)),
+    (at) => String(PHRASES[at]),
+  ),
+  writeKnob("vary", "Vary", "Vary", "later bars"),
+  writeKnob("fill", "Fill", "Fill", "at the end"),
+  choiceKnob(
+    "cell",
+    { short: "Cell", label: "Cell", hint: "steps, drifts" },
+    CELLS.length,
+    () => CELLS.indexOf(cellOf(kit.get().writer.knobs)),
+    (at) => (at ? String(CELLS[at]) : "off"),
+  ),
+  livingKnob("change"),
+  livingKnob("rolls"),
+  livingKnob("time"),
+  buttonKnob({ short: "New", label: "New beat", press: writeOther }),
+];
+
+const NTH = ["anchor", "2nd", "3rd"];
+/** One knob for each track: how far it goes. Pressing it makes the others fit around it. */
+export function anchorKnobs(): (SurfaceKnob | null)[] {
+  const { parts, chosen } = kit.get();
+  const order = orderNow();
+  return Array.from({ length: PADS }, (_, pad) => {
+    const line = parts.findIndex((part) => part.pad === pad);
+    if (line < 0) return null;
+    const place = order.indexOf(line);
+    const isKept = wayOf(parts[line], line) === "keep";
+    return {
+      ...rangeKnob({
+        short: `Tr${pad + 1}`,
+        label: `Track ${pad + 1}`,
+        hint: NTH[place] ?? `${place + 1}th`,
+        isSilent: isKept,
+        get: () => chaosOf(kit.get().parts[line], line),
+        set: (value) => setChaos(line, value),
+        text: (value) => (isKept ? "stays" : percent(value)),
+      }),
+      isChosen: line === chosen,
+      tap: () => setAnchor(line),
+    };
+  });
+}
 
 // Reactions
 
