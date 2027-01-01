@@ -299,6 +299,26 @@ export const setOutput = (part: Partial<ChordOutput>) => {
 };
 export const selectVoice = (index: number) => change({ voice: index });
 
+/** The voice that moves now, which the pianos and the roll show, or null. */
+export const moving = createValue<number | null>(null);
+/** How long a voice shows after a turn of a knob that nobody is seen to hold. */
+const SHOWN_MS = 600;
+let isHeld = false;
+let fading: ReturnType<typeof setTimeout> | undefined;
+/** Shows a voice for as long as a pointer has it. */
+export function holdVoice(voice: number | null) {
+  clearTimeout(fading);
+  isHeld = voice !== null;
+  moving.set(voice);
+}
+/** Shows a voice for a moment. */
+export function flashVoice(voice: number) {
+  if (isHeld) return;
+  clearTimeout(fading);
+  moving.set(voice);
+  fading = setTimeout(() => moving.set(null), SHOWN_MS);
+}
+
 export const setView = (view: View) => change({ view });
 export const setPlayKnob = (id: PlayKnobId, value: number) => {
   const { play } = chords.get();

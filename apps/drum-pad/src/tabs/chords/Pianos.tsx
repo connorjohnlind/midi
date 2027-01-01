@@ -6,7 +6,7 @@ import { Keyboard, type KeyMark } from "../../Keyboard.tsx";
 import { KeyDots } from "../../KeyDots.tsx";
 import { fullName } from "../../keyLayout.ts";
 import { soundingAt as melodyAt, melodics, melodicsPlayer } from "../melodics/melodics.ts";
-import { chords, remember, selectVoice, setNotes, togglePin, writeHeard } from "./chords.ts";
+import { chords, holdVoice, moving, remember, selectVoice, setNotes, togglePin, writeHeard } from "./chords.ts";
 import { degreesOf } from "./degrees.ts";
 import { isShown, shiftWindow, windowFor } from "./keys.ts";
 import { type DrawingProps, moveTo } from "./views.tsx";
@@ -144,7 +144,7 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
 type ChordPianoProps = DrawingProps & { part: Part; isOpen: boolean; onOpen: () => void };
 
 /** The voices of one part, with an arrow for each one that moves there from the chord before. It stays on the open chord while the loop plays. */
-const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: ChordPianoProps) => {
+const ChordPiano = ({ part, isOpen, onOpen, loop, selected, canEdit }: ChordPianoProps) => {
   const { name, usual, voices } = part;
   const { notes, pins } = loop[selected];
   const before = loop[(selected - 1 + loop.length) % loop.length].notes;
@@ -160,11 +160,12 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
   if (!isDragging) still.current = moved?.selected === selected ? moved.low : fitted;
   const low = still.current;
 
+  const shown = useValue(moving);
   const here = voices.map((each) => ({ voice: each, note: notes[each] }));
   const degrees = degreesOf(notes);
   const marks: KeyMark[] = here.map(({ voice: each, note }) => ({
     note,
-    className: `on${each === voice && canEdit ? " chosen" : ""}`,
+    className: `on${each === shown ? " chosen" : ""}`,
     label: isOpen ? degrees[note % 12] : undefined,
     isPinned: pins[each] && isOpen,
   }));
@@ -188,6 +189,7 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
         // A tap that moved a voice is already one step of Undo, and the drag after it belongs to it.
         moved: pressed === undefined,
       };
+      holdVoice(now.voice);
       setIsDragging(true);
     },
     onDrag(_from: number, to: number) {
@@ -202,6 +204,7 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
     },
     onRelease() {
       drag.current = null;
+      holdVoice(null);
       setIsDragging(false);
     },
     onHold(note: number) {

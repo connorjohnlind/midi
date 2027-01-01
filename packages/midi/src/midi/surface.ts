@@ -48,9 +48,9 @@ type OnPage = {
   isButton?: boolean;
   /** Pressing it does nothing now. */
   isOff?: boolean;
+  /** A button that is on. */
   isChosen?: boolean;
   isPinned?: boolean;
-  isSounding?: boolean;
   /** It has a value that isn't heard. */
   isSilent?: boolean;
   /** Runs when a pointer takes it, and when it lets go. */

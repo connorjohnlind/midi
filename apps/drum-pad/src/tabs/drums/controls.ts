@@ -275,7 +275,7 @@ export const writeKnobs = (): SurfaceKnob[] => [
 const NTH = ["anchor", "2nd", "3rd"];
 /** One knob for each track: how far it goes. Pressing it makes the others fit around it. */
 export function anchorKnobs(): (SurfaceKnob | null)[] {
-  const { parts, chosen } = kit.get();
+  const { parts } = kit.get();
   const order = orderNow();
   return Array.from({ length: PADS }, (_, pad) => {
     const line = parts.findIndex((part) => part.pad === pad);
@@ -292,7 +292,6 @@ export function anchorKnobs(): (SurfaceKnob | null)[] {
         set: (value) => setChaos(line, value),
         text: (value) => (isKept ? "stays" : percent(value)),
       }),
-      isChosen: line === chosen,
       tap: () => setAnchor(line),
     };
   });

@@ -29,8 +29,9 @@ import {
   strikesNow,
   undo,
   undoable,
+  holdVoice,
 } from "./chords.ts";
-import { CHORD_KNOBS, nameOfKnob, PLAY_KNOBS, playText, WRITE_KNOBS } from "./knobs.ts";
+import { CHORD_KNOBS, nameOfKnob, PLAY_KNOBS, playText, voiceName, WRITE_KNOBS } from "./knobs.ts";
 import { CHORDS_PAGES, type ChordsPage, setTools, tools } from "./tools.ts";
 
 const PLAY_CHANNEL = 4;
@@ -141,8 +142,16 @@ function own(id: string, hint = ""): SurfaceKnob {
     read: () => read(shownLoop(chords.get())[chords.get().selected]),
     turn,
     tap: () => void press(),
-    isChosen: voice !== undefined && voice === state.voice,
+    ...(voice !== undefined && { grab: (isHeld: boolean) => holdVoice(isHeld ? voice : null) }),
     isPinned: voice !== undefined && shownLoop(state)[state.selected].pins[voice],
+  };
+}
+/** It moves the voice that was touched last, so it says which. */
+function ownLinger(): SurfaceKnob {
+  const { voice } = chords.get();
+  return {
+    ...own("linger", `${voiceName(voice).toLowerCase()} late`),
+    grab: (isHeld) => holdVoice(isHeld ? voice : null),
   };
 }
 const canAdd = () => chords.get().loop.length < MAX_CHORDS;
@@ -155,12 +164,7 @@ export const shapeKnobs = (): (SurfaceKnob | null)[] =>
     ? [
         ...[own("voice1"), own("voice2"), own("voice3"), own("voice4")],
         ...[own("voice0"), own("root", "nearest notes"), own("color", "bare to rich"), own("shade", "dark to bright")],
-        ...[
-          own("register", "turns it over"),
-          own("spread", "close to wide"),
-          own("shift", "all of it"),
-          own("linger", "arrives late"),
-        ],
+        ...[own("register", "turns it over"), own("spread", "close to wide"), own("shift", "all of it"), ownLinger()],
         ...[
           own("length", "beats"),
           play("strum", { hint: "every chord" }),

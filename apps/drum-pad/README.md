@@ -452,7 +452,7 @@ chord's name goes back.
 | Shade            | The same chord from darker and brighter scales |
 | Register, Spread | Turns the voices over, one at a time, and lays them from close to wide |
 | Shift            | Moves the whole shape |
-| Linger           | How long the chosen voice stays on the chord before |
+| Linger           | How long the voice you touched last stays on the chord before. The knob says which |
 | Length, Strum    | How long it lasts, and its voices one after the other |
 | Chord, Add chord | Which chord is open, and a copy of it to go on from |
 

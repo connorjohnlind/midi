@@ -14,6 +14,8 @@ import {
   performanceAt,
   remember,
   selectChord,
+  holdVoice,
+  moving,
   selectVoice,
   setLength,
   setNotes,
@@ -202,6 +204,7 @@ function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
   const release = () => {
     if (drag.current) clearTimeout(drag.current.timer);
     drag.current = null;
+    holdVoice(null);
     setIsDragging(false);
   };
   return {
@@ -222,6 +225,7 @@ function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
           release();
         }, HOLD_MS);
         drag.current = { notes: loop[chord].notes, from: event.clientY, moved: false, timer };
+        holdVoice(voice);
         setIsDragging(true);
       },
       onPointerMove(event: PointerEvent) {
@@ -317,7 +321,8 @@ function regionsFor(loop: LoopChord[]): [bass: Region, upper: Region] {
 const yOf = ({ top, high, row }: Region, note: number) => top + (high - note) * row;
 
 /** The whole loop on a piano roll. A note that stays from one chord to the next is one bar. */
-const Roll = ({ loop, played, selected, voice, canEdit, columns }: DrawingProps) => {
+const Roll = ({ loop, played, selected, canEdit, columns }: DrawingProps) => {
+  const shown = useValue(moving);
   const svg = useRef<SVGSVGElement>(null);
   const width = useWidth(svg);
   useHeldTouch(svg);
@@ -387,7 +392,7 @@ const Roll = ({ loop, played, selected, voice, canEdit, columns }: DrawingProps)
             region={regions[v ? 1 : 0]}
             span={spans[i]}
             isSelected={i === selected}
-            isEdited={i === selected && v === voice}
+            isEdited={i === selected && v === shown}
           >
             {chord.pins[v] && (
               <Pin

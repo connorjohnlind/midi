@@ -24,6 +24,7 @@ import {
 import {
   changeNotes,
   chords,
+  flashVoice,
   keepTrying,
   lastChange,
   selectVoice,
@@ -79,9 +80,10 @@ const placeIn = ({ list, at }: Choices) => ({
 });
 const selectedChord = () => chords.get().loop[chords.get().selected];
 
+export const voiceName = (voice: number) => (voice ? `Voice ${voice}` : "Bass");
 const voiceKnob = (voice: number): WriteKnob => ({
   id: `voice${voice}`,
-  label: voice ? `Voice ${voice}` : "Bass",
+  label: voiceName(voice),
   voice,
   read: ({ notes }) => ({
     text: noteName(notes[voice], notes, true),
@@ -89,6 +91,7 @@ const voiceKnob = (voice: number): WriteKnob => ({
   }),
   turn(steps) {
     selectVoice(voice);
+    flashVoice(voice);
     changeNotes(moveVoice(selectedChord().notes, voice, steps), `voice${voice}`);
   },
   press() {
@@ -203,7 +206,11 @@ export const WRITE_KNOBS: WriteKnob[] = [
       const late = linger?.[chords.get().voice] ?? 0;
       return { text: late ? beatsText(late) : "0", fill: (late * 2) / length };
     },
-    turn: (steps) => stepLinger(chords.get().voice, steps),
+    turn(steps) {
+      const { voice } = chords.get();
+      flashVoice(voice);
+      stepLinger(voice, steps);
+    },
   }),
   knob({
     id: "length",

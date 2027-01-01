@@ -71,20 +71,12 @@ export const Places = ({ knobs, name, isLarge }: PlacesProps) => (
 const Place = ({ knob, isLarge }: { knob: SurfaceKnob | null; isLarge?: boolean }) => {
   const size = useIsWide() ? (isLarge ? SIZE.large : SIZE.wide) : SIZE.narrow;
   if (!knob) return <div className="knob-place empty" aria-hidden="true" />;
-  const { short, label, hint = "", clicks, hasStart, isButton, isOff, isChosen, isPinned, isSounding, isSilent } = knob;
+  const { short, label, hint = "", clicks, hasStart, isButton, isOff, isChosen, isPinned, isSilent } = knob;
   const { text: plain, fill } = knob.read();
   // An E16 has no ♭ to draw.
   const text = plain.replace(/^([A-G])b/, "$1♭");
   const isInside = text.length <= MOST_INSIDE;
-  const className = [
-    "knob-place",
-    isChosen && "chosen",
-    isPinned && "pinned",
-    isSounding && "sounding",
-    isSilent && "silent",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const className = ["knob-place", isPinned && "pinned", isSilent && "silent"].filter(Boolean).join(" ");
 
   if (isButton) {
     const icon = text === "muted" ? SPEAKER_OFF : text === "on" ? SPEAKER_ON : ICONS[short];

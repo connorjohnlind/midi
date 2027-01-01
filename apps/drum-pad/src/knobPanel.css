@@ -55,14 +55,6 @@
   background: var(--surface-hover);
   content: "";
 }
-.knob-place.chosen:not(:has(button)) {
-  background: var(--accent-bg);
-  color: var(--text-primary);
-}
-.knob-place.sounding {
-  outline: 1.5px solid var(--accent);
-  outline-offset: -1.5px;
-}
 .knob-place.silent svg {
   opacity: 0.45;
 }
