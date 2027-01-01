@@ -295,6 +295,15 @@ export const setMuted = (muted: boolean) => change({ muted });
 /** Whether the Play knobs change the chords in a way Keep can write down. */
 export const isKeepable = ({ play }: ChordsState) => canKeep(play);
 
+/** The loop as its notes are heard, with the knobs on top. */
+export const heardLoop = () => performLoop(chords.get().loop, chords.get().play, harmony.key.get().root);
+/** Writes what is heard into the loop, so that a change by hand starts from it, and gives the selected chord's notes. */
+export function writeHeard() {
+  keepPlay();
+  const { loop, selected } = chords.get();
+  return loop[selected].notes;
+}
+
 /** Writes the chords as they sound now into the loop, and puts the knobs that made them back. */
 export function keepPlay() {
   const state = chords.get();

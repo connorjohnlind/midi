@@ -152,6 +152,30 @@ button.lane-name {
   grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
 }
+.bars {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.bars button {
+  min-width: 0 !important;
+  padding-inline: 4px !important;
+}
+.bars > span {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+/* The lengths need a row of their own on a phone. */
+@media (max-width: 799.98px) {
+  .take-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .take-actions .bars {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
 /* Faint red until it is armed, then solid, and brighter while it records. */
 .take {
   border-color: rgba(239, 91, 91, 0.45) !important;

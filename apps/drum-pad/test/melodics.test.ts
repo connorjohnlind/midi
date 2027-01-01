@@ -5,15 +5,18 @@ import { controls, harmony } from "../src/services.ts";
 import { partsOf } from "../src/surface.ts";
 import { tab } from "../src/tab.ts";
 import {
+  barsInView,
   change,
   chosenLines,
   clearLines,
   ideasNow,
   keyboardChannel,
   nextTune,
+  openBar,
   openPage,
   placeSound,
   setTools,
+  shownBar,
   tapSound,
   tapStep,
   tools,
@@ -21,7 +24,17 @@ import {
   writeKey,
 } from "../src/tabs/melodics/actions.ts";
 import { dials } from "../src/tabs/melodics/controls.ts";
-import { dropIdea, edit, keepBar, keepIdea, melodics, soundsIn, trying, undo } from "../src/tabs/melodics/melodics.ts";
+import {
+  dropIdea,
+  edit,
+  heldInto,
+  keepBar,
+  keepIdea,
+  melodics,
+  soundsIn,
+  trying,
+  undo,
+} from "../src/tabs/melodics/melodics.ts";
 import { readMelodics } from "../src/tabs/melodics/saved.ts";
 
 const BARS = Array.from({ length: 8 }, (_, bar) => bar);
@@ -33,7 +46,7 @@ const melodyOf = (id = 0) => melodics.state.get().lines[id].melody;
 beforeEach(() => {
   dropIdea();
   melodics.state.set(melodicsStart(homeChord(harmony.key.get())));
-  setTools({ page: "ideas", group: "notes", line: 0, forAll: false, cursor: 0, length: 2, live: false });
+  setTools({ page: "ideas", group: "notes", line: 0, forAll: false, cursor: 0, length: 2, live: false, view: null });
 });
 
 test("an idea plays at once, the next one starts from the same tune, and Cancel brings it back", () => {
@@ -258,4 +271,24 @@ test("a tried idea is not lost when it is kept and another is tried", () => {
   tryIdea(ideasNow()[1]);
   dropIdea();
   assert.deepEqual(heard(), tried);
+});
+
+test("the overview keeps a bar open, or follows the song, and is as long as the longest line", () => {
+  assert.equal(barsInView(), 4);
+  assert.deepEqual([shownBar(null), shownBar(6 * STEPS)], [0, 6]);
+  openBar(1);
+  assert.deepEqual([shownBar(null), shownBar(6 * STEPS), tools.get().cursor], [1, 5, STEPS]);
+  openBar(1);
+  assert.equal(shownBar(6 * STEPS), 6);
+  change("", (melody) => ({ ...melody, steps: 7 * STEPS }));
+  assert.equal(barsInView(), 7);
+});
+
+test("a note held for several bars is shown in each of them", () => {
+  const notes = [{ at: 0, length: 3 * STEPS, pitch: 60 }];
+  change("", (melody) => ({ ...melody, steps: 4 * STEPS, notes, leash: 0, harmony: "stay" }));
+  assert.deepEqual(
+    [0, 1, 2, 3].map((bar) => heldInto(0, bar).length),
+    [0, 1, 1, 0],
+  );
 });

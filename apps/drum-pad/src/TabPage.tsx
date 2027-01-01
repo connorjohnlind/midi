@@ -10,7 +10,7 @@ type TabPageProps = {
   take: Take;
   /** How long a take is, in steps. */
   length: number;
-  /** The menu beside Record. */
+  /** The lengths beside Record. */
   lengthMenu: ReactNode;
   /** What is open: two choices and a mute. */
   head: ReactNode;

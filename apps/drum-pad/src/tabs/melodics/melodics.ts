@@ -3,6 +3,7 @@ import {
   createTake,
   createValue,
   keepFrom,
+  LONGEST_CYCLE,
   type Line,
   type LineId,
   type Melody,
@@ -130,10 +131,22 @@ export function soundsIn(id: LineId, bar: number): MelodySound[] {
 }
 const MOST_KNOWN = 400;
 
+/** The note that began in an earlier bar and is still held when a bar starts, in a list of one or none. */
+export function heldInto(id: LineId, bar: number): MelodySound[] {
+  for (let at = bar - 1; at >= Math.max(0, bar - LONGEST_CYCLE / STEPS); at--) {
+    const last = soundsIn(id, at).at(-1);
+    if (last) return last.step + last.length > bar * STEPS ? [last] : [];
+  }
+  return [];
+}
+/** The steps of a bar on which a melody starts over. */
+export const startsIn = ({ steps }: Melody, bar: number) =>
+  Array.from({ length: STEPS }, (_, at) => at).filter((at) => (bar * STEPS + at) % steps === 0);
+
 /** What a line has sounding at a step, or null. */
 export function soundingAt(id: LineId, step: number): MelodySound | null {
   const bar = Math.floor(step / STEPS);
-  const before = [...(bar ? soundsIn(id, bar - 1) : []), ...soundsIn(id, bar)].findLast((sound) => sound.step <= step);
+  const before = [...heldInto(id, bar), ...soundsIn(id, bar)].findLast((sound) => sound.step <= step);
   return before && step < before.step + before.length ? before : null;
 }
 

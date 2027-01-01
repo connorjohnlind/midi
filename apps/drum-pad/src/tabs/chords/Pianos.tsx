@@ -7,7 +7,17 @@ import { KeyDots } from "../../KeyDots.tsx";
 import { fullName } from "../../keyLayout.ts";
 import { harmony } from "../../services.ts";
 import { soundingAt as melodyAt, melodics, melodicsPlayer } from "../melodics/melodics.ts";
-import { chords, chordsPlayer, dueAt, performanceAt, remember, selectVoice, setNotes, togglePin } from "./chords.ts";
+import {
+  chords,
+  chordsPlayer,
+  dueAt,
+  performanceAt,
+  remember,
+  selectVoice,
+  setNotes,
+  togglePin,
+  writeHeard,
+} from "./chords.ts";
 import { isShown, shiftWindow, windowFor } from "./keys.ts";
 import { soundingAt } from "./player.ts";
 import { type DrawingProps, moveTo } from "./views.tsx";
@@ -153,18 +163,13 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
 
 type ChordPianoProps = DrawingProps & { part: Part; isOpen: boolean; onOpen: () => void };
 
-/** The voices of one part, with an arrow for each one that moves there from the chord before. While the loop plays with the Play knobs open, it shows what sounds. */
+/** The voices of one part, with an arrow for each one that moves there from the chord before. What sounds now is bright. */
 const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: ChordPianoProps) => {
   const { name, usual, voices } = part;
-  const { trying } = useValue(chords);
-  const isOn = useIsOn(chordsPlayer);
-  // While a chord can be edited, or a new one is tried, the selected one stays in view.
-  const step = useSongStep(isOn && !canEdit && !trying);
-  const shown = step === null ? selected : dueAt(step).index;
-  const sounding = step === null ? null : soundingAt(step, performanceAt(step));
-  const { notes: written, pins } = loop[shown] ?? loop[0];
-  const notes = sounding ?? written;
-  const before = loop[(shown - 1 + loop.length) % loop.length].notes;
+  const step = useSongStep(useIsOn(chordsPlayer));
+  const sounding = step === null ? [] : voices.map((each) => soundingAt(step, performanceAt(step))[each]);
+  const { notes, pins } = loop[selected];
+  const before = loop[(selected - 1 + loop.length) % loop.length].notes;
 
   const drag = useRef<{ voice: number; notes: number[]; from: number; moved: boolean } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -172,22 +177,22 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
   const [moved, setMoved] = useState<{ low: number; selected: number } | null>(null);
   const partOf = (chord: number[]) => voices.map((each) => chord[each]);
   const all = loop.flatMap((chord) => partOf(chord.notes));
-  const fitted = windowFor(step === null ? partOf(written) : all, all, usual);
+  const fitted = windowFor(partOf(notes), all, usual);
   const still = useRef(fitted);
   if (!isDragging) still.current = moved?.selected === selected ? moved.low : fitted;
   const low = still.current;
 
-  const here = voices.flatMap((each) => {
-    const note = notes[each];
-    return note === null ? [] : [{ voice: each, note }];
-  });
-  const degrees = degreesOf(written);
+  const here = voices.map((each) => ({ voice: each, note: notes[each] }));
+  const degrees = degreesOf(notes);
+  const isSounding = (note: number) => sounding.includes(note);
   const marks: KeyMark[] = here.map(({ voice: each, note }) => ({
     note,
-    className: `on${each === voice && canEdit ? " chosen" : ""}`,
+    className: `on${each === voice && canEdit ? " chosen" : ""}${isSounding(note) ? " full" : ""}`,
     label: isOpen ? degrees[note % 12] : undefined,
     isPinned: pins[each] && isOpen,
   }));
+  for (const note of sounding)
+    if (note !== null && !here.some((each) => each.note === note)) marks.push({ note, className: "on full" });
   const names = (test: (note: number) => boolean) =>
     here
       .filter(({ note }) => test(note))
@@ -213,7 +218,10 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
     onDrag(_from: number, to: number) {
       const now = drag.current;
       if (!now) return;
-      if (!now.moved) remember();
+      if (!now.moved) {
+        now.notes = writeHeard();
+        remember();
+      }
       now.moved = true;
       setNotes(moveVoice(now.notes, now.voice, to - now.from));
     },
@@ -239,13 +247,13 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, voice, canEdit }: Ch
         <KeyDots
           low={low}
           notes={here.map(({ note }) => note)}
-          moves={loop.length > 1 && !sounding ? voices.map((v) => [before[v], written[v]]) : []}
+          moves={loop.length > 1 ? voices.map((v) => [before[v], notes[v]]) : []}
         />
       }
     >
       <Keyboard
         low={low}
-        label={`${name}: chord ${shown + 1}`}
+        label={`${name}: chord ${selected + 1}`}
         marks={marks.filter(({ note }) => isShown(note, low))}
         {...(isOpen && editing)}
       />

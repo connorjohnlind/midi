@@ -50,6 +50,8 @@ export const tools = createValue({
   length: 2,
   /** Whether keys are written where the song is. */
   live: false,
+  /** The bar of the overview that stays open, or null to follow the song. */
+  view: null as number | null,
 });
 export const setTools = (part: Partial<ReturnType<typeof tools.get>>) => tools.set({ ...tools.get(), ...part });
 
@@ -83,11 +85,21 @@ export function openPage(part: { page?: MelodicsPage; group?: IdeaGroup }) {
   setTools(part);
 }
 
-/** The bar that is shown: the one the keys write in, or the one that plays. */
+const LEAST_BARS = 4;
+/** How many bars the overview has: enough for the longest line. */
+export const barsInView = () =>
+  Math.max(LEAST_BARS, ...melodics.state.get().lines.map(({ melody }) => Math.ceil(melody.steps / STEPS)));
+/** The bar that is shown: the one that was opened, or the one that plays. */
 export function shownBar(step: number | null) {
-  const { page, live, cursor } = tools.get();
-  if (page === "keys" && !live) return Math.floor(cursor / STEPS);
-  return step === null ? 0 : Math.floor(step / STEPS);
+  const { view } = tools.get();
+  const bars = barsInView();
+  const now = step === null ? 0 : Math.floor(step / STEPS);
+  return view === null ? now : now - (now % bars) + (view % bars);
+}
+/** Keeps a bar of the overview open, or follows the song again. The next key goes there. */
+export function openBar(view: number) {
+  const { view: before, cursor } = tools.get();
+  setTools(view === before ? { view: null } : { view, cursor: view * STEPS + (cursor % STEPS) });
 }
 
 /* A note changed by hand is written as it is heard, and stays there from then on. */
@@ -157,7 +169,10 @@ export function writeKey(note: number) {
   hear(line, note);
   moveCursor(cursor + length);
 }
-export const moveCursor = (step: number) => setTools({ cursor: Math.max(0, step) });
+export const moveCursor = (step: number) => {
+  const cursor = mod(step, barsInView() * STEPS);
+  setTools({ cursor, view: Math.floor(cursor / STEPS) });
+};
 
 /** The channel to take a MIDI keyboard's notes from on any input, or 0 for every channel of an input of its own. */
 export const keyboardChannel = createValue(saved.keyboardChannel ?? 0);

@@ -172,8 +172,13 @@ export const core = (): (SurfaceKnob | null)[] => [
 /** The pages of the screen, with the page of an E16 that has the same work. */
 const SURFACE_PAGES = { write: "write", pulse: "core", shape: "more" } as const;
 
-export function showPage(page: ChordsPage) {
+/** Opens a page. The next chord is found from what is heard, so Write starts by writing it into the loop. */
+function open(page: ChordsPage) {
+  if (page === "write") keepPlay();
   setTools({ page });
+}
+export function showPage(page: ChordsPage) {
+  open(page);
   goToPage(SURFACE_PAGES[page]);
 }
 let shownInstrument = knobPage.get().instrument;
@@ -183,7 +188,7 @@ knobPage.onChange(({ instrument, page }) => {
   shownInstrument = instrument;
   if (instrument !== "chords" || before !== instrument) return;
   const found = CHORDS_PAGES.find((each) => SURFACE_PAGES[each] === page);
-  if (found && found !== tools.get().page) setTools({ page: found });
+  if (found && found !== tools.get().page) open(found);
 });
 
 registerSurface("chords", {

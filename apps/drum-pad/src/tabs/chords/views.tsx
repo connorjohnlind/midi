@@ -3,6 +3,8 @@ import { useValue } from "@connorjohnlind/ui";
 import { Fragment, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { FIRST_WIDTH, useIsOn, useSongStep, useWidth } from "../../hooks.ts";
 import {
+  heardLoop,
+  writeHeard,
   changeNotes,
   chords,
   chordsPlayer,
@@ -230,6 +232,7 @@ function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
           if (!by) return;
           now.moved = true;
           clearTimeout(now.timer);
+          now.notes = writeHeard();
           remember();
         }
         setNotes(moveVoice(now.notes, voice, by));
@@ -242,10 +245,10 @@ function useNoteDrag(canEdit: boolean, stepsTo: (pixels: number) => number) {
 
 /** Moves a voice of the selected chord, one of `among` if given, to a note that was tapped. Returns whether one could. */
 export function moveTo(note: number, among?: number[]): boolean {
-  const { loop, selected, voice } = chords.get();
-  const { notes } = loop[selected];
-  const moved = voiceFor(notes, note, voice, among);
+  const { selected, voice } = chords.get();
+  const moved = voiceFor(heardLoop()[selected].notes, note, voice, among);
   if (moved === null) return false;
+  const notes = writeHeard();
   selectVoice(moved);
   changeNotes(notes.with(moved, note));
   return true;
