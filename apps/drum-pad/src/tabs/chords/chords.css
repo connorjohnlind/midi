@@ -107,8 +107,9 @@
   opacity: 0.7;
   pointer-events: none;
 }
-.loop-view {
+.half-body > .loop-view {
   position: relative;
+  display: block;
 }
 .strikes {
   position: absolute;
@@ -310,7 +311,36 @@
     margin-top: 4px;
   }
   .piano-open .keyboard {
-    --keyboard-height: 96px;
+    height: auto;
+  }
+  /* The drawing takes the height that the rest leaves. */
+  .half-body:has(> .loop-view) {
+    flex: 1 1 0 !important;
+  }
+  .half-body > .loop-view {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .loop-view > .chart {
+    flex: none;
+    margin-bottom: 10px;
+  }
+  .pianos {
+    flex: 1 1 0;
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+    gap: 4px;
+  }
+  .piano-open {
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    max-height: 150px;
+  }
+  .roll-room {
+    flex: 1 1 0;
+    min-height: 0;
   }
 }
 

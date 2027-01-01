@@ -282,9 +282,6 @@
   grid-template-columns: minmax(0, 2.4fr) repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-.touch-keys .knob-panel {
-  grid-template-rows: repeat(2, var(--knob-row));
-}
 @media (max-width: 799px) {
   .choose {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -352,27 +349,73 @@
   color: #111113;
 }
 @media (min-width: 800px) {
+  /* The roll takes the height that the rest leaves. */
+  .half-body:has(> .melody-canvas) {
+    flex: 1 1 0 !important;
+  }
+  .melody-canvas {
+    grid-template-rows: auto minmax(0, 1fr);
+    flex: 1 1 0;
+    gap: 8px;
+    min-height: 0;
+  }
   .roll {
-    --roll-height: 380px;
+    grid-template-rows: minmax(0, 1fr);
   }
-  .roll-names {
-    font-size: 12px;
+  .roll-names,
+  .roll-grid {
+    grid-auto-rows: minmax(0, 1fr);
+    align-items: stretch;
   }
-  .chord-keys {
-    --keyboard-height: 80px;
+  .roll-names span {
+    display: grid;
+    align-content: center;
+    line-height: 1;
+    font-size: 11px;
   }
-  /* Shorter under the knobs. */
-  .knob-panel ~ .chord-keys {
-    --keyboard-height: 72px;
+  .roll-grid > :is(b, i) {
+    height: calc(100% / var(--rows) - 1px);
   }
-  .chord-keys:has(> :nth-child(5)) {
-    --keyboard-height: 48px;
+  .melody-canvas + .lane-list {
+    gap: 4px;
   }
-  .chord-keys:has(> :only-child) {
-    --keyboard-height: 240px;
+  .melody-canvas + .lane-list .step {
+    height: clamp(22px, 4dvh, 32px);
+    aspect-ratio: auto;
+  }
+  .half > .melody-page > p {
+    min-height: 32px;
+  }
+  .half > .melody-page > .chord-keys {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .chord-key {
+    flex: 1 0 54px;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    max-height: 120px;
+  }
+  .chord-key > button {
+    height: auto;
+    padding-top: 14px !important;
+  }
+  .chord-key > div {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  /* No arrows here, so the dots need less room. */
+  .chord-key .key-dots {
+    margin-top: -10px;
+  }
+  .chord-key .keyboard {
+    height: auto;
   }
   .moves-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
   }
   .moves-list svg {
     height: 33px;
@@ -380,6 +423,13 @@
 }
 @media (min-width: 1200px) {
   .touch-keys .knob-panel {
-    grid-template: var(--knob-row) / repeat(8, minmax(0, 1fr));
+    flex: none;
+    grid-template: 84px / repeat(8, minmax(0, 1fr));
+    min-height: 0;
+  }
+}
+@media (min-width: 800px) and (max-height: 700px) {
+  .touch-keys > p {
+    display: none;
   }
 }

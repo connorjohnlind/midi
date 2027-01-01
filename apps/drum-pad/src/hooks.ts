@@ -50,14 +50,16 @@ export const useIsFromLink = (part: Part) => {
 };
 
 export const FIRST_WIDTH = 335;
-export function useWidth(ref: RefObject<Element | null>) {
-  const [width, setWidth] = useState(FIRST_WIDTH);
+export const useWidth = (ref: RefObject<Element | null>) => useSize(ref, "width", FIRST_WIDTH);
+/** One side of an element in whole pixels, and `first` until it is known. */
+export function useSize(ref: RefObject<Element | null>, side: "width" | "height", first: number) {
+  const [size, setSize] = useState(first);
   useLayoutEffect(() => {
-    const measure = () => setWidth(Math.round(ref.current!.getBoundingClientRect().width) || FIRST_WIDTH);
+    const measure = () => setSize(Math.round(ref.current!.getBoundingClientRect()[side]) || first);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(ref.current!);
     return () => observer.disconnect();
-  }, [ref]);
-  return width;
+  }, []);
+  return size;
 }

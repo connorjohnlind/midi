@@ -1,38 +1,50 @@
-/* Sixteen equal places, so nothing moves from one page or tab to the next. */
+/* Equal places, so nothing moves from one page or tab to the next. */
 .knob-panel {
   display: grid;
-  grid-template: repeat(4, var(--knob-row)) / repeat(4, minmax(0, 1fr));
+  grid-template: repeat(var(--rows), var(--knob-row)) / repeat(4, minmax(0, 1fr));
   gap: 4px;
   --knob-row: 92px;
 }
 .knob-place {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
-  border-radius: 8px;
-  color: var(--text-secondary);
-  font-size: 11px;
+  color: var(--text-primary);
+  font-size: 12px;
   font-weight: 600;
   line-height: 16px;
   text-align: center;
+  white-space: nowrap;
+  --dial: 52px;
+}
+.knob-place svg:not(.icon) {
+  display: block;
+  width: var(--dial);
+  height: var(--dial);
+}
+.knob-place > :is(span, small) {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 .knob-place small {
   min-height: 14px;
-  font-size: 10px;
+  color: var(--text-secondary);
+  font-size: 11px;
   font-weight: 400;
   line-height: 14px;
 }
-.knob-place svg text {
-  fill: var(--text-primary) !important;
-}
+/* A button is as large as the cap of a knob. */
 .knob-place button {
-  width: 48px;
-  height: 48px;
+  width: calc(var(--dial) * 0.77);
+  height: calc(var(--dial) * 0.77);
+  margin: calc(var(--dial) * 0.115);
   padding: 0;
-  border: 1px solid var(--card-border);
+  border: 1px solid var(--border-hover);
   border-radius: 50%;
-  background: var(--surface-hover);
+  background: none;
   color: var(--text-primary);
   font: 700 11px/1 var(--font-sans);
   display: grid;
@@ -68,23 +80,34 @@
   background: var(--text-primary);
   content: "";
 }
-@media (min-width: 800px) {
+@media (max-width: 420px) {
   .knob-place {
-    font-size: 12px;
-  }
-  .knob-place small {
     font-size: 11px;
   }
-  .knob-place svg text {
-    font-size: 14px !important;
+  .knob-place small {
+    font-size: 10px;
   }
-  .knob-place button {
-    width: 64px;
-    height: 64px;
-    font-size: 13px;
+}
+/* The rows share the height there is, and the knobs grow with them. */
+@media (min-width: 800px) {
+  .knob-panel {
+    flex: 1 1 0;
+    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+    min-height: calc(var(--rows) * 50px);
+    max-height: calc(var(--rows) * 140px);
   }
-  .knob-place .icon {
-    width: 20px;
-    height: 20px;
+  .knob-place {
+    container-type: size;
+  }
+  .knob-place > * {
+    --dial: min(100cqh - 32px, 100cqw - 8px, 84px);
+  }
+  @container (max-height: 73px) {
+    .knob-place > * {
+      --dial: min(100cqh - 17px, 100cqw - 8px);
+    }
+    .knob-place > small {
+      display: none;
+    }
   }
 }

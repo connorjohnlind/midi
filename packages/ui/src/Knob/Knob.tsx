@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 import { TOKENS } from "../TOKENS.ts";
 import { getAccentPalette } from "../utils/accent.ts";
+import { Cap } from "./Cap.tsx";
 import type { KnobProps } from "./types.ts";
 import { styles } from "./styles/Knob.styles.ts";
 import {
@@ -22,7 +23,7 @@ const toXY = (cx: number, cy: number, r: number, deg: number) => ({
 
 /** Drag up or down, or use the arrow keys. A double-tap resets it. */
 export const Knob = (props: KnobProps) => {
-  const { centerLabel, label, hint, value, size = DEFAULT_SIZE, accentColor, showLabel = true } = props;
+  const { centerLabel, label, hint, value, size = DEFAULT_SIZE, accentColor, showLabel = true, look = "ring" } = props;
   const startY = useRef(0);
   const startVal = useRef(0);
   const palette = getAccentPalette(accentColor);
@@ -93,23 +94,27 @@ export const Knob = (props: KnobProps) => {
       aria-label={label}
       title={label}
     >
-      <svg width={size} height={size} style={{ overflow: "visible" }}>
-        <path d={bgPath} fill="none" stroke={UI.SURFACE_HOVER} strokeWidth={STROKE_WIDTH} strokeLinecap="round" />
-        {valuePath && (
-          <path
-            d={valuePath}
-            fill="none"
-            stroke={palette.accentHover}
-            strokeWidth={STROKE_WIDTH}
-            strokeLinecap="round"
-          />
-        )}
-        {centerLabel && (
-          <text x={cx} y={cy} style={styles.centerLabel}>
-            {centerLabel}
-          </text>
-        )}
-      </svg>
+      {look === "cap" ? (
+        <Cap value={value} size={size} text={centerLabel} color={palette.accentHover} />
+      ) : (
+        <svg width={size} height={size} style={{ overflow: "visible" }}>
+          <path d={bgPath} fill="none" stroke={UI.SURFACE_HOVER} strokeWidth={STROKE_WIDTH} strokeLinecap="round" />
+          {valuePath && (
+            <path
+              d={valuePath}
+              fill="none"
+              stroke={palette.accentHover}
+              strokeWidth={STROKE_WIDTH}
+              strokeLinecap="round"
+            />
+          )}
+          {centerLabel && (
+            <text x={cx} y={cy} style={styles.centerLabel}>
+              {centerLabel}
+            </text>
+          )}
+        </svg>
+      )}
       {showLabel && <span style={styles.label}>{label}</span>}
       {hint !== undefined && <span style={styles.hint}>{hint}</span>}
     </div>

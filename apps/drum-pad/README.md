@@ -38,7 +38,8 @@ Start says what to do when the two can't play together.
 ## The screen
 
 Every tab has the same parts in the same places. On a laptop they are two halves, and on a phone
-the second is under the first.
+the second is under the first. The halves are as high as the window, so a page fits a 13-inch laptop
+without scrolling, and only long lists scroll, inside their half. Opening **Channels** makes the page longer.
 
 - **Left: what the tab plays.** It stays the same on every page, and you can always change it by hand.
 - **Right: pages of ways to work on it.** Going from one to another changes nothing you hear.

@@ -1,6 +1,5 @@
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useLayoutEffect } from "react";
-import { ConnectionNotice } from "./Notice.tsx";
 import { keep, opened, type Part, putBack } from "./opened.ts";
 import { ProjectSettings } from "./ProjectSettings.tsx";
 import { connect, connection } from "./services.ts";
@@ -38,7 +37,6 @@ export const App = () => {
         uniformWidth
         fullWidth
       />
-      <ConnectionNotice />
       {state !== "open" && (
         <Button type="button" disabled={state !== "idle"} onClick={connect}>
           Connect MIDI

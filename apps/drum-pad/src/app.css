@@ -323,9 +323,6 @@ button.lane-name {
 }
 .idea-list {
   height: 440px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-hover) transparent;
 }
 .idea-list section {
   display: grid;
@@ -420,26 +417,118 @@ button.lane-name {
 .project-row > button {
   grid-column: 1 / -1;
 }
-/* Two halves on a laptop. */
-@media (min-width: 800px) {
-  .idea-list {
-    height: 374px;
+@media (max-width: 799px) {
+  .notices:empty {
+    display: none;
   }
+}
+/* A list that scrolls inside its card. The bar lies in the card's own margin. */
+.scrolls {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Two halves on a laptop, as high as the window, so that nothing but a long list scrolls. */
+@media (min-width: 800px) {
   body {
     --lane-name: 64px;
     --step-gap: 4px;
   }
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100dvh;
+    padding-block: max(12px, var(--safe-top)) max(12px, var(--safe-bottom));
+  }
+  main > * {
+    flex: none;
+  }
   .halves {
+    flex: 1 0 0;
+    min-height: 400px;
+    grid-template-rows: minmax(0, 1fr);
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 620px;
   }
   .half {
-    min-height: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .half > * {
+    flex: none;
+  }
+  .half > .half-body {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .half > :is(.page, .groups, .melody-page, .ideas) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .half > :is(.page, .groups, .melody-page, .ideas) > :not(.knob-panel) {
+    flex: none;
+  }
+  .half > .ideas > .idea-list,
+  .half > .melody-page > .moves-list,
+  .half > .page > .pattern-list {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+  .scrolls {
+    margin-right: -10px;
+    padding-right: 2px;
+    overflow-y: scroll;
+  }
+  .scrolls::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scrolls::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: var(--border-hover);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scrolls {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-hover) transparent;
+    }
+  }
+  /* It keeps its line while it is empty, so that a notice moves nothing. */
+  .notices {
+    height: 16px;
+    margin-block: -6px;
+    overflow: hidden;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .settings {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+  /* Their names stand beside them. */
+  .project {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
   .project-row {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) 96px;
+    grid-template-columns: repeat(4, auto) 96px;
+    gap: 16px;
+  }
+  .project-row > :not(button) {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px !important;
+    white-space: nowrap;
   }
   .project-row > button {
     grid-column: auto;

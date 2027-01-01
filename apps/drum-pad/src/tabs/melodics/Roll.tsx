@@ -42,7 +42,7 @@ export const Roll = ({ id, bar, step }: RollProps) => {
   const used = new Set([...held, ...sounds].map(({ note }) => note));
   const window = Array.from({ length: KEYS_ABOVE + 1 }, (_, i) => melody.low + i);
   const rows = [...new Set([...window.filter((note) => scale.includes(note % OCTAVE)), ...used])].sort((a, b) => b - a);
-  const top = (note: number) => `calc(var(--row) * ${rows.indexOf(note)})`;
+  const top = (note: number) => `${(rows.indexOf(note) / rows.length) * 100}%`;
 
   const placeUnder = (event: PointerEvent) => {
     const { left, top, width, height } = grid.current!.getBoundingClientRect();

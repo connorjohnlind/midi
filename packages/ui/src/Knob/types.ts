@@ -9,6 +9,8 @@ type KnobBase = {
   size?: number;
   accentColor?: string;
   showLabel?: boolean;
+  /** A thin ring around the text, or a solid cap with a mark, in a ring of lights. */
+  look?: "ring" | "cap";
 };
 
 export type KnobProps = KnobBase &

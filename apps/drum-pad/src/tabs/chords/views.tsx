@@ -1,7 +1,7 @@
 import { type LoopChord, moveVoice, nameOf, nameParts, noteName } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { Fragment, type PointerEvent, type RefObject, useEffect, useRef, useState } from "react";
-import { FIRST_WIDTH, useIsOn, useSongStep, useWidth } from "../../hooks.ts";
+import { FIRST_WIDTH, useIsOn, useIsWide, useSize, useSongStep, useWidth } from "../../hooks.ts";
 import {
   heardLoop,
   writeHeard,
@@ -280,15 +280,19 @@ function useStill<T>(value: T, isStill: boolean): T {
 export type DrawingProps = ViewProps & { columns: Column[] };
 
 const KEYS = 22;
-const UPPER = 216;
-const BASS = 60;
+/** What each part gets of the height. */
+const UPPER = 0.76;
+const BASS = 0.21;
+/** The height on a phone, where the page scrolls. */
+const ROOM = 284;
 const ROLL_GAP = 8;
-const ROW = { least: 6, most: 12, named: 8.5 };
+const MOST_ROOM = 420;
+const ROW = { least: 4, most: 12, named: 8.5 };
 
 type Region = { top: number; high: number; low: number; row: number };
 
 /** Where notes sit: voices 1 to 4 share one part, and the bass has its own below. */
-function regionsFor(loop: LoopChord[]): [bass: Region, upper: Region] {
+function regionsFor(loop: LoopChord[], room: number): [bass: Region, upper: Region] {
   const fit = (notes: number[], top: number, height: number, least: number): Region => {
     const middle = (Math.max(...notes) + Math.min(...notes)) / 2;
     const rows = Math.max(least, Math.max(...notes) - Math.min(...notes) + 3);
@@ -303,7 +307,7 @@ function regionsFor(loop: LoopChord[]): [bass: Region, upper: Region] {
   const upper = fit(
     loop.flatMap(({ notes }) => notes.slice(1)),
     0,
-    UPPER,
+    room * UPPER,
     18,
   );
   const bassTop = (upper.high - upper.low + 1) * upper.row + ROLL_GAP;
@@ -311,7 +315,7 @@ function regionsFor(loop: LoopChord[]): [bass: Region, upper: Region] {
     fit(
       loop.map(({ notes }) => notes[0]),
       bassTop,
-      BASS,
+      room * BASS,
       7,
     ),
     upper,
@@ -325,10 +329,13 @@ const Roll = ({ loop, played, selected, canEdit, columns }: DrawingProps) => {
   const shown = useValue(moving);
   const svg = useRef<SVGSVGElement>(null);
   const width = useWidth(svg);
+  const box = useRef<HTMLDivElement>(null);
+  const room = useSize(box, "height", ROOM);
+  const isWide = useIsWide();
   useHeldTouch(svg);
   const scale = useRef(1);
   const { grip, isDragging } = useNoteDrag(canEdit, (pixels) => -pixels / scale.current);
-  const regions = useStill(regionsFor(loop), isDragging);
+  const regions = useStill(regionsFor(loop, isWide ? Math.min(room, MOST_ROOM) : ROOM), isDragging);
   scale.current = regions[1].row;
   const [bass] = regions;
   const height = bass.top + (bass.high - bass.low + 1) * bass.row;
@@ -337,97 +344,112 @@ const Roll = ({ loop, played, selected, canEdit, columns }: DrawingProps) => {
   const sounding = loop[selected].notes;
 
   return (
-    <svg
-      ref={svg}
-      className="drawing"
-      viewBox={`0 0 ${width} ${height}`}
-      height={height}
-      role="group"
-      aria-label="The loop on a piano roll"
-      onContextMenu={(event) => event.preventDefault()}
-    >
-      {regions.flatMap((region, i) =>
-        Array.from({ length: region.high - region.low + 1 }, (_, down) => {
-          const note = region.high - down;
-          const y = yOf(region, note);
-          const isOn = (i ? sounding.slice(1) : sounding.slice(0, 1)).includes(note);
-          return (
-            <g key={`${i}-${note}`}>
-              <rect className={isBlack(note) ? "row black" : "row"} x={KEYS} y={y} width={inner} height={region.row} />
-              <rect
-                className={`side ${isBlack(note) ? "black" : "white"}${isOn ? " on" : ""}`}
-                x={0}
-                y={y + 0.4}
-                width={isBlack(note) ? 13 : KEYS - 3}
-                height={region.row - 0.8}
-                rx={1}
-              />
-            </g>
-          );
-        }),
-      )}
-      <rect
-        className="chosen"
-        x={spans[selected].x}
-        width={spans[selected].width}
+    <div ref={box} className="roll-room">
+      <svg
+        ref={svg}
+        className="drawing"
+        viewBox={`0 0 ${width} ${height}`}
         height={height}
-        onClick={(event) => {
-          if (!canEdit) return;
-          const box = svg.current!.getBoundingClientRect();
-          const y = event.clientY - box.top;
-          const region = y >= bass.top - ROLL_GAP / 2 ? bass : regions[1];
-          moveTo(Math.max(region.low, Math.min(region.high, region.high - Math.floor((y - region.top) / region.row))));
-        }}
-      />
-      {spans.slice(1).map(({ x }) => (
-        <line key={x} className="chord-line" x1={x} x2={x} y1={0} y2={height} />
-      ))}
-      {loop.flatMap((chord, i) =>
-        chord.notes.map((note, v) => (
-          <Bar
-            key={`${i}-${v}`}
-            loop={loop}
-            index={i}
-            voice={v}
-            region={regions[v ? 1 : 0]}
-            span={spans[i]}
-            isSelected={i === selected}
-            isEdited={i === selected && v === shown}
-          >
-            {chord.pins[v] && (
-              <Pin
-                x={spans[i].x + spans[i].width - 10}
-                y={yOf(regions[v ? 1 : 0], note) + regions[v ? 1 : 0].row / 2}
-              />
-            )}
-          </Bar>
-        )),
-      )}
-      {played.length < loop.length && (
-        <rect className="past-end" x={spans[played.length].x} width={width - spans[played.length].x} height={height} />
-      )}
-      {loop.flatMap(({ notes }, i) =>
-        notes.map((note, v) => {
-          const region = regions[v ? 1 : 0];
-          const y = yOf(region, note) + region.row / 2;
-          // Up to half way to the next note, so close notes don't cover each other.
-          const reach = (other: number | undefined) =>
-            other === undefined ? 12 : Math.min(12, (Math.abs(other - note) * region.row) / 2);
-          const above = reach(v ? notes[v + 1] : undefined);
-          const below = reach(v > 1 ? notes[v - 1] : undefined);
-          return (
-            <rect
+        role="group"
+        aria-label="The loop on a piano roll"
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        {regions.flatMap((region, i) =>
+          Array.from({ length: region.high - region.low + 1 }, (_, down) => {
+            const note = region.high - down;
+            const y = yOf(region, note);
+            const isOn = (i ? sounding.slice(1) : sounding.slice(0, 1)).includes(note);
+            return (
+              <g key={`${i}-${note}`}>
+                <rect
+                  className={isBlack(note) ? "row black" : "row"}
+                  x={KEYS}
+                  y={y}
+                  width={inner}
+                  height={region.row}
+                />
+                <rect
+                  className={`side ${isBlack(note) ? "black" : "white"}${isOn ? " on" : ""}`}
+                  x={0}
+                  y={y + 0.4}
+                  width={isBlack(note) ? 13 : KEYS - 3}
+                  height={region.row - 0.8}
+                  rx={1}
+                />
+              </g>
+            );
+          }),
+        )}
+        <rect
+          className="chosen"
+          x={spans[selected].x}
+          width={spans[selected].width}
+          height={height}
+          onClick={(event) => {
+            if (!canEdit) return;
+            const box = svg.current!.getBoundingClientRect();
+            const y = event.clientY - box.top;
+            const region = y >= bass.top - ROLL_GAP / 2 ? bass : regions[1];
+            moveTo(
+              Math.max(region.low, Math.min(region.high, region.high - Math.floor((y - region.top) / region.row))),
+            );
+          }}
+        />
+        {spans.slice(1).map(({ x }) => (
+          <line key={x} className="chord-line" x1={x} x2={x} y1={0} y2={height} />
+        ))}
+        {loop.flatMap((chord, i) =>
+          chord.notes.map((note, v) => (
+            <Bar
               key={`${i}-${v}`}
-              {...grip(i, v)}
-              x={spans[i].x}
-              width={spans[i].width}
-              y={y - above}
-              height={above + below}
-            />
-          );
-        }),
-      )}
-    </svg>
+              loop={loop}
+              index={i}
+              voice={v}
+              region={regions[v ? 1 : 0]}
+              span={spans[i]}
+              isSelected={i === selected}
+              isEdited={i === selected && v === shown}
+            >
+              {chord.pins[v] && (
+                <Pin
+                  x={spans[i].x + spans[i].width - 10}
+                  y={yOf(regions[v ? 1 : 0], note) + regions[v ? 1 : 0].row / 2}
+                />
+              )}
+            </Bar>
+          )),
+        )}
+        {played.length < loop.length && (
+          <rect
+            className="past-end"
+            x={spans[played.length].x}
+            width={width - spans[played.length].x}
+            height={height}
+          />
+        )}
+        {loop.flatMap(({ notes }, i) =>
+          notes.map((note, v) => {
+            const region = regions[v ? 1 : 0];
+            const y = yOf(region, note) + region.row / 2;
+            // Up to half way to the next note, so close notes don't cover each other.
+            const reach = (other: number | undefined) =>
+              other === undefined ? 12 : Math.min(12, (Math.abs(other - note) * region.row) / 2);
+            const above = reach(v ? notes[v + 1] : undefined);
+            const below = reach(v > 1 ? notes[v - 1] : undefined);
+            return (
+              <rect
+                key={`${i}-${v}`}
+                {...grip(i, v)}
+                x={spans[i].x}
+                width={spans[i].width}
+                y={y - above}
+                height={above + below}
+              />
+            );
+          }),
+        )}
+      </svg>
+    </div>
   );
 };
 

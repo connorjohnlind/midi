@@ -92,7 +92,7 @@ export const Write = () => {
           Then back to {nameOf(first.notes)}: {lower(describeMove(last.notes, first.notes))}
         </p>
       )}
-      <div className="idea-list" ref={list}>
+      <div className="idea-list scrolls" ref={list}>
         {part === "loop" && <LoopSpeed />}
         {groups.map(({ name, ideas }) => (
           <section key={name} aria-label={name}>
