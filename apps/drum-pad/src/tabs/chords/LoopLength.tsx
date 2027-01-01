@@ -1,9 +1,10 @@
 import { Button, useValue } from "@connorjohnlind/ui";
 import { BarsSelect } from "../../components.tsx";
+import { TAKE_BARS } from "../../takeBars.ts";
 import { canScale, chords, scaleLoop, setBars } from "./chords.ts";
 
 /** At 0 the loop is as long as its chords, which gives every length between these. */
-const LENGTHS = [0, 1, 2, 4, 8, 16];
+const LENGTHS = [0, ...TAKE_BARS, 16];
 const SCALES = [
   { by: 0.5, label: "Half as long" },
   { by: 2, label: "Twice as long" },

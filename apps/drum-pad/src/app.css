@@ -186,6 +186,12 @@ button.lane-name {
   background: var(--accent-bg) !important;
   color: var(--accent) !important;
 }
+/* The lengths get more room than the rest. */
+@media (min-width: 800px) {
+  .take-actions:has(.bars) {
+    grid-template-columns: 0.8fr 0.8fr 1.4fr 1fr;
+  }
+}
 /* The lengths and the other tabs need a row each on a phone. */
 @media (max-width: 799.98px) {
   .take-actions {
