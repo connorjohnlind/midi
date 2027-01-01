@@ -76,8 +76,8 @@ The lines on the left are the same on every page. A line has no fixed instrument
 knobs choose the same line as its name on the left does. An empty button adds a line on that track, and
 **Move to** sends the open one to another track.
 
-**At the right of each line** are its mute and a bin, which removes the line with everything it plays. **Undo** brings a
-removed line back. The last line can't be removed.
+**Each line has a mute and a bin,** at its right or, on a phone, beside its name. The bin removes
+the line with everything it plays, and **Undo** brings it back. The last line can't be removed.
 
 | Page          | What it is for |
 | ------------- | -------------- |
