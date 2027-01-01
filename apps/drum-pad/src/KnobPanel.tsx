@@ -2,6 +2,7 @@ import { SURFACE_KNOBS, type SurfaceKnob, type SurfacePage } from "@connorjohnli
 import { Knob, Toggle, useValue } from "@connorjohnlind/ui";
 import type { CSSProperties } from "react";
 import { Icon, SPEAKER_OFF, SPEAKER_ON } from "./components.tsx";
+import { Half } from "./Half.tsx";
 import { useSongStep } from "./hooks.ts";
 import { goToPage, hasPage, knobPage, knobsChanged, knobsNow } from "./surface.ts";
 import "./knobPanel.css";
@@ -40,7 +41,7 @@ export const KnobPanel = () => {
   useSongStep(true);
   const knobs = knobsNow();
   return (
-    <section className="card half" aria-label="Knobs">
+    <Half label="Knobs">
       <Toggle
         options={[...PAGES.map((each) => ({ ...each, disabled: !hasPage(each.value) }))]}
         value={page}
@@ -52,7 +53,7 @@ export const KnobPanel = () => {
         fullWidth
       />
       <Places knobs={Array.from({ length: SURFACE_KNOBS }, (_, i) => knobs[i] ?? null)} name={page} />
-    </section>
+    </Half>
   );
 };
 

@@ -13,6 +13,7 @@ holds different workflows that paint onto it.**
 - **Opening a page never changes the canvas.** It shows what is heard, whichever page is open.
 - **The canvas can show and edit whatever a page makes.** When it can't, change the canvas for every page.
 - **A new idea is one more page to explore.** It doesn't replace the others.
+- **On a phone, a half fits the screen and waits for a tap.** Until then a finger on it only scrolls the page (`Half.tsx`). One thing scrolls in it, never a list inside a list.
 - **No menus between you and the music.** Choices stay visible, one tap away. Settings can use menus.
 - **The 16 tracks are in one place.** The last row of every page chooses a track on Drums and a channel on the other tabs, and each tab has its own device.
 - **Chords look the same everywhere.** Every chart is a row of `ChordCell` from `packages/ui`: the name on two lines, the open one tinted.

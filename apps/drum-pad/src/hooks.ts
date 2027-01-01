@@ -35,6 +35,8 @@ export const useSongStep = (wanted: boolean, every = 1): number | null => {
 
 /** Whether the page has its two halves side by side, as in `app.css`. */
 export const useIsWide = createMediaHook("(min-width: 800px)");
+/** Whether the two halves are under each other on a screen for fingers, as on a phone. */
+export const useIsTouch = createMediaHook("(max-width: 799.98px) and (pointer: coarse)");
 /** Whether the page is as narrow as the smallest phones. */
 export const useIsSmall = createMediaHook("(max-width: 379.98px)");
 

@@ -128,6 +128,12 @@
   font-weight: 600;
   white-space: nowrap;
 }
+@media (max-width: 799.98px) {
+  /* What is over the drawing would be cut off. */
+  .length-handle output {
+    bottom: calc(100% - 22px);
+  }
+}
 .playhead {
   position: absolute;
   inset: 0;

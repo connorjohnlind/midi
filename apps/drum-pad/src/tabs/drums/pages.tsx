@@ -10,6 +10,7 @@ import {
 } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import type { ReactNode } from "react";
+import { Half } from "../../Half.tsx";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
 import { AnchorPage } from "./AnchorPage.tsx";
@@ -257,7 +258,7 @@ export const DrumPages = () => {
   const name = useValue(page);
   const Page = PAGES[name];
   return (
-    <section className="card half drum-controls" aria-label="Controls">
+    <Half className="drum-controls" label="Controls">
       <Toggle
         options={Object.keys(PAGES).map((value) => ({ value, label: value }))}
         value={name}
@@ -272,6 +273,6 @@ export const DrumPages = () => {
       <Page />
       {/* On Play, the same row says which tracks it plays. */}
       {name !== "Play" && <DrumTracks />}
-    </section>
+    </Half>
   );
 };

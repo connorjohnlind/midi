@@ -42,6 +42,11 @@
   display: grid;
   gap: 6px;
 }
+@media (max-width: 799.98px) {
+  .field-box {
+    height: clamp(132px, 26svh, 216px);
+  }
+}
 /* The field and the knobs share the height there is. */
 @media (min-width: 800px) {
   .half > .page > .field {
