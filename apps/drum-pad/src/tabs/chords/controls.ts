@@ -165,37 +165,26 @@ export const shapeKnobs = (): (SurfaceKnob | null)[] =>
   tools.get().scope === "chord"
     ? [
         ...[own("voice1"), own("voice2"), own("voice3"), own("voice4")],
-        ...[own("voice0"), own("root", "nearest notes"), own("color", "bare to rich"), own("shade", "dark to bright")],
-        ...[own("register", "turns it over"), own("spread", "close to wide"), own("shift", "all of it"), ownLinger()],
+        ...[own("voice0"), own("root"), own("color"), own("shade")],
+        ...[own("register"), own("spread"), own("shift"), ownLinger()],
         ...[
-          own("length", "beats"),
-          play("strum", { hint: "every chord" }),
-          own("chord", "open"),
-          buttonKnob({ short: "New", label: "Add chord", hint: "from this one", isOff: !canAdd(), press: addChord }),
+          own("length"),
+          play("strum"),
+          own("chord"),
+          buttonKnob({ short: "New", label: "Add chord", isOff: !canAdd(), press: addChord }),
         ],
       ]
     : [
-        ...[
-          play("voices", { hint: "how many" }),
-          play("drift", { hint: chords.get().split ? "out of tune" : "voices apart" }),
-          null,
-          null,
-        ],
-        ...[null, null, play("color", { hint: "bare to rich" }), play("shade", { hint: "dark to bright" })],
-        ...[
-          play("register", { hint: "turns it over" }),
-          play("spread", { hint: "close to wide" }),
-          null,
-          play("linger", { hint: "arrives late" }),
-        ],
+        ...[play("voices"), play("drift"), null, null],
+        ...[null, null, play("color"), play("shade")],
+        ...[play("register"), play("spread"), null, play("linger")],
         ...[
           null,
-          play("strum", { hint: "one by one" }),
+          play("strum"),
           null,
           buttonKnob({
             short: "Keep",
             label: "Keep",
-            hint: "write it down",
             isOff: !isKeepable(chords.get()),
             press: keepPlay,
           }),
@@ -204,26 +193,15 @@ export const shapeKnobs = (): (SurfaceKnob | null)[] =>
 const diceKnob = (): SurfaceKnob => ({
   short: "Dice",
   label: "Dice",
-  hint: "turn for another",
   read: () => ({ text: String(chords.get().pulse.seed), fill: (chords.get().pulse.seed % 100) / 100 }),
   turn: (steps) => anotherPulse(steps < 0 ? -1 : 1),
   tap: () => (anotherPulse(1), "Another rhythm"),
 });
 /** The 16 places of Pulse: when the chords are struck, how the strikes sound, and how they meet the beat. */
 export const pulseKnobs = (): (SurfaceKnob | null)[] => [
-  ...[
-    play("hits", { hint: "in a bar" }),
-    play("cycle", { hint: "steps" }),
-    play("even", { hint: "spread out" }),
-    play("shift", { hint: "steps later" }),
-  ],
-  ...[
-    play("change", { hint: "every bar" }),
-    play("apart", { hint: "voices split" }),
-    play("ring", { hint: "how long" }),
-    play("echo", { hint: "repeats" }),
-  ],
-  ...[play("push", { hint: "before the beat" }), diceKnob(), null, null],
+  ...[play("hits"), play("cycle"), play("even"), play("shift")],
+  ...[play("change"), play("apart"), play("ring"), play("echo")],
+  ...[play("push"), diceKnob(), null, null],
   ...[null, null, muteKnob({ short: "Mute", label: "Chords", muted: chords.get().muted, setMuted }), undoKnob()],
 ];
 

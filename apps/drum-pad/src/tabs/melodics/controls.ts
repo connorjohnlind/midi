@@ -55,42 +55,39 @@ const LOWS = [24, 36, 48, 60, 72];
 /** How many bars show whether a line repeats. */
 const REPEAT_BARS = 16;
 
-const LISTEN: { value: Melody["listen"]; label: string; hint: string }[] = [
-  { value: "free", label: "no", hint: "its own rhythm" },
-  { value: "lines", label: "gap", hint: "between lines" },
+const LISTEN: { value: Melody["listen"]; label: string }[] = [
+  { value: "free", label: "no" },
+  { value: "lines", label: "gap" },
 ];
-const HARMONY: { value: Melody["harmony"]; label: string; hint: string }[] = [
-  { value: "stay", label: "stay", hint: "never move" },
-  { value: "fit", label: "fit", hint: "soften clashes" },
-  { value: "chord", label: "tone", hint: "chord notes" },
-  { value: "follow", label: "flw", hint: "go with them" },
+const HARMONY: { value: Melody["harmony"]; label: string }[] = [
+  { value: "stay", label: "stay" },
+  { value: "fit", label: "fit" },
+  { value: "chord", label: "tone" },
+  { value: "follow", label: "flw" },
 ];
-const CHANGES: { value: Melody["changes"]; label: string; hint: string }[] = [
-  { value: "notes", label: "note", hint: "only notes" },
-  { value: "rhythm", label: "hits", hint: "only the rhythm" },
-  { value: "both", label: "all", hint: "notes and rhythm" },
+const CHANGES: { value: Melody["changes"]; label: string }[] = [
+  { value: "notes", label: "note" },
+  { value: "rhythm", label: "hits" },
+  { value: "both", label: "all" },
 ];
 
-const PATH_WORDS: Record<PitchSource["path"], { label: string; hint: string }> = {
-  rise: { label: "up", hint: "low to high" },
-  fall: { label: "down", hint: "high to low" },
-  turn: { label: "turn", hint: "up and down" },
-  jumps: { label: "jump", hint: "low, high, low" },
-  walk: { label: "walk", hint: "step by step" },
-  dice: { label: "dice", hint: "anywhere" },
+const PATH_WORDS: Record<PitchSource["path"], string> = {
+  rise: "up",
+  fall: "down",
+  turn: "turn",
+  jumps: "jump",
+  walk: "walk",
+  dice: "dice",
 };
 
 const now = () => melodics.state.get().lines[chosenLines()[0]].melody;
-const aroundMiddle = (value: number, less: string, more: string) =>
-  value === MIDDLE ? "as it is" : value < MIDDLE ? less : more;
 
 type RangeId = "even" | "leash";
-const range = (id: RangeId, short: string, label: string, start: number, hint: string): SurfaceKnob =>
+const range = (id: RangeId, short: string, label: string, start: number): SurfaceKnob =>
   rangeKnob({
     short,
     label,
     start,
-    hint,
     get: () => now()[id],
     set: (value) => change(id, (melody) => ({ ...melody, [id]: value })),
   });
@@ -103,14 +100,12 @@ const draw = (kind: string, make: (melody: Melody) => Partial<SourceSettings>) =
 type SourceKnob = Omit<Parameters<typeof stepKnob>[0], "set"> & { make: (value: number) => Partial<SourceSettings> };
 const sourceKnob = ({ make, ...knob }: SourceKnob) =>
   stepKnob({ ...knob, isSilent: isOwn(), set: (value) => draw(knob.label, () => make(value)) });
-const lengths = (steps: number) =>
-  steps % STEPS ? `${steps} steps` : `${steps / STEPS} ${steps === STEPS ? "bar" : "bars"}`;
 /** A knob that turns through a list of choices. */
 function choice<Id extends "listen" | "harmony" | "changes">(
   id: Id,
   short: string,
   label: string,
-  options: { value: Melody[Id]; label: string; hint: string }[],
+  options: { value: Melody[Id]; label: string }[],
 ): SurfaceKnob {
   const at = () => options.findIndex(({ value }) => value === now()[id]);
   return stepKnob({
@@ -121,7 +116,6 @@ function choice<Id extends "listen" | "harmony" | "changes">(
     get: at,
     set: (next) => change(id, (melody) => ({ ...melody, [id]: options[next].value })),
     text: (i) => options[i].label,
-    hint: options[at()].hint,
   });
 }
 
@@ -135,7 +129,6 @@ const knobs = {
       max: MOST_PITCHES,
       get: () => sourceOf(now()).count,
       make: (count) => ({ count }),
-      hint: "then again",
     }),
   spread: () =>
     rangeKnob({
@@ -144,7 +137,6 @@ const knobs = {
       get: () => sourceOf(now()).spread,
       set: (spread) => draw("spread", () => ({ spread })),
       start: START_SPREAD,
-      hint: sourceOf(now()).spread ? "how far apart" : "one note",
       isSilent: isOwn() || isAllChosen(now()),
     }),
   path: () =>
@@ -155,8 +147,7 @@ const knobs = {
       max: PATHS.length - 1,
       get: () => PATHS.indexOf(sourceOf(now()).path),
       make: (at) => ({ path: PATHS[at] }),
-      text: (at) => PATH_WORDS[PATHS[at]].label,
-      hint: PATH_WORDS[sourceOf(now()).path].hint,
+      text: (at) => PATH_WORDS[PATHS[at]],
     }),
   each: () =>
     sourceKnob({
@@ -166,7 +157,6 @@ const knobs = {
       max: MOST_EACH,
       get: () => sourceOf(now()).each,
       make: (each) => ({ each }),
-      hint: sourceOf(now()).each === 1 ? "plays once" : "times in a row",
     }),
   hits: () => {
     const { steps } = now();
@@ -177,7 +167,6 @@ const knobs = {
       max: Math.min(MOST_HITS_A_LOOP, steps),
       get: () => now().notes.filter(({ at }) => at < steps).length,
       set: (count) => change("hits", (melody) => ({ ...withHits(melody, count), density: MIDDLE })),
-      hint: `in ${lengths(steps)}`,
     });
   },
   color: () =>
@@ -191,16 +180,14 @@ const knobs = {
           const next = { ...melody, color };
           return isDrawn(melody) ? withPitches(next, {}, harmony.chordAt(0)) : next;
         }),
-      hint: now().color === MIDDLE ? "the scale" : now().color < MIDDLE ? "chord notes" : "open notes",
       isSilent: isAllChosen(now()),
     }),
-  leash: () => range("leash", "Chng", "Change", MIDDLE, now().leash ? "every round" : "repeats"),
-  even: () => range("even", "Even", "Even", 0, now().even ? "spread out" : "as they fell"),
+  leash: () => range("leash", "Chng", "Change", MIDDLE),
+  even: () => range("even", "Even", "Even", 0),
   /** Draws it all again with the same settings. Turning back finds what was there before. */
   dice: (): SurfaceKnob => ({
     short: "Dice",
     label: "Dice",
-    hint: "draw again",
     read: () => {
       const at = sourceOf(now()).seed % DRAWS;
       return { text: String(at + 1), fill: at / DRAWS };
@@ -229,7 +216,6 @@ const knobs = {
           };
         }),
       text: (i) => String(i + 1),
-      hint: `from ${fullName(now().low)}`,
     }),
   length: () =>
     stepKnob({
@@ -239,7 +225,6 @@ const knobs = {
       max: LONGEST_CYCLE,
       get: () => now().steps,
       set: (next) => change("cycle", (melody) => resizeMelody(melody, next)),
-      hint: lengths(now().steps),
     }),
   later: () =>
     stepKnob({
@@ -250,7 +235,6 @@ const knobs = {
       start: 0,
       get: () => mod(now().shift, now().steps),
       set: (next) => change("shift", (melody) => shiftMelody(melody, next - mod(melody.shift, melody.steps))),
-      hint: now().shift ? "steps" : "on time",
     }),
   hold: () =>
     rangeKnob({
@@ -259,7 +243,6 @@ const knobs = {
       start: MIDDLE,
       get: () => now().hold ?? MIDDLE,
       set: (hold) => change("hold", (melody) => ({ ...melody, hold })),
-      hint: aroundMiddle(now().hold ?? MIDDLE, "shorter", "longer"),
     }),
   accents: () => {
     const { accents } = now();
@@ -271,7 +254,6 @@ const knobs = {
       max: steps,
       get: () => accents.filter(Boolean).length,
       set: (next) => change("accents", (melody) => ({ ...melody, accents: euclid(next, steps) })),
-      hint: accents.length ? `every ${steps} steps` : "as written",
     });
   },
 };

@@ -18,7 +18,7 @@ export const Strikes = () => {
     !velocity ? undefined : velocity >= LOUD ? "accent" : "normal";
   return (
     <div className="pulse">
-      <Lane name="Strikes" text="tap one">
+      <Lane name="Strikes">
         <StepGrid
           label="Steps the chords are struck on"
           steps={Array.from({ length: STEPS }, (_, i) => ({

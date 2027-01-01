@@ -111,7 +111,6 @@ const Field = () => {
       </div>
       <div className="field-ends" aria-hidden="true">
         <span>Straight</span>
-        <span>Up is busier</span>
         <span>Broken</span>
       </div>
     </div>
@@ -121,15 +120,9 @@ const Field = () => {
 /** The tracks that the field and its knobs write: all of them, until one is tapped to leave it as it is. */
 const Written = () => {
   const now = useValue(kit);
-  const lines = inOrder(now);
   const isHeld = (line: number) => wayOf(now.parts[line], line) === "keep";
-  const held = lines.filter(isHeld).length;
   return (
     <div className="written">
-      <p className="page-note">
-        {held ? `Plays ${lines.length - held} of ${lines.length} tracks.` : `Plays all ${lines.length} tracks.`} Tap one
-        to {held ? "hold it or let it go" : "hold it as it is"}.
-      </p>
       <Tracks
         label="Tracks it plays"
         trackAt={(track) => {

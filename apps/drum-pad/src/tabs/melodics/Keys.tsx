@@ -53,7 +53,6 @@ export const Keys = () => {
         </Button>
       </div>
       <ChordKeys step={song} />
-      <p>Light the notes the line may play over each chord. A chord with none lit plays from the knobs on Shape.</p>
     </div>
   );
 };
