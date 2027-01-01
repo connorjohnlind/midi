@@ -262,6 +262,17 @@
 }
 /* The names stand beside the pianos, in the column that names the steps on every tab. */
 @media (min-width: 800px) {
+  .half-body:has(> .loop-view.piano) {
+    grid-template-rows: 1fr;
+  }
+  .loop-view.piano {
+    display: flex;
+    flex-direction: column;
+  }
+  .pianos {
+    flex: 1;
+    align-content: space-between;
+  }
   .piano-open {
     display: grid;
     grid-template-columns: var(--lane-name) minmax(0, 1fr);
