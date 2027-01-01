@@ -234,7 +234,7 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 
 | Page      | What it is for |
 | --------- | -------------- |
-| **Shape** | A generator: a few pitches that turn over a rhythm of another length |
+| **Shape** | A generator: a few pitches that turn over a rhythm of another length. The buttons under it open the other pages |
 | **Keys**  | Which notes the line may play over each chord |
 | **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
 
@@ -464,7 +464,7 @@ chord's name goes back.
 | Page      | What it is for |
 | --------- | -------------- |
 | **Shape** | 16 knobs for the open chord, or for **Every chord** at once |
-| **Write** | Ideas, one chord at a time. A tap plays one, another keeps it |
+| **Write** | Ideas, one chord at a time. A tap plays one, and **Keep** takes it |
 | **Pulse** | When the chords are struck |
 
 | Knob of Shape    | What it does to the open chord |

@@ -51,6 +51,17 @@ const Shape = () => {
   return (
     <div className="melody-page">
       <Places name="melody" knobs={shapeKnobs()} />
+      <div className="page-row">
+        <Button type="button" variant="ghost" onClick={() => openPage({ page: "keys" })}>
+          Choose its notes
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => openPage({ page: "ideas", group: "line" })}>
+          Ideas for this line
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => openPage({ page: "ideas", group: "lines" })}>
+          Lines together
+        </Button>
+      </div>
     </div>
   );
 };
