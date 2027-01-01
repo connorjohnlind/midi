@@ -35,7 +35,7 @@ export const Cap = ({ value, size, text, color }: CapProps) => {
           strokeLinecap="round"
         />
       ))}
-      <circle cx={CENTER} cy={CENTER} r={CAP_RADIUS} fill="#26262f" stroke="#747484" strokeWidth={1} />
+      <circle cx={CENTER} cy={CENTER} r={CAP_RADIUS} fill="#26262f" stroke="#33333d" strokeWidth={1} />
       <line
         {...line(START_DEG + value * SWEEP_DEG, MARK.from, MARK.to)}
         stroke={UI.TEXT_PRIMARY}
