@@ -1,6 +1,7 @@
 import {
   barsFor,
   canKeep,
+  type Chord,
   chordIndexAt,
   chordAt,
   createChord,
@@ -188,6 +189,8 @@ let current: {
   home: number;
   perform: ReturnType<typeof createPerformance>;
 } | null = null;
+/** Whether the Bass tab plays the bass, so that the chords leave theirs out. */
+export const bassElsewhere = createValue(false);
 /** What the loop plays at a step now. */
 export function performanceAt(step: number): Performance {
   const state = chords.get();
@@ -224,7 +227,7 @@ export const chordsTake = createTake(transport, {
     );
   },
 });
-const play = createChordPlay(performanceAt);
+const play = createChordPlay((step) => ({ ...performanceAt(step), noBass: bassElsewhere.get() }));
 export const chordsPlayer = transport.add((step, at, notes) => {
   if (step < latestStep) moved = { from: 0, by: 0 };
   latestStep = step;
@@ -238,7 +241,12 @@ chordsPlayer.onChange(() => chordsPlayer.on && chordsTake.cancel());
 /** Whether the loop is what the box plays now: from here, or from the take it recorded. */
 const isHeard = () => chordsPlayer.on || chordsTake.state.get().phase !== "idle";
 // The other instruments follow the loop while it plays, from here or from the box, and the key's home chord otherwise.
+/** The chords of the Bass tab while they lead. */
+let elsewhere: ((step: number) => Chord | null) | null = null;
+export const readChordsFrom = (chordAt: typeof elsewhere) => void (elsewhere = chordAt);
 harmony.setSource((step) => {
+  const other = elsewhere?.(step);
+  if (other) return other;
   if (!isHeard()) return null;
   const performance = performanceAt(step);
   const ahead = aheadOf(performance);
@@ -253,6 +261,7 @@ function writtenIndex(index: number) {
   return trying[index] === loop[index] ? index : loop.indexOf(trying[index]);
 }
 harmony.setPlaces((step) => {
+  if (elsewhere?.(step)) return null;
   const performance = performanceAt(step);
   const ahead = aheadOf(performance);
   const { index, start, end } = chordIndexAt(performance.loop, step + ahead);

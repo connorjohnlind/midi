@@ -1,0 +1,111 @@
+# Bass tab
+
+The **Bass** tab writes the lowest line of a track, and the chords can come from it. It is a tab of its own because a bass has two jobs that no melody has: it decides what the harmony rests on, and it shares the low end with the kick.
+
+The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `bass.ts` writes the bass, and `bassChords.ts` finds chords over it.
+
+## Two layers
+
+| Layer | What it is | Speed |
+| --- | --- | --- |
+| **Ground** | The notes the bass rests on, up to 8, each with a length and, if you like, a chord over it | Slow |
+| **Figure** | The rhythm, and the notes played around the ground | Fast |
+
+- **The figure moves with the ground.** A note placed by hand is kept as a distance from the ground, so it goes along to the next one. A melody keeps its pitch instead.
+- **Each note of the ground is heard as it arrives,** whatever the knobs do. Only with Kick at 0 it can wait until just after a kick. That is how the ear knows where the harmony is. Taking that hit out by hand is the one way to silence it.
+- **One note at a time.** A slide holds a note until just after the next one starts, which is what makes a synth in mono or legato glide.
+
+## Who leads
+
+| Lead | The ground | The chords |
+| --- | --- | --- |
+| **Bass leads** | Written here | Chosen over each of its notes, or none at all |
+| **Chords lead** | The lowest notes of the Chords tab, read as they play | Written in Chords |
+
+- **The two never fight.** Only one set of chords plays, and while this tab plays, the Chords tab leaves its own bass out.
+- **To Chords** hands the chords over, and the bass follows them from then on. **Go on from these notes** takes the basses of the chords back as the ground.
+- **The other tabs hear whoever leads.** Melodics follows the chords over the bass while the bass leads and plays.
+
+## Chords over a bass
+
+The same bass note means something else under every chord. So chords are grouped by what the note is in them, not by their names:
+
+| The bass is | How it feels |
+| --- | --- |
+| The root | Settled |
+| The third | Lighter, and wants to move |
+| The fifth | Floats |
+| The seventh | Pulls down |
+| A color, such as the 9th | Open and vague |
+| Not in the chord | Two things at once |
+
+In each group, the chords whose voices move least from the chord before come first. One with notes outside the key has a dashed edge.
+
+Over the whole bass, a search goes through every chord over every note and takes the path that costs least. Each way counts the cost differently:
+
+| Way | What it looks for |
+| --- | --- |
+| Settled | The bass as the root |
+| Smooth | The least movement of the voices. With some chords already chosen, it fills the rest |
+| Floating | The bass as anything but the root |
+| One note on top | The same top note over every chord |
+| Open | Chords with no third |
+| Out of the key | Notes from outside the key in every chord |
+
+## Shape
+
+| Knob | What it does |
+| --- | --- |
+| Moves | How many notes the ground has |
+| Reach | How far from home it goes. At 0 it holds one note |
+| Way | How it goes: free, step by step, down, up, by thirds, by fifths, or always back home |
+| Dice | Another draw of the ground and the figure |
+| Around | From only the ground's own note to others around it, the fifth and the seventh first |
+| Jumps | How many hits go an octave up, those on weak steps first |
+| Lead in | Ends each note of the ground on one that leads to the next: a step, a half step, or its fifth |
+| Octave | Moves the 25 keys and the bass |
+| Hits, Even, Length | How many hits, how evenly spread, and after how many steps they start over |
+| Kick | 0 never plays with the kick, 50 doesn't listen to it, and 100 plays only with it, apart from the start of each note of the ground |
+| Hold | From short to held |
+| Slide | How many notes glide into the next |
+| Accents | How many loud steps in a bar, spread evenly |
+| Change | How much is new each round. At 0 it repeats |
+
+When the chords lead, Moves, Reach and Way rest. Kick rests while no kick plays on track 1 of Drums.
+
+## What the numbers follow
+
+Counted in sections of songs by Boards of Canada, Aphex Twin, Autechre, Thom Yorke and Radiohead, as others transcribed them:
+
+| The bass of 3,249 chords is | Share |
+| --- | --- |
+| The root | 84% |
+| The third | 10% |
+| The fifth | 4% |
+| The seventh | 2% |
+
+| The bass moves, 2,015 times, by | Share |
+| --- | --- |
+| A whole step | 28% |
+| A fourth or a fifth | 28% |
+| A minor third | 15% |
+| A half step | 11% |
+| A major third | 10% |
+| Nothing | 8% |
+| A tritone | 1% |
+
+Way at **free** moves with these shares. The groups that are rare in songs are shown as large as the common one, because they are the reason to start from the bass.
+
+## Still to find out
+
+- How slides play on a Digitone II and a Digitakt II, live and in a recording. A glide needs notes that overlap, and mono voices with portamento set to legato
+- Whether the starting values are right by ear
+- Whether four knobs for the ground are enough, or Ground needs ideas of its own
+
+## Sources
+
+- [The bassline decides most of the groove in dance music, PsyPost](https://www.psypost.org/study-basslines-are-the-most-important-factor-in-groove-and-liking-of-electronic-dance-music/)
+- [The same chords over other basses, Soundfly](https://flypaper.soundfly.com/write/songwriting-for-producers-relating-bass-lines-to-harmony/)
+- [Slide, accent and octave on a TB-303, MusicRadar](https://www.musicradar.com/news/producers-guide-roland-tb-303)
+- [Kick, octaves and long notes, Native Instruments](https://www.native-instruments.com/blogs/blog/how-to-write-a-bassline)
+- [Glide on the Digitone II, Elektronauts](https://www.elektronauts.com/t/digitone-2-glide/234367)

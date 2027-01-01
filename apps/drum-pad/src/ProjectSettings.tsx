@@ -6,6 +6,7 @@ import { ControllerSettings } from "./ControllerSettings.tsx";
 import { DeviceSelect, Tempo, TimingSelect } from "./DeviceSettings.tsx";
 import { harmony } from "./services.ts";
 import { save, saved } from "./settings.ts";
+import { bass, setBass } from "./tabs/bass/bass.ts";
 import { chords, setOutput } from "./tabs/chords/chords.ts";
 import { changeDrums, drums, OWN_CHANNELS } from "./tabs/drums/drums.ts";
 import { melodics } from "./tabs/melodics/melodics.ts";
@@ -66,6 +67,7 @@ export const ProjectSettings = () => {
       {isOpen && (
         <>
           <DrumsSettings />
+          <BassSettings />
           <MelodicsSettings />
           <ChordsSettings />
           <Group title="Controllers">
@@ -104,6 +106,16 @@ const DrumsSettings = () => {
     </Group>
   );
 };
+
+const BassSettings = () => (
+  <Group title="Bass">
+    <ChannelSelect
+      label="Bass channel"
+      value={useValue(bass).channel}
+      onValueChange={(channel) => setBass({ channel })}
+    />
+  </Group>
+);
 
 const MelodicsSettings = () => {
   const { lines } = useValue(melodics.state);

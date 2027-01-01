@@ -19,6 +19,7 @@ import { chooseTab, tab, TAB_OPTIONS, type TabName } from "./tab.ts";
 const MIX_CHANNEL = 6;
 const PLACES: Record<TabName, { short: string; color: Rgb }> = {
   drums: { short: "Drum", color: [255, 140, 40] },
+  bass: { short: "Bass", color: [90, 200, 90] },
   melodics: { short: "Melo", color: [40, 210, 190] },
   chords: { short: "Chrd", color: [140, 110, 255] },
 };
@@ -31,6 +32,7 @@ const empty = (name: TabName): Instrument => ({
 });
 const instruments: Record<TabName, Instrument> = {
   drums: empty("drums"),
+  bass: empty("bass"),
   melodics: empty("melodics"),
   chords: empty("chords"),
 };

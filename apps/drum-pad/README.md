@@ -1,6 +1,6 @@
 # midi
 
-Drums, evolving melodic lines and chords, sent as MIDI from Chrome or Brave on an Android
+Drums, bass, evolving melodic lines and chords, sent as MIDI from Chrome or Brave on an Android
 phone to the Digitakt II or Digitone II. The app sends MIDI only and makes no sound.
 
 Open it at https://midi.connorlind.com.
@@ -192,6 +192,28 @@ https://midi.connorlind.com/#chords?bpm=84&chord=C2,G3,C4,Eb4,G4:16&chord=Ab1,Ab
 - **Knobs:** the Drums knobs start off, so a link's drums play as written until you turn one.
   Every Melodics knob works on a link's melodies, which also start exactly as written.
 - **A link with a mistake opens nothing,** and the page says what is wrong with it.
+
+## Bass
+
+One line, one note at a time, on its own channel. The rules are in [`design/bass.md`](../../design/bass.md).
+
+The strip at the top of the drawing is the **ground**: the notes the bass rests on, as wide as they are long, each with the chord
+over it. Tap one to open and hear it. Under it is one bar of the bass as it is heard, then the kick and the bass in steps.
+
+- **Tap** an empty place to add a note, and a note to take it out. **Drag** a note to move it, or its end to
+  change its length. Your notes have a small diamond and move with the ground.
+- **A line between two notes** is a slide. Set the sound on the box to mono, with portamento that glides only
+  between notes that overlap.
+- **Bass leads** writes the ground here, and the chords are chosen over it. **Chords lead** makes the bass follow
+  the Chords tab.
+- **Dice** draws another bass with the same knobs, **Clear** takes out the notes you placed, and **To Chords** puts the chords in the
+  Chords tab, once every note has one.
+
+| Page       | What it is for |
+| ---------- | -------------- |
+| **Shape**  | Where the bass goes, what it plays around that, its rhythm and its touch |
+| **Ground** | The notes it rests on by hand: a keyboard for each, and its length |
+| **Chords** | Chords over one note, in rows by what the note is in them, or over the whole bass. A tap plays one, another keeps it |
 
 ## Melodics
 

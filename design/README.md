@@ -6,6 +6,7 @@ holds different workflows that paint onto it.**
 | Tab | Canvas |
 | --- | --- |
 | Drums | Rows of steps with no fixed instrument |
+| Bass | The notes it rests on with their chords, one bar as a piano roll, and a row of steps for the kick and the bass |
 | Melodics | An overview of every line, one bar of the chosen line as a piano roll, and a row of steps for each line |
 | Chords | The chord chart over three pianos of 25 keys |
 
@@ -15,7 +16,7 @@ holds different workflows that paint onto it.**
 - **No menus between you and the music.** Choices stay visible, one tap away. Settings can use menus.
 - **Each tab stands alone.** Make one part, record it into the box, and move on.
 
-Designs for the [Melodics](melodics.md) and [Chords](chords.md) tabs, with a mock of Chords
+Designs for the [Bass](bass.md), [Melodics](melodics.md) and [Chords](chords.md) tabs, with a mock of Chords
 and the code that makes a clip of each of its ideas.
 
 | Folder | Holds |

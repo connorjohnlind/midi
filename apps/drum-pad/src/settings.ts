@@ -1,6 +1,7 @@
 import type { ControllerSetup, Key } from "@connorjohnlind/midi";
 import type { SavedBeat } from "./tabs/drums/state.ts";
 import type { OldDrums } from "./tabs/drums/oldSet.ts";
+import type { SavedBass } from "./tabs/bass/bass.ts";
 import type { SavedMelodics } from "./tabs/melodics/saved.ts";
 
 const SETTINGS_KEY = "drum-pad";
@@ -35,6 +36,8 @@ export type Settings = OldDrums &
     /** An earlier version saved another shape, which `readMelodics` reads too. */
     melodics: SavedMelodics;
     melodicsTakeBars: number;
+    bass: SavedBass;
+    bassTakeBars: number;
     /** The channel of a MIDI keyboard, or 0 for any on an input of its own. */
     keyboardChannel: number;
     /** The Chords tab decides its shape. */

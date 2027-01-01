@@ -5,7 +5,7 @@ import { save, saved, type Settings } from "./settings.ts";
 export const TAKE_BARS = [1, 2, 4, 8];
 
 /** How long a take is, saved under `key`. */
-export function createTakeBars(key: "drumsTakeBars" | "melodicsTakeBars") {
+export function createTakeBars(key: "drumsTakeBars" | "melodicsTakeBars" | "bassTakeBars") {
   const read = ({ [key]: bars }: Settings) => (bars && TAKE_BARS.includes(bars) ? bars : 4);
   const bars = createValue(read(saved));
   bars.onChange((next) => save(key, next));

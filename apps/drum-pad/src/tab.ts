@@ -3,6 +3,7 @@ import { save, saved } from "./settings.ts";
 
 export const TAB_OPTIONS = [
   { value: "drums", label: "Drums" },
+  { value: "bass", label: "Bass" },
   { value: "melodics", label: "Melodics" },
   { value: "chords", label: "Chords" },
 ] as const;
