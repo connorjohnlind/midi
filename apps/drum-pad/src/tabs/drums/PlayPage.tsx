@@ -5,7 +5,7 @@ import { knobsChanged } from "../../surface.ts";
 import { writeKnobs } from "./controls.ts";
 import { inOrder, kit } from "./state.ts";
 import "./play.css";
-import { beatAt, setWriter } from "./writer.ts";
+import { beatAt, setWriter, toggleHeld, wayOf } from "./writer.ts";
 
 const COLUMNS = 8;
 const ROWS = 6;
@@ -117,11 +117,45 @@ const Field = () => {
   );
 };
 
+/** The tracks that the field and its knobs write: all of them, until one is tapped to leave it as it is. */
+const Written = () => {
+  const now = useValue(kit);
+  const lines = inOrder(now).map((line) => ({
+    line,
+    track: now.parts[line].pad + 1,
+    isOn: wayOf(now.parts[line], line) !== "keep",
+  }));
+  const held = lines.filter(({ isOn }) => !isOn).length;
+  return (
+    <div className="written">
+      <p className="page-note">
+        {held ? `Plays ${lines.length - held} of ${lines.length} tracks.` : `Plays all ${lines.length} tracks.`} Tap one
+        to {held ? "hold it or let it go" : "hold it as it is"}.
+      </p>
+      <div className="tracks" role="group" aria-label="Tracks it plays">
+        {lines.map(({ line, track, isOn }) => (
+          <button
+            key={line}
+            type="button"
+            className="used"
+            aria-pressed={isOn}
+            aria-label={`Play track ${track}`}
+            onClick={() => toggleHeld(line)}
+          >
+            {track}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 /** Beats under a finger, and the knobs they are written from. */
 export const PlayPage = () => {
   useValue(knobsChanged);
   return (
     <div className="page">
+      <Written />
       <Field />
       <Places knobs={writeKnobs()} name="write" />
     </div>

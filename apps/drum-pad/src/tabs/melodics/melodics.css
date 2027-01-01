@@ -320,8 +320,45 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.touch-keys .keyboard {
+/* A keyboard for each chord, under the dots of its scale. */
+.chord-keys {
+  display: grid;
+  gap: 2px;
+}
+.chord-key {
+  display: grid;
+  grid-template-columns: var(--lane-name) minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+.chord-key > button {
+  height: var(--keyboard-height);
+  padding: 0 !important;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: 600 12px/1.2 var(--font-sans);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.chord-key.now > button {
+  color: var(--accent);
+}
+.chord-key.now .keyboard {
+  border-color: var(--accent);
+}
+.chord-keys {
+  --keyboard-height: 64px;
+}
+.chord-keys:has(> :only-child) {
   --keyboard-height: 120px;
+}
+.chord-key .tone.white {
+  background: color-mix(in srgb, var(--accent) 18%, var(--white-key));
+}
+.chord-key .tone.black {
+  background: color-mix(in srgb, var(--accent) 22%, #0a0a10);
 }
 @media (min-width: 800px) {
   /* The knobs use the whole height of the card. */
@@ -337,8 +374,14 @@
   .roll-names {
     font-size: 12px;
   }
-  .touch-keys .keyboard {
-    --keyboard-height: 400px;
+  .chord-keys {
+    --keyboard-height: 80px;
+  }
+  .chord-keys:has(> :nth-child(5)) {
+    --keyboard-height: 48px;
+  }
+  .chord-keys:has(> :only-child) {
+    --keyboard-height: 240px;
   }
   .moves-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));

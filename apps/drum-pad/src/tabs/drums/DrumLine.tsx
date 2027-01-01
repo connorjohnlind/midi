@@ -1,8 +1,8 @@
-import { livingBar, type LivingHit, placeInLoop, STEPS, type Why } from "@connorjohnlind/midi";
+import { livingBar, type LivingHit, STEPS, type Why } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { Lane } from "../../components.tsx";
 import { labelOf } from "./drums.ts";
-import { barNow, choose, kit, tap } from "./state.ts";
+import { barNow, choose, kit, passAt, tap } from "./state.ts";
 
 export const WHYS: Record<Why, { label: string; words: string }> = {
   home: { label: "Pattern", words: "from the pattern" },
@@ -12,11 +12,9 @@ export const WHYS: Record<Why, { label: string; words: string }> = {
   cut: { label: "Cut", words: "cut" },
   tap: { label: "By hand", words: "by hand" },
 };
-const MOST_ROWS = 4;
-
 /**
- * One line as it plays, 16 steps to a row. A line longer than a bar shows all its bars. The color says why a hit is
- * there, and its height how loud it is.
+ * One line as it plays: as many squares as it has steps, 16 to a row, from where it starts over. The color says why a
+ * hit is there, and its height how loud it is.
  */
 export const DrumLine = ({ index, current }: { index: number; current: number | null }) => {
   const now = useValue(kit);
@@ -24,10 +22,7 @@ export const DrumLine = ({ index, current }: { index: number; current: number | 
   const { muted } = parts[index];
   const length = beat.lengths[index];
   const name = labelOf(parts[index]);
-  const bar = barNow(now);
-  const rows = Math.min(MOST_ROWS, Math.ceil(length / STEPS));
-  // The row of its loop that plays now keeps its place among the others.
-  const from = Math.max(0, bar - Math.floor(placeInLoop(beat, index, bar, 0) / STEPS));
+  const steps = passAt(now, index, current ?? 0);
   return (
     <Lane
       name={name}
@@ -36,20 +31,16 @@ export const DrumLine = ({ index, current }: { index: number; current: number | 
       onChoose={() => choose(index)}
     >
       <div className={muted ? "drum-line muted" : "drum-line"} role="group" aria-label={`Steps of ${name}`}>
-        {Array.from({ length: rows }, (_, row) =>
-          livingBar(beat, from + row)[index].map((hit, step) => (
-            <Square
-              key={`${row} ${step}`}
-              hit={hit}
-              place={placeInLoop(beat, index, from + row, step)}
-              label={`${name}, step ${row * STEPS + step + 1}`}
-              isNow={step === current && from + row === bar}
-              startsOver={length % STEPS !== 0}
-              hasDot={beat.taps[index][placeInLoop(beat, index, from + row, step)] !== undefined}
-              onTap={() => tap(index, from + row, step)}
-            />
-          )),
-        )}
+        {steps.map(({ bar, step }, place) => (
+          <Square
+            key={place}
+            hit={livingBar(beat, bar)[index][step]}
+            label={`${name}, step ${place + 1}`}
+            isNow={step === current && bar === barNow(now)}
+            hasDot={beat.taps[index][place] !== undefined}
+            onTap={() => tap(index, bar, step)}
+          />
+        ))}
       </div>
     </Lane>
   );
@@ -57,17 +48,15 @@ export const DrumLine = ({ index, current }: { index: number; current: number | 
 
 type SquareProps = {
   hit: LivingHit | null;
-  place: number;
   label: string;
   isNow: boolean;
-  startsOver: boolean;
   hasDot: boolean;
   onTap: () => void;
 };
-const Square = ({ hit, place, label, isNow, startsOver, hasDot, onTap }: SquareProps) => (
+const Square = ({ hit, label, isNow, hasDot, onTap }: SquareProps) => (
   <button
     type="button"
-    className={`${isNow ? "now" : ""}${startsOver && !place ? " again" : ""}`}
+    className={isNow ? "now" : undefined}
     aria-pressed={hit !== null}
     aria-label={`${label}, ${hit ? WHYS[hit.why].words : "silent"}`}
     onClick={onTap}

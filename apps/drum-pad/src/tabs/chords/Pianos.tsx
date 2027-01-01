@@ -1,5 +1,5 @@
-import { identify, moveVoice, VOICES } from "@connorjohnlind/midi";
-import { buildDegreeByPitchClass, Button, useValue } from "@connorjohnlind/ui";
+import { moveVoice, VOICES } from "@connorjohnlind/midi";
+import { Button, useValue } from "@connorjohnlind/ui";
 import { useRef, useState } from "react";
 import { useIsOn, useIsWide, useSongStep } from "../../hooks.ts";
 import { Keyboard, type KeyMark } from "../../Keyboard.tsx";
@@ -18,6 +18,7 @@ import {
   togglePin,
   writeHeard,
 } from "./chords.ts";
+import { degreesOf } from "./degrees.ts";
 import { isShown, shiftWindow, windowFor } from "./keys.ts";
 import { soundingAt } from "./player.ts";
 import { type DrawingProps, moveTo } from "./views.tsx";
@@ -57,7 +58,7 @@ type FrameProps = {
   isOpen: boolean;
   onOpen: () => void;
   onShift: (octaves: number) => void;
-  /** Notes the 25 keys can't show, named beside the piano. */
+  /** Notes the 25 keys can't show. An arrow says where they are. */
   outside?: { below: string; above: string };
   above?: React.ReactNode;
   /** Draws the keys, closed or open. */
@@ -79,6 +80,7 @@ const Frame = ({ name, low, isOpen, onOpen, onShift, outside, above, children }:
       </button>
     );
   }
+  const hidden = [outside?.below, outside?.above].filter(Boolean).join(" ") || undefined;
   return (
     <div className="piano-open">
       <div className="piano-head">
@@ -86,12 +88,10 @@ const Frame = ({ name, low, isOpen, onOpen, onShift, outside, above, children }:
         <span>
           {fullName(low)} to {fullName(low + KEYS - 1)}
         </span>
-        {outside && (outside.below || outside.above) && (
-          <span>
-            {outside.below && `← ${outside.below} `}
-            {outside.above && `${outside.above} →`}
-          </span>
-        )}
+        <i title={hidden}>
+          {outside?.below && "←"}
+          {outside?.above && "→"}
+        </i>
         {[-1, 1].map((by) => (
           <Button
             key={by}
@@ -110,13 +110,6 @@ const Frame = ({ name, low, isOpen, onOpen, onShift, outside, above, children }:
     </div>
   );
 };
-
-/** The names of a chord's notes as `Piano` writes them, counted from its root. */
-function degreesOf(notes: number[]) {
-  const { root } = identify(notes);
-  const has = (...steps: number[]) => notes.some((note) => steps.includes((note - root + 120) % 12));
-  return buildDegreeByPitchClass(root % 12, has(10, 11), has(3) && !has(4), has(3, 4));
-}
 
 /** What Melodics plays, over the notes of the chord that is due. */
 const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => {

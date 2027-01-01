@@ -30,16 +30,3 @@ button.step {
   border-radius: 50%;
   background: var(--text-primary);
 }
-/* Where the line starts over. */
-.step.start {
-  position: relative;
-}
-.step.start::before {
-  position: absolute;
-  z-index: 1;
-  inset: calc(var(--step-gap) / 2) auto calc(var(--step-gap) / 2) calc(var(--step-gap) / 2);
-  width: 2px;
-  border-radius: 1px;
-  background: #7dd3fc;
-  content: "";
-}

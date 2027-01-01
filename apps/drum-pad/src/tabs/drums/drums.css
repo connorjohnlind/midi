@@ -93,10 +93,6 @@
   height: 8px;
   border-radius: 2px;
 }
-/* Where a line shorter than the bar starts over. */
-.drum-line .again span {
-  box-shadow: inset 2px 0 0 #6fd3ff;
-}
 /* The pages of the right card. */
 .drum-controls > [role="radiogroup"] button,
 .drum-controls > [role="group"] button {

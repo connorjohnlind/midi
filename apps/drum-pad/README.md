@@ -75,9 +75,8 @@ knobs choose the same line as its name on the left does. An empty button adds a 
 | **Patterns**  | Try common figures of a genre one after the other, and send each part to the line you want |
 
 **Tap a square** to write a hit, an accent or a ghost, or to silence one. It stays at its place in the
-line, whatever the knobs do, and has a dot. Tap it again to let go of it. A line longer than a bar shows
-a row for each bar, up to four. A blue edge shows where a line of an odd length starts over, and the
-colors say why each hit is there.
+line, whatever the knobs do, and has a dot. Tap it again to let go of it. A line has exactly
+as many squares as steps, 16 to a row, so one of 11 steps shows 11. The colors say why each hit is there.
 
 | Knob of a line | What it does |
 | -------------- | ------------ |
@@ -95,6 +94,9 @@ colors say why each hit is there.
 
 **New hits** draws the line again so that it moves the way it did: a line on the backbeat gets another
 backbeat, and a busy one stays busy. **New beat** does it for every line.
+
+**Play writes every track at once.** Tap a track's number over the field to hold that one as it is while the
+rest change, and tap it again to let it go.
 
 **Play and Anchor write whole beats from rules,** and nothing in them is a stored pattern. Slide over the
 field: further right the beat breaks up, and further up it gets busier. Each square shows the beat it
@@ -201,7 +203,8 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 - **Tap** an empty place to add a note, and a note to take it out. **Drag** a note to move it, or
   its end to change its length. A note you place gets a small diamond and never moves by itself.
 - **A note drawn as an outline** was added by a change. Tap it to make it yours.
-- **The rows of squares** show where all four lines play. Tap a name to open that line, and a square
+- **The rows of squares** show where all four lines play, with as many squares as a line has steps. One
+  longer than a bar shows the 16 that play. Tap a name to open that line, and a square
   to add or take out a hit.
 - **Dice** draws the line again with the same knobs, **Keep** makes the round that plays the one the
   next ones start from, and **Undo** goes back up to 40 changes.
@@ -209,7 +212,7 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 | Page      | What it is for |
 | --------- | -------------- |
 | **Shape** | A generator: a few pitches that turn over a rhythm of another length |
-| **Keys**  | Your own pitches. With **Give it notes**, tap up to eight in order, and the line turns them over its rhythm. With **Play along**, a key writes a note where the song is, or at the cursor while nothing plays |
+| **Keys**  | Your own pitches. With **Give it notes**, tap up to eight in order, and the line turns them over its rhythm. With **Play along**, a key writes a note where the song is, or on the chord you play it over while nothing plays |
 | **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
 
 | Knob of Shape          | What it does |
@@ -227,6 +230,10 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 | Hold, Accents          | From short to held, and how many loud hits over their own loop |
 | Change                 | How much is new each round. At 0 the line repeats |
 | Listens                | Keeps to its own rhythm, or between the hits of the other lines |
+
+**Keys has a 25-key keyboard for each chord of the loop.** The chord's notes are tinted and numbered from its
+root, and a dot above marks each note of its scale. Tap a chord's name to hear it. While the chords play, the
+one that sounds is outlined.
 
 A MIDI keyboard connected to the phone or computer plays the Keys page while it is open. If it arrives
 through the box's port, choose its channel under **MIDI keyboard** under Channels.
@@ -413,8 +420,8 @@ While the loop plays, the Melodics tab follows its chords, muted or not.
 - **The numbers on the keys** count from the chord's root, such as 1, ♭3 and 5.
 - **Melody** lights what the Melodics tab plays, brighter on a note of the chord. The numbers mark
   the chord's notes, so you can play along.
-- **The octave follows the selected chord.** − and + move it until you select another. A note
-  past the 25 keys is named beside the range, and always sounds where it was written.
+- **The octave follows the selected chord.** − and + move it until you select another. An arrow
+  beside the piano's name says that a note lies past the 25 keys. It always sounds where it was written.
 - **While the loop plays,** the pianos show what sounds, except on the Write page.
 
 ### Pages

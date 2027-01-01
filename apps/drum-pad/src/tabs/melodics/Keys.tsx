@@ -1,23 +1,10 @@
 import { mod, STEPS } from "@connorjohnlind/midi";
-import { buildScaleDegreeByPitchClass, Button, Toggle, useValue } from "@connorjohnlind/ui";
+import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useIsOn, useSongStep } from "../../hooks.ts";
-import { Keyboard } from "../../Keyboard.tsx";
 import { fullName } from "../../keyLayout.ts";
-import { harmony } from "../../services.ts";
-import {
-  fedPitches,
-  feed,
-  mostFed,
-  moveCursor,
-  NEW_LENGTHS,
-  otherRhythm,
-  pressKey,
-  setTools,
-  tools,
-} from "./actions.ts";
+import { ChordKeys } from "./ChordKeys.tsx";
+import { fedPitches, feed, mostFed, moveCursor, NEW_LENGTHS, otherRhythm, setTools, tools } from "./actions.ts";
 import { melodics, melodicsPlayer, soundingAt, soundsIn } from "./melodics.ts";
-
-const OCTAVE = 12;
 
 const MODES = [
   { value: "feed", label: "Give it notes" },
@@ -25,16 +12,14 @@ const MODES = [
 ];
 
 /**
- * 25 keys for your own notes. They give a line its pitches, which turn over the rhythm it has, or write notes where the
+ * 25 keys for each chord, to play your own notes over it. They give a line its pitches, which turn over the rhythm it has, or write notes where the
  * song is. A MIDI keyboard does the same while this page is open.
  */
 export const Keys = () => {
   const { line, cursor, length, keys } = useValue(tools);
   const isFeed = keys === "feed";
   const { melody } = useValue(melodics.state).lines[line];
-  const { root } = useValue(harmony.key);
   const step = useSongStep(useIsOn(melodicsPlayer));
-  const degrees = buildScaleDegreeByPitchClass(root);
   const sounding = step === null ? null : soundingAt(line, step);
   const bar = Math.floor((step ?? cursor) / STEPS);
   const fed = fedPitches(melody);
@@ -90,16 +75,7 @@ export const Keys = () => {
           </Button>
         </header>
       )}
-      <Keyboard
-        low={melody.low}
-        label={`Keys from ${fullName(melody.low)}`}
-        marks={[...heard].map((note) => ({
-          note,
-          label: degrees[note % OCTAVE],
-          className: note === sounding?.note ? "on full" : "on",
-        }))}
-        onPress={pressKey}
-      />
+      <ChordKeys notes={[...heard]} sounding={sounding?.note} />
       {isFeed ? (
         <div className="fed-tools">
           <Button type="button" variant="ghost" onClick={otherRhythm}>
@@ -124,7 +100,7 @@ export const Keys = () => {
           ? fed.length
             ? `Your ${fed.length} ${fed.length === 1 ? "note turns" : "notes turn"} over the rhythm this line has. Tap one above to take it out.`
             : "Tap the notes you want, in the order you want. The line plays them over the rhythm it has."
-          : "A note you play here stays: no knob, idea or change moves it."}
+          : "A note you play here stays: no knob, idea or change moves it. While nothing plays, it goes to the chord you play it over."}
       </p>
     </div>
   );

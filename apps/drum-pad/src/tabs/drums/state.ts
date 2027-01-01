@@ -49,6 +49,8 @@ export type DrumPart = {
   muted: boolean;
   /** How Play and Anchor write it. Without one, it follows from the place of the line. */
   way?: WriterRow["way"];
+  /** Whether it stays as it is when a beat is written, whatever its way. */
+  isHeld?: boolean;
   chaos?: number;
   /** Its place among the lines that are written. The lowest is the anchor. */
   rank?: number;
@@ -145,6 +147,22 @@ export function keepKit() {
 let lastStep = -2;
 /** The bar of the beat that plays, or that is shown while nothing does. */
 export const barNow = ({ first, shown } = kit.get()) => first + shown;
+
+/**
+ * When each step of a line plays, in the time through its loop that is under way at a step of the bar. What would be
+ * before the round began is taken from the next time through.
+ */
+export function passAt(now: DrumsNow, line: number, step: number): { bar: number; step: number }[] {
+  const { beat, first } = now;
+  const bar = barNow(now);
+  const length = beat.lengths[line];
+  const start = bar * STEPS + step - placeInLoop(beat, line, bar, step);
+  return Array.from({ length }, (_, place) => {
+    let at = start + place;
+    while (at < first * STEPS) at += length;
+    return { bar: Math.floor(at / STEPS), step: at % STEPS };
+  });
+}
 
 /** Moves to a step of the song, and gives the bar of the beat that plays there. */
 export function arrive(step: number): number {

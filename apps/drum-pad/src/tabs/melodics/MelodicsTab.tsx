@@ -1,5 +1,5 @@
 import { type LineId, MOST_LINES, STEPS } from "@connorjohnlind/midi";
-import { Button, type StepLevel, Toggle, useValue } from "@connorjohnlind/ui";
+import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { BarsSelect, Lane, MuteButton } from "../../components.tsx";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { harmony } from "../../services.ts";
@@ -18,7 +18,6 @@ import {
   melodicsTake,
   past,
   soundsIn,
-  startsIn,
   takeBars,
   takeSteps,
   trying,
@@ -112,32 +111,34 @@ export const MelodicsTab = () => {
   );
 };
 
-/** Where one line starts its notes in a bar, over the others, so their gaps can be seen. */
+/**
+ * Where one line starts its notes, over the others, so their gaps can be seen. It has as many squares as the line has
+ * steps. A line longer than a bar shows the 16 that play.
+ */
 const Hits = ({ id, bar, step }: { id: LineId; bar: number; step: number | null }) => {
   const { line } = useValue(tools);
   const { melody, muted } = melodics.state.get().lines[id];
-  const sounds = new Map(soundsIn(id, bar).map((sound) => [sound.step - bar * STEPS, sound]));
-  const starts = startsIn(melody, bar);
-  const levelOf = (at: number): StepLevel | undefined => {
-    const sound = sounds.get(at);
-    return sound && (sound.isAdded ? "soft" : sound.accent ? "accent" : "normal");
-  };
+  const isHere = step !== null && Math.floor(step / STEPS) === bar;
+  const now = isHere ? step : bar * STEPS;
+  const place = now % melody.steps;
+  const from = place - (place % STEPS);
+  const start = now - place + from;
   return (
     <Lane name={LINE_NAMES[id]} text={`${melody.steps} steps`} isChosen={id === line} onChoose={() => chooseLine(id)}>
       <StepGrid
         label={LINE_NAMES[id]}
         muted={muted}
-        current={step === null || Math.floor(step / STEPS) !== bar ? null : step % STEPS}
-        steps={Array.from({ length: STEPS }, (_, at) => {
-          const sound = sounds.get(at);
+        current={isHere ? step - start : null}
+        steps={Array.from({ length: Math.min(STEPS, melody.steps - from) }, (_, i) => {
+          const at = start + i;
+          const sound = soundsIn(id, Math.floor(at / STEPS)).find((each) => each.step === at);
           return {
-            level: levelOf(at),
-            label: `Step ${at + 1}`,
-            isStart: starts.includes(at),
+            level: sound && (sound.isAdded ? "soft" : sound.accent ? "accent" : "normal"),
+            label: `Step ${from + i + 1}`,
             hasDot: sound && !sound.isAdded && melody.notes[sound.index].pinned,
           };
         })}
-        onTap={(at) => tapStep(id, bar * STEPS + at)}
+        onTap={(i) => tapStep(id, start + i)}
       />
     </Lane>
   );

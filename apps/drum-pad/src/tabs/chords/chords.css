@@ -204,8 +204,14 @@
 .piano-head strong {
   color: var(--text-primary);
 }
-.piano-head span:last-of-type {
+.piano-head span {
+  white-space: nowrap;
+}
+/* Always there, so that an arrow that comes or goes moves nothing. */
+.piano-head i {
   flex: 1;
+  color: var(--accent);
+  font-style: normal;
 }
 .piano-head button {
   width: 36px;
@@ -294,8 +300,18 @@
   .piano-open .piano-head strong {
     font-size: 12px;
   }
-  .piano-open .piano-head > :not(button) {
+  .piano-open .piano-head > span {
+    grid-row: 2;
     grid-column: 1 / -1;
+  }
+  .piano-open .piano-head > strong,
+  .piano-open .piano-head > i {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+  .piano-open .piano-head > i {
+    font-size: 12px;
+    justify-self: end;
   }
   .piano-open .piano-head button {
     width: auto;

@@ -16,7 +16,7 @@ import {
 import { takeBars } from "./drums.ts";
 import { type DrumPart, type DrumsNow, edit, kit } from "./state.ts";
 
-export const wayOf = ({ way }: DrumPart, line: number) => way ?? behaviorAt(line);
+export const wayOf = ({ way, isHeld }: DrumPart, line: number) => (isHeld ? "keep" : (way ?? behaviorAt(line)));
 export const chaosOf = (part: DrumPart, line: number) => part.chaos ?? CHAOS_START[wayOf(part, line)];
 const rankOf = ({ rank }: DrumPart, line: number) => rank ?? line;
 /** The lines by who comes first. The first is the anchor, and each fits around the ones before it. */
@@ -80,7 +80,15 @@ export const writeOther = () => write({ writer: { ...kit.get().writer, seed: new
 const changePart = (line: number, part: Partial<DrumPart>) =>
   kit.get().parts.map((own, i) => (i === line ? { ...own, ...part } : own));
 /** Changes how a line moves. Its chaos goes to where that usually starts. */
-export const setWay = (line: number, way: Behavior) => write({ parts: changePart(line, { way, chaos: undefined }) });
+export const setWay = (line: number, way: Behavior) =>
+  write({ parts: changePart(line, { way, chaos: undefined, isHeld: false }) });
+/** Leaves a line as it is when a beat is written, or writes it again the way it moved before. */
+export function toggleHeld(line: number) {
+  const part = kit.get().parts[line];
+  if (wayOf(part, line) !== "keep") return write({ parts: changePart(line, { isHeld: true }) });
+  const way = part.way === "keep" ? undefined : part.way;
+  write({ parts: changePart(line, { isHeld: false, way }) });
+}
 export const setChaos = (line: number, chaos: number) => write({ parts: changePart(line, { chaos }) }, `chaos ${line}`);
 const ranked = (order: number[], parts = kit.get().parts) =>
   parts.map((part, line) => ({ ...part, rank: order.indexOf(line) }));

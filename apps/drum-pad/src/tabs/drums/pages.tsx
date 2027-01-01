@@ -253,6 +253,8 @@ const PAGES = {
   Patterns: PatternsPage,
 };
 type PageName = keyof typeof PAGES;
+/** The pages where it matters which track is open. The others work on all of them. */
+const OF_ONE_TRACK: PageName[] = ["Shape", "Anchor", "Chaos", "Patterns"];
 /** The page that is open. It stays when you look at another tab. */
 const page = createValue<PageName>("Shape");
 
@@ -265,12 +267,15 @@ export const DrumPages = () => {
       <Toggle
         options={Object.keys(PAGES).map((value) => ({ value, label: value }))}
         value={name}
-        onValueChange={(next) => page.set(next as PageName)}
+        onValueChange={(next) => {
+          moving.set(false);
+          page.set(next as PageName);
+        }}
         ariaLabel="Page of controls"
         uniformWidth
         fullWidth
       />
-      <Tracks />
+      {OF_ONE_TRACK.includes(name) && <Tracks />}
       <Page />
     </section>
   );

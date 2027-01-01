@@ -7,8 +7,6 @@ export type Step = {
   label?: string;
   /** Marks a step written by hand. */
   hasDot?: boolean;
-  /** Marks where the line starts over. */
-  isStart?: boolean;
 };
 
 type StepGridProps = {
@@ -25,10 +23,10 @@ export const StepGrid = ({ label, steps, current, muted = false, onTap }: StepGr
   const Square = onTap ? "button" : "div";
   return (
     <div className="step-grid" role={onTap ? "group" : "img"} aria-label={label} style={{ opacity: muted ? 0.4 : 1 }}>
-      {steps.map(({ level, label: name, hasDot, isStart }, step) => (
+      {steps.map(({ level, label: name, hasDot }, step) => (
         <Square
           key={step}
-          className={isStart ? "step start" : "step"}
+          className="step"
           {...(onTap && {
             type: "button",
             "aria-label": name,
