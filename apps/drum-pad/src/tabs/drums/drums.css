@@ -1,29 +1,13 @@
 .drum-lines {
   gap: 14px;
 }
-/* The mute and the bin stand at the right of every track. On a phone they are over its steps, which keep the whole width. */
-.drum-lines .lane {
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 8px;
-}
-.drum-lines .drum-line {
-  grid-row: 2;
-  grid-column: 1 / -1;
-}
-.drum-lines .lane-name {
-  align-self: stretch;
-}
-.drum-lines .lane-name small {
-  display: inline;
-  margin-left: 8px;
-}
+/* The mute and the bin of a track, as quiet as its name, muted or not. */
 .lane-tools {
   display: flex;
-  gap: 8px;
 }
-.lane-tools button {
-  width: 40px;
-  min-height: 32px !important;
+.lane-tools .icon-button {
+  min-height: 0 !important;
+  color: var(--text-secondary) !important;
 }
 .drum-line {
   display: grid;
@@ -247,26 +231,76 @@
     font-size: 11px;
   }
 }
-@media (min-width: 800px) {
+/* On a phone they follow the name, over the steps, which keep the whole width. */
+@media (max-width: 799.98px) {
+  /* The page scrolls instead. */
+  .drum-lines {
+    overflow: visible;
+  }
   .drum-lines .lane {
-    grid-template-columns: var(--lane-name) minmax(0, 1fr) auto;
-    gap: 8px;
+    grid-template-columns: auto 1fr;
+    gap: 6px 10px;
   }
   .drum-lines .drum-line {
-    grid-area: auto;
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
+  .drum-lines .lane-name {
+    position: relative;
+    align-self: stretch;
+    overflow: visible;
+  }
+  /* After the buttons, so that they stay put when it comes and goes. */
   .drum-lines .lane-name small {
-    display: block;
-    margin: 0;
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 64px + var(--step-gap));
+    translate: 0 -50%;
   }
   .lane-tools {
-    gap: 4px;
+    gap: var(--step-gap);
+  }
+  .lane-tools button {
+    width: 22px;
+    height: 20px;
+    border-radius: 5px !important;
+  }
+  .lane-tools .icon {
+    width: 12px;
+    height: 12px;
+  }
+  /* As small as a step, with room around it for a finger. */
+  .lane-tools button::after,
+  .drum-lines .lane-name::after {
+    position: absolute;
+    inset: -9px -6px -6px;
+    content: "";
+  }
+  /* The two of them stand as close as the steps, so neither reaches over the other. */
+  .lane-tools button:first-child::after {
+    right: -2px;
+  }
+  .lane-tools button:last-child::after {
+    left: -2px;
+  }
+}
+@media (min-width: 800px) {
+  .pattern-list {
+    grid-template-columns: repeat(2, calc(50cqw - 2px));
+  }
+  .drum-lines .lane {
+    grid-template-columns: var(--lane-name) minmax(0, 1fr) auto;
+  }
+  .drum-lines .drum-line {
     align-self: center;
+  }
+  .lane-tools {
+    align-self: center;
+    gap: 4px;
   }
   .lane-tools button {
     width: 26px;
     height: 24px;
-    min-height: 0 !important;
   }
   .drum-lines {
     gap: clamp(10px, 2dvh, 18px);

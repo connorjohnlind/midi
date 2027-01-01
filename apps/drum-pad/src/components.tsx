@@ -8,7 +8,7 @@ const CHANNELS = Array.from({ length: 16 }, (_, i) => ({ value: i + 1, label: St
 
 const SPEAKER = "M2 6h2.5L8 3v10L4.5 10H2z";
 export const SPEAKER_ON = `${SPEAKER}M10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.3 6.3 0 0 1 0 9`;
-export const SPEAKER_OFF = `${SPEAKER}m10 6 4 4m0-4-4 4`;
+export const SPEAKER_OFF = `${SPEAKER}M10.5 6l4 4m0-4-4 4`;
 
 /** Starts and stops one instrument. */
 export const PlayButton = ({ player }: { player: Player }) => {
