@@ -39,10 +39,14 @@ drums.onChange(({ channel, firstNote, pads }) => {
   save("drumPads", pads);
 });
 
-export const labelOf = ({ name, pad }: DrumPart) => name || `Track ${pad + 1}`;
+export const labelOf = ({ name, pad }: DrumPart) => (name ? `${pad + 1} ${name}` : `Track ${pad + 1}`);
 export const setMuted = (line: number, muted: boolean) => setPart(line, { muted });
-export function setPad(line: number, pad: number) {
-  const { name } = kit.get().parts[line];
+/** Sends a line to another track. One that was there takes its place. */
+export function moveTo(line: number, pad: number) {
+  const { parts } = kit.get();
+  const { name, pad: from } = parts[line];
+  const other = parts.findIndex((part) => part.pad === pad);
+  if (other >= 0) setPart(other, { pad: from });
   setPart(line, { pad });
   if (name) changeDrums({ pads: { ...drums.get().pads, [name]: pad } });
 }

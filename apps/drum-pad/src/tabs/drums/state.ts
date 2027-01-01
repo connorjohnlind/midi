@@ -1,13 +1,12 @@
 /** The drums as they are now: the lines, what they play, and everything a person can do to them. */
 import {
-  ACCENT,
+  amountOf,
   type Chain,
   changeAt,
   createValue,
   drawLine,
   type Figure,
   GENRES,
-  GHOST,
   HIT,
   keepBar,
   LINE_START,
@@ -28,6 +27,7 @@ import {
   rulesOf,
   STEPS,
   WAYS,
+  weave,
   withLine,
   withoutLine,
 } from "@connorjohnlind/midi";
@@ -206,16 +206,26 @@ export function setPart(line: number, part: Partial<DrumPart>) {
   keepKit();
 }
 
-/** Adds an empty line, on the first track that no other line plays. */
-export function addLine() {
+/** Adds an empty line on a track, or on the first one that no other line plays. */
+export function addLine(track?: number) {
   const { parts } = kit.get();
   if (parts.length >= MOST_DRUM_LINES) return;
-  const pad = Array.from({ length: PADS }, (_, i) => i).find((i) => !parts.some((part) => part.pad === i)) ?? 0;
+  const isFree = (pad: number) => !parts.some((part) => part.pad === pad);
+  const pad = track ?? Math.max(0, Array.from({ length: PADS }, (_, i) => i).findIndex(isFree));
   edit((beat, bar) => withLine(beat, bar, Array<number>(STEPS).fill(0)), "", {
     parts: [...parts, { name: "", pad, muted: false }],
     chosen: parts.length,
   });
 }
+/** Opens the line that plays a track, and adds one when none does. */
+export function chooseTrack(pad: number) {
+  const line = kit.get().parts.findIndex((part) => part.pad === pad);
+  if (line < 0) addLine(pad);
+  else choose(line);
+}
+/** The lines in the order of their tracks. */
+export const inOrder = ({ parts } = kit.get()) =>
+  parts.map((_, line) => line).sort((a, b) => parts[a].pad - parts[b].pad);
 export function removeLine(line = kit.get().chosen) {
   const { parts, goes, chosen } = kit.get();
   if (parts.length < 2) return;
@@ -290,32 +300,102 @@ export const clear = (line?: number) =>
 
 // Steps
 
-/** How loud a tap writes. */
-export const PENS = { hit: HIT, accent: ACCENT, ghost: GHOST };
-export type Pen = keyof typeof PENS;
-export const pen = createValue<Pen>("hit");
+/** The step that was tapped last, by its place in the loop of its line. */
+const touched = createValue<{ line: number; place: number } | null>(null);
+const write = (line: number, taps: Record<number, number>, what = "") =>
+  edit((own, at) => changeAt(own, at, { taps: replaced(own.taps, line, () => taps) }), what, { chosen: line });
 
-/**
- * Writes a step by hand, or gives it back to the line when it was. A plain tap on a hit silences it, and the other
- * pens change how loud it is. It stays wherever the line plays that step.
- */
+/** Writes a hit by hand or takes it out, and gives the step back to the line on the next tap. It stays where it is put. */
 export function tap(line: number, bar: number, step: number) {
   const { beat } = kit.get();
   const place = placeInLoop(beat, line, bar, step);
   const { [place]: written, ...others } = beat.taps[line];
   const plays = livingBar(beat, bar)[line][step] !== null;
-  const velocity = PENS[pen.get()];
-  const next =
-    written === 0 || written === velocity
-      ? undefined
-      : written === undefined && plays && velocity === HIT
-        ? 0
-        : velocity;
-  const taps = next === undefined ? others : { ...others, [place]: next };
-  edit((own, at) => changeAt(own, at, { taps: replaced(own.taps, line, () => taps) }), "", { chosen: line });
+  write(line, written === undefined ? { ...others, [place]: plays ? 0 : HIT } : others);
+  touched.set({ line, place });
+}
+/** How loud the last tapped step of the open line is, or null when there is none to change. */
+export function levelNow(): number | null {
+  const { beat, chosen } = kit.get();
+  const at = touched.get();
+  if (at?.line !== chosen || at.place >= beat.lengths[chosen]) return null;
+  return beat.taps[chosen][at.place] ?? beat.home[chosen][at.place];
+}
+export function setLevel(velocity: number) {
+  const at = touched.get();
+  if (levelNow() === null || !at) return;
+  write(at.line, { ...kit.get().beat.taps[at.line], [at.place]: velocity }, `level ${at.line} ${at.place}`);
 }
 
 // Knobs for all lines
+
+/** What every line has of its own and one knob moves in all of them. */
+export type SharedValue = "amount" | "even" | "drop" | "accent" | "ghosts" | "late";
+const ownOf = (beat: LivingBeat, id: SharedValue) =>
+  beat.values.map((values, line) => (id === "amount" ? amountOf(beat, line) : values[id]));
+/** The lines the knobs for all lines move, without empty ones while another plays. */
+const movedNow = ({ values, home }: LivingBeat) => {
+  const reached = values.flatMap(({ chaos }, line) => (chaos ? [line] : []));
+  const busy = reached.filter((line) => home[line].some(Boolean) || values[line].amount !== null);
+  return busy.length ? busy : reached;
+};
+const middleOf = (list: number[]) => list.reduce((sum, each) => sum + each, 0) / Math.max(1, list.length);
+/** Where the lines were before a knob for all of them began to turn, so that turning back brings them back. */
+let turning: { id: SharedValue; before: number[]; lines: number[]; after: LineValues[] } | null = null;
+function turnNow(id: SharedValue) {
+  const { beat } = kit.get();
+  if (turning?.id !== id || turning.after !== beat.values)
+    turning = { id, before: ownOf(beat, id), lines: movedNow(beat), after: beat.values };
+  return turning;
+}
+/** Where all the lines are with one of their values, on average. */
+export function sharedNow(id: SharedValue) {
+  const { beat } = kit.get();
+  const own = ownOf(beat, id);
+  return middleOf(
+    (turning?.id === id && turning.after === beat.values ? turning.lines : movedNow(beat)).map((line) => own[line]),
+  );
+}
+/** Moves a value of all the lines. What sets them apart stays, and only goes as the knob nears an end. */
+export function setShared(id: SharedValue, to: number) {
+  const now = turnNow(id);
+  const middle = middleOf(now.lines.map((line) => now.before[line]));
+  const moved = (own: number) =>
+    to <= middle ? (middle ? (own * to) / middle : 0) : own + ((1 - own) * (to - middle)) / (1 - middle);
+  setAll(id, (line) => (now.lines.includes(line) ? moved(now.before[line]) : undefined));
+  turning = { ...now, after: kit.get().beat.values };
+}
+/** Puts a value of all the lines back where it does nothing. */
+export const resetShared = (id: SharedValue) => {
+  const lines = movedNow(kit.get().beat);
+  setAll(id, (line) => (lines.includes(line) ? LINE_START[id] : undefined));
+};
+const setAll = (id: SharedValue, valueOf: (line: number) => number | null | undefined) =>
+  edit((beat, bar) => {
+    const values = beat.values.map((own, line) => {
+      const value = valueOf(line);
+      return value === undefined ? own : { ...own, [id]: value };
+    });
+    return reshape(beat, bar, { values });
+  }, `all ${id}`);
+
+/** Starts the lines later, each where it meets the fewest hits of the others, so that they fill each other's gaps. */
+export function interlock() {
+  const { beat } = kit.get();
+  const lines = movedNow(beat);
+  const shifts = weave(
+    lines.map((line) => beat.home[line].map(Boolean)),
+    "apart",
+  );
+  edit((own, bar) =>
+    reshape(own, bar, {
+      values: own.values.map((each, line) => {
+        const at = lines.indexOf(line);
+        return at < 0 ? each : { ...each, turn: mod(each.turn + shifts[at], own.lengths[line]) };
+      }),
+    }),
+  );
+}
 
 /** Turns a knob. When they are off, only this one comes on, so the change starts from the pattern as it is. */
 export function setKnob(name: LivingKnob, value: number) {
@@ -351,26 +431,33 @@ export function toggleLoop() {
 
 // Reactions
 
-export const MOST_CHAINS = 4;
+/** How many reactions there are. One that counts to 0 is off. */
+export const CHAINS = 4;
 const setChains = (chains: Chain[], what = "") => {
   const next = { knobs: kit.get().isPlain ? OFF : kit.get().knobs, isPlain: false };
   edit((beat, bar) => changeAt(beat, bar, { chains, rules: rulesNow(next) }), what, next);
 };
-const chainsNow = () => kit.get().beat.chains;
+/** All the reactions, with the ones that are off. */
+export function chainsNow({ beat, parts } = kit.get()): Chain[] {
+  const lines = parts.length;
+  return Array.from(
+    { length: CHAINS },
+    (_, i) => beat.chains[i] ?? { line: i % lines, every: 0, target: (i + 1) % lines, then: THENS[i % THENS.length] },
+  );
+}
 /** Changes a reaction. A line can't react to itself, so choosing the other one swaps them. */
 export function setChain(index: number, part: Partial<Chain>) {
   const own = chainsNow()[index];
   const next = { ...own, ...part };
   if (next.line === next.target) [next.line, next.target] = [own.target, own.line];
-  setChains(replaced(chainsNow(), index, () => next));
+  setChains(
+    replaced(chainsNow(), index, () => next),
+    `chain ${index}`,
+  );
 }
-export function addChain() {
-  const { parts, chosen } = kit.get();
-  if (chainsNow().length >= MOST_CHAINS || parts.length < 2) return;
-  setChains([...chainsNow(), { line: chosen ? 0 : 1, every: 3, target: chosen, then: "roll" }]);
-}
-export const removeChain = (index: number) => setChains(chainsNow().filter((_, i) => i !== index));
-export const COUNTS = [1, 2, 3, 4, 5, 6, 7, 9, 11, 13];
+export const clearChains = () => setChains([]);
+/** How many hits set a reaction off. */
+export const COUNTS = [0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 13];
 export const THENS: Chain["then"][] = ["hit", "roll", "skip", "jump"];
 /** Two or three reactions between lines that play something. */
 export function surpriseChains() {
@@ -385,7 +472,7 @@ export function surpriseChains() {
       return {
         line: any(from.filter((line) => line !== target)),
         target,
-        every: any(COUNTS.slice(1)),
+        every: any(COUNTS.slice(2)),
         then: any(THENS),
       };
     }),
@@ -410,7 +497,7 @@ export function pick(kind: number, genre: number, at: number) {
   edit(
     (beat, bar) => {
       const figure = beat.figure.map((own, line) => (isPainted(line) ? patterns[place][to.indexOf(line)] : own));
-      const clean = { length: null, amount: null, turn: 0, even: 0, drop: 0, accent: 0.5, late: 0, roll: 0 };
+      const clean = { length: null, amount: null, turn: 0, even: 0, drop: 0, accent: 0.5, late: 0, roll: 0, ghosts: 0 };
       // A painted line starts on beat 1, and what was written on it by hand goes with the old hits.
       const over = {
         ...beat,

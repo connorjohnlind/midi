@@ -7,7 +7,7 @@ import { bpm, swing } from "../src/services.ts";
 import { chords, chordsPlayer, undo } from "../src/tabs/chords/chords.ts";
 import { kit, setKnob as setDrumKnob } from "../src/tabs/drums/state.ts";
 import { edit, melodics, soundsIn, takeBars } from "../src/tabs/melodics/melodics.ts";
-import { drumsPlayer, setPad } from "../src/tabs/drums/drums.ts";
+import { drumsPlayer, moveTo } from "../src/tabs/drums/drums.ts";
 
 const DRUM_LINK = "#drums?bpm=122&swing=58&BD=1,5,9,13&CP=5:110,13:1";
 const CHORD_LINK = "#chords?bpm=84&chord=C2,G3,C4,Eb4,G4&chord=Ab1,Ab3,C4,F%234,G4:8";
@@ -109,7 +109,7 @@ test("every drum gets a line of its own, on the track chosen for it before", () 
   const parts = () => kit.get().parts.map(({ name, pad }) => `${name} ${pad + 1}`);
   openLink("#drums?BD=1&SD=5&CP=5:110&Zap=3");
   assert.deepEqual(parts(), ["Kick 9", "Snare 11", "Clap 12", "Zap 1"]);
-  setPad(0, 2);
+  moveTo(0, 2);
   openLink("#drums?CP=1&BD=1");
   assert.deepEqual(parts(), ["Clap 12", "Kick 3"]);
   putBack();

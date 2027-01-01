@@ -2,6 +2,7 @@
 import {
   amountOf,
   buttonKnob,
+  type Chain,
   homeAt,
   LINE_START,
   lineRepeats,
@@ -9,31 +10,39 @@ import {
   type LineValues,
   type LivingKnob,
   LONGEST_LINE,
+  muteKnob,
   rangeKnob,
+  type Part,
   stepKnob,
   type SurfaceKnob,
-  WAYS,
   type WovenLine,
 } from "@connorjohnlind/midi";
 import { setControllerPage } from "../../controller.ts";
 import { swing } from "../../services.ts";
 import { registerSurface } from "../../surface.ts";
-import { drums, drumsPlayer, drumsTake, labelOf, setMuted, setPad } from "./drums.ts";
+import { drums, drumsPlayer, drumsTake, labelOf, setMuted } from "./drums.ts";
 import {
-  addLine,
   canUndo,
+  chainsNow,
   choose,
+  COUNTS,
+  inOrder,
+  interlock,
   keepHeard,
   kit,
+  levelNow,
   newBeat,
   newHits,
-  PADS,
+  resetShared,
   ROUND_BARS,
+  setChain,
   setKnob,
+  setLevel,
+  setShared,
   setValues,
-  setWay,
-  toggleKnobs,
-  toggleLoop,
+  sharedNow,
+  type SharedValue,
+  THENS,
   undo,
 } from "./state.ts";
 
@@ -41,7 +50,7 @@ const percent = (value: number) => String(Math.round(value * 100));
 
 // The open line
 
-type PlainValue = "even" | "drop" | "accent" | "late" | "roll" | "chaos";
+type PlainValue = "even" | "drop" | "accent" | "late" | "roll" | "ghosts" | "chaos";
 const valueKnob = (id: PlainValue, short: string, label: string, hint: string): SurfaceKnob => {
   const line = kit.get().chosen;
   return rangeKnob({
@@ -54,9 +63,9 @@ const valueKnob = (id: PlainValue, short: string, label: string, hint: string): 
     text: percent,
   });
 };
-/** What shapes the open line. */
+/** What shapes the open line: its steps, its touch, its life, and what it is. */
 export function lineKnobs(): SurfaceKnob[] {
-  const { chosen: line, beat } = kit.get();
+  const { chosen: line, beat, parts } = kit.get();
   const length = beat.lengths[line];
   const hits = () => Math.round(amountOf(kit.get().beat, line) * kit.get().beat.lengths[line]);
   const set = (values: Partial<LineValues>, what: string) => setValues(line, values, `${line} ${what}`);
@@ -98,22 +107,51 @@ export function lineKnobs(): SurfaceKnob[] {
       set: (turn) => set({ turn }, "turn"),
       start: 0,
     }),
+    valueKnob("drop", "Drop", "Drop", "leaves out"),
+    valueKnob("accent", "Accn", "Accent", "contrast"),
+    valueKnob("late", "Late", "Late", "behind"),
+    valueKnob("roll", "Roll", "Rolls", "repeats"),
+    valueKnob("ghosts", "Ghst", "Ghosts", "soft hits"),
+    levelKnob(),
+    valueKnob("chaos", "Chao", "Chaos", "can move it"),
     rangeKnob({
       short: "Swng",
       label: "Swing",
-      hint: "all lines",
+      hint: "all tracks",
       get: swing.get,
       set: swing.set,
       start: 0,
       text: percent,
     }),
-    valueKnob("drop", "Drop", "Drop", "leaves out"),
-    valueKnob("accent", "Accn", "Accent", "contrast"),
-    valueKnob("late", "Late", "Late", "behind"),
-    valueKnob("roll", "Roll", "Rolls", "repeats"),
-    valueKnob("chaos", "Chao", "Chaos", "can move it"),
+    stepKnob({
+      short: "Trck",
+      label: "Track",
+      min: 1,
+      max: parts.length,
+      get: () => inOrder().indexOf(kit.get().chosen) + 1,
+      set: (at) => choose(inOrder()[at - 1]),
+      text: () => String(kit.get().parts[kit.get().chosen].pad + 1),
+      hint: "open",
+    }),
+    { ...muteKnob(partOf(line)), label: "Mute" },
+    buttonKnob({ short: "New", label: "New hits", press: () => newHits() }),
+    undoKnob(),
   ];
 }
+/** How loud the step is that was tapped last. */
+function levelKnob(): SurfaceKnob {
+  const level = levelNow();
+  return rangeKnob({
+    short: "Step",
+    label: "Step",
+    hint: level === null ? "tap one first" : "how loud",
+    isSilent: level === null,
+    get: () => (levelNow() ?? 0) / LOUDEST,
+    set: (value) => setLevel(Math.round(value * LOUDEST)),
+    text: (value) => (levelNow() === null ? "–" : String(Math.round(value * LOUDEST))),
+  });
+}
+const LOUDEST = 127;
 
 // Every line at once
 
@@ -131,9 +169,20 @@ const valueOf = (name: LivingKnob) => {
   const { knobs, isPlain } = kit.get();
   return isPlain ? 0 : knobs[name];
 };
-/** The knobs that take the pattern apart. */
-export const chaosKnobs = (): SurfaceKnob[] =>
-  LIVING_KNOBS.map((name) =>
+const sharedKnob = (id: SharedValue, short: string, label: string, hint: string): SurfaceKnob =>
+  rangeKnob({
+    short,
+    label,
+    hint,
+    get: () => sharedNow(id),
+    set: (value) => setShared(id, value),
+    reset: () => resetShared(id),
+    hasStart: true,
+    text: percent,
+  });
+/** What moves every line: how the pattern comes apart, and below it what each line has of its own, all together. */
+export const chaosKnobs = (): SurfaceKnob[] => [
+  ...LIVING_KNOBS.map((name) =>
     rangeKnob({
       ...KNOB_NAMES[name],
       get: () => valueOf(name),
@@ -141,7 +190,64 @@ export const chaosKnobs = (): SurfaceKnob[] =>
       start: 0,
       text: (value) => (value ? percent(value) : "off"),
     }),
-  );
+  ),
+  sharedKnob("amount", "Hits", "Hits", "fewer, more"),
+  sharedKnob("even", "Even", "Even", "spread out"),
+  sharedKnob("drop", "Drop", "Drop", "leaves out"),
+  sharedKnob("accent", "Accn", "Accent", "contrast"),
+  sharedKnob("ghosts", "Ghst", "Ghosts", "soft hits"),
+  buttonKnob({ short: "Gaps", label: "Gaps", hint: "interlock", press: interlock }),
+  buttonKnob({ short: "New", label: "New beat", press: newBeat }),
+  buttonKnob({ short: "Keep", label: "Keep bar", press: keepHeard }),
+];
+
+// Reactions
+
+const THEN_WORDS: Record<Chain["then"], string> = { hit: "hits", roll: "rolls", skip: "rests", jump: "restarts" };
+/** One reaction to a row, read from left to right. */
+export const reactKnobs = (): SurfaceKnob[] =>
+  chainsNow().flatMap((chain, i) => {
+    const now = () => chainsNow()[i];
+    const isOff = !chain.every;
+    const line = (id: "line" | "target", short: string, label: string): SurfaceKnob =>
+      stepKnob({
+        short,
+        label,
+        hint: "track",
+        isSilent: isOff,
+        min: 0,
+        max: kit.get().parts.length - 1,
+        get: () => inOrder().indexOf(now()[id]),
+        set: (at) => setChain(i, { [id]: inOrder()[at] }),
+        text: (at) => String(kit.get().parts[inOrder()[at]].pad + 1),
+      });
+    return [
+      line("line", `Whn${i + 1}`, "When"),
+      stepKnob({
+        short: `Hit${i + 1}`,
+        label: "Hits",
+        hint: isOff ? "never" : chain.every === 1 ? "every time" : "times",
+        min: 0,
+        max: COUNTS.length - 1,
+        start: 0,
+        get: () => Math.max(0, COUNTS.indexOf(now().every)),
+        set: (at) => setChain(i, { every: COUNTS[at] }),
+        text: (at) => (at ? String(COUNTS[at]) : "off"),
+      }),
+      line("target", `The${i + 1}`, "Then"),
+      stepKnob({
+        short: `Doe${i + 1}`,
+        label: "Does",
+        isSilent: isOff,
+        min: 0,
+        max: THENS.length - 1,
+        get: () => THENS.indexOf(now().then),
+        set: (at) => setChain(i, { then: THENS[at] }),
+        text: () => "",
+        hint: THEN_WORDS[chain.then],
+      }),
+    ];
+  });
 
 /** A line as All lines shapes it. */
 function wovenLine(i: number): WovenLine {
@@ -160,67 +266,23 @@ function wovenLine(i: number): WovenLine {
   };
 }
 
-const openName = () => labelOf(kit.get().parts[kit.get().chosen]);
 const undoKnob = () => buttonKnob({ short: "Undo", label: "Undo", isOff: !canUndo.get(), press: undo });
 
+const partOf = (i: number): Part => {
+  const part = kit.get().parts[i];
+  return {
+    short: `Tr${part.pad + 1}`,
+    label: labelOf(part),
+    muted: part.muted,
+    setMuted: (next) => setMuted(i, next),
+    line: wovenLine(i),
+  };
+};
+
 registerSurface("drums", {
-  core() {
-    const { parts, chosen } = kit.get();
-    return [
-      ...lineKnobs(),
-      stepKnob({
-        short: "Line",
-        label: "Line",
-        min: 1,
-        max: parts.length,
-        get: () => kit.get().chosen + 1,
-        set: (line) => choose(line - 1),
-        text: openName,
-        tap() {
-          const { muted } = kit.get().parts[chosen];
-          setMuted(chosen, !muted);
-          return `${openName()} ${muted ? "on" : "muted"}`;
-        },
-      }),
-      stepKnob({
-        short: "Trck",
-        label: "Track",
-        min: 1,
-        max: PADS,
-        get: () => kit.get().parts[chosen].pad + 1,
-        set: (track) => setPad(chosen, track - 1),
-      }),
-      buttonKnob({ short: "New", label: "New hits", press: () => newHits() }),
-      buttonKnob({ short: "Add", label: "Add line", press: addLine }),
-      buttonKnob({ short: "Keep", label: "Keep bar", press: keepHeard }),
-      undoKnob(),
-    ];
-  },
-  write: () => [
-    ...chaosKnobs(),
-    ...WAYS.map(({ name }, way) => buttonKnob({ short: name.slice(0, 4), label: name, press: () => setWay(way) })),
-    buttonKnob({
-      short: "Knob",
-      label: "Knobs",
-      isChosen: !kit.get().isPlain,
-      press() {
-        toggleKnobs();
-        return kit.get().isPlain ? "As written" : "Knobs on";
-      },
-    }),
-    buttonKnob({ short: "Loop", label: "Loop", isChosen: kit.get().isLoop, press: toggleLoop }),
-    buttonKnob({ short: "New", label: "New beat", press: newBeat }),
-    buttonKnob({ short: "Keep", label: "Keep bar", press: keepHeard }),
-    undoKnob(),
-  ],
-  parts: () =>
-    kit.get().parts.map((part, i) => ({
-      short: part.name ? part.name.slice(0, 4) : `Tr${part.pad + 1}`,
-      label: labelOf(part),
-      muted: part.muted,
-      setMuted: (next) => setMuted(i, next),
-      line: wovenLine(i),
-    })),
+  core: lineKnobs,
+  write: chaosKnobs,
+  parts: () => inOrder().map(partOf),
   player: drumsPlayer,
   take: drumsTake,
   sources: [drums, kit, canUndo, swing],

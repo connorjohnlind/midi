@@ -1,5 +1,4 @@
 import {
-  type Chain,
   chainRound,
   createValue,
   GENRES,
@@ -10,255 +9,143 @@ import {
   WAYS,
 } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
-import { Chips, useLineChoices } from "./Chips.tsx";
-import { chaosKnobs, lineKnobs } from "./controls.ts";
-import { labelOf, setMuted, setPad, takeBars } from "./drums.ts";
-import { TogetherPage } from "./TogetherPage.tsx";
+import { Chips, moving, Tracks, useLineChoices } from "./Chips.tsx";
+import { chaosKnobs, lineKnobs, reactKnobs } from "./controls.ts";
+import { labelOf, takeBars } from "./drums.ts";
 import {
-  addChain,
+  chainsNow,
   clear,
-  COUNTS,
+  clearChains,
   kit,
-  MOST_CHAINS,
-  newBeat,
-  newHits,
-  PADS,
   pick,
   type Reach,
   reachNow,
-  removeChain,
   removeLine,
   sendPart,
-  setChain,
-  setPart,
   setReach,
   setWay,
   surpriseChains,
-  THENS,
   toggleKnobs,
   toggleLoop,
 } from "./state.ts";
 
-/** Everything about the line you tapped. */
+/** Everything about the open track. */
 const LinePage = () => {
   useValue(knobsChanged);
   const { parts, chosen } = useValue(kit);
-  const part = parts[chosen];
+  const isMoving = useValue(moving);
   return (
     <div className="page">
-      <div className="line-title">
-        <input
-          aria-label="Name of this line"
-          placeholder="Name"
-          value={part.name}
-          maxLength={12}
-          onChange={(event) => setPart(chosen, { name: event.target.value })}
-        />
-        <div className="line-track" role="group" aria-label="The track it plays">
-          <button
-            type="button"
-            aria-label="Track before"
-            disabled={!part.pad}
-            onClick={() => setPad(chosen, part.pad - 1)}
-          >
-            −
-          </button>
-          <span>Track {part.pad + 1}</span>
-          <button
-            type="button"
-            aria-label="Next track"
-            disabled={part.pad === PADS - 1}
-            onClick={() => setPad(chosen, part.pad + 1)}
-          >
-            +
-          </button>
-        </div>
-        <Button type="button" variant="ghost" aria-pressed={part.muted} onClick={() => setMuted(chosen, !part.muted)}>
-          {part.muted ? "Muted" : "Mute"}
-        </Button>
-      </div>
-      <Places knobs={lineKnobs()} name={`line ${chosen}`} isLarge />
+      <Places knobs={lineKnobs()} name={`line ${chosen}`} />
       <div className="page-row">
-        <Button type="button" variant="ghost" onClick={() => newHits()}>
-          New hits
+        <Button type="button" variant="ghost" aria-pressed={isMoving} onClick={() => moving.set(!isMoving)}>
+          {isMoving ? "Tap a track" : "Move to"}
         </Button>
         <Button type="button" variant="ghost" onClick={() => clear(chosen)}>
           Clear
         </Button>
         <Button type="button" variant="ghost" disabled={parts.length < 2} onClick={() => removeLine()}>
-          Remove line
+          Remove
         </Button>
       </div>
     </div>
   );
 };
 
-/** Draws hits for the whole kit, and takes them apart while they play. */
+/** Takes the whole kit apart while it plays. */
 const ChaosPage = () => {
   useValue(knobsChanged);
   const { isPlain, isLoop, parts, chosen } = useValue(kit);
-  const name = labelOf(parts[chosen]);
+  const track = `track ${parts[chosen].pad + 1}`;
   return (
     <div className="page">
-      <div className="page-row">
-        <Button type="button" variant="ghost" onClick={newBeat}>
-          New beat
-        </Button>
-        <Button type="button" variant="ghost" aria-pressed={!isPlain} onClick={toggleKnobs}>
-          {isPlain ? "Knobs off" : "Knobs on"}
-        </Button>
-        <Button type="button" variant="ghost" aria-pressed={isLoop} onClick={toggleLoop}>
-          Loop
-        </Button>
-      </div>
       <Chips
-        label="Lines the knobs reach"
+        label="Tracks the knobs reach"
         columns={3}
         options={[
-          { value: "all", label: "Every line" },
-          { value: "only", label: `Only ${name}`, isOff: parts.length < 2 },
-          { value: "but", label: `All but ${name}`, isOff: parts.length < 2 },
+          { value: "all", label: "Every track" },
+          { value: "only", label: `Only ${track}`, isOff: parts.length < 2 },
+          { value: "but", label: `All but ${track}`, isOff: parts.length < 2 },
         ]}
         value={reachNow()}
         onChoose={(reach) => setReach(reach as Reach)}
       />
-      <Places knobs={chaosKnobs()} name="chaos" isLarge />
+      <Places knobs={chaosKnobs()} name="chaos" />
       <div className="page-row" role="group" aria-label="Places to start from">
         {WAYS.map(({ name }, way) => (
           <Button key={name} type="button" variant="ghost" onClick={() => setWay(way)}>
             {name}
           </Button>
         ))}
+        <Button type="button" variant="ghost" aria-pressed={!isPlain} onClick={toggleKnobs}>
+          {isPlain ? "Off" : "On"}
+        </Button>
+        <Button type="button" variant="ghost" aria-pressed={isLoop} onClick={toggleLoop}>
+          Loop
+        </Button>
       </div>
     </div>
   );
 };
 
-const THEN_WORDS: Record<Chain["then"], { label: string; words: string }> = {
-  hit: { label: "Answers", words: "answers" },
-  roll: { label: "Rolls", words: "rolls" },
-  skip: { label: "Rests", words: "rests" },
-  jump: { label: "Starts over", words: "starts over" },
-};
-/** Makes one line set off another. */
+/** Lines that set each other off. It is for finding hits nobody would place, so it starts with a surprise. */
 const ReactPage = () => {
-  const { parts, beat, isPlain } = useValue(kit);
-  const [open, setOpen] = useState(0);
-  const lines = useLineChoices();
-  const { chains } = beat;
-  const at = Math.min(open, chains.length - 1);
-  const chain = chains[at];
-  const sentence = ({ line, every, target, then }: Chain) =>
-    `${every === 1 ? "Every hit" : `Every ${every} hits`} of ${labelOf(parts[line])}, ${labelOf(parts[target])} ${THEN_WORDS[then].words}`;
+  useValue(knobsChanged);
+  const { parts } = useValue(kit);
+  const isOn = chainsNow().some(({ every }) => every);
   return (
     <div className="page">
-      <div className="chain-list">
-        {chains.map((each, i) => (
-          <div key={i} className={isPlain ? "chain off" : "chain"}>
-            <button type="button" aria-pressed={i === at} onClick={() => setOpen(i)}>
-              {sentence(each)}
-            </button>
-            <button type="button" aria-label="Remove this reaction" onClick={() => removeChain(i)}>
-              ×
-            </button>
-          </div>
-        ))}
-        {!chains.length && (
-          <p className="page-note">One line counts the hits of another, and does something each time.</p>
-        )}
-        {chains.length > 0 && isPlain && <p className="page-note">The knobs are off, and reactions with them.</p>}
-      </div>
       <div className="page-row">
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={chains.length >= MOST_CHAINS || parts.length < 2}
-          onClick={() => {
-            addChain();
-            setOpen(chains.length);
-          }}
-        >
-          Add reaction
-        </Button>
-        <Button type="button" variant="ghost" disabled={parts.length < 2} onClick={surpriseChains}>
+        <Button type="button" disabled={parts.length < 2} onClick={surpriseChains}>
           Surprise me
         </Button>
+        <Button type="button" variant="ghost" disabled={!isOn} onClick={clearChains}>
+          All off
+        </Button>
       </div>
-      {chain && <Round chain={chain} />}
-      {chain && (
-        <div className="chain-form">
-          <Chips
-            label="When"
-            showsLabel
-            options={lines}
-            value={chain.line}
-            onChoose={(line) => setChain(at, { line })}
-          />
-          <Chips
-            label="Hits"
-            showsLabel
-            columns={5}
-            options={COUNTS.map((value) => ({ value, label: String(value) }))}
-            value={chain.every}
-            onChoose={(every) => setChain(at, { every })}
-          />
-          <Chips
-            label="Then"
-            showsLabel
-            options={lines}
-            value={chain.target}
-            onChoose={(target) => setChain(at, { target })}
-          />
-          <Chips
-            label="It"
-            showsLabel
-            columns={2}
-            options={THENS.map((value) => ({ value, label: THEN_WORDS[value].label }))}
-            value={chain.then}
-            onChoose={(then) => setChain(at, { then })}
-          />
-        </div>
-      )}
+      <Places knobs={reactKnobs()} name="react" />
+      <Rounds />
     </div>
   );
 };
 
-/** One whole round of a reaction: the hits that are counted over the ones they set off, and how much to record. */
-const Round = ({ chain }: { chain: Chain }) => {
-  const { beat, first, parts } = useValue(kit);
+/** Where every reaction lands over the 8 bars its count lasts, and how much to record. */
+const Rounds = () => {
+  const { beat, first } = useValue(kit);
   const taken = useValue(takeBars);
-  const { hits, cues, bars } = chainRound(beat, chain, first);
-  const sets = new Set(cues);
-  if (!cues.length)
-    return (
-      <p className="page-note">
-        {labelOf(parts[chain.line])} doesn’t hit {chain.every} times in 8 bars, so this never comes.
-      </p>
-    );
+  const rounds = chainsNow().map((chain) => (chain.every ? chainRound(beat, chain, first) : null));
+  const bars = Math.max(0, ...rounds.map((round) => (round?.cues.length ? round.bars : 0)));
   return (
     <div className="round">
-      <svg viewBox="0 0 128 18" preserveAspectRatio="none" aria-hidden="true">
-        {Array.from({ length: 8 }, (_, bar) => (
-          <rect key={bar} className="bar" x={bar * STEPS + 0.25} width={STEPS - 0.5} height={18} />
-        ))}
-        {hits.map((at) => (
-          <rect key={at} className={sets.has(at) ? "set" : ""} x={at + 0.1} y={2} width={0.9} height={6} />
-        ))}
-        {cues.map((at) => (
-          <rect key={at} className="reacts" x={at + 1} y={10} width={2.4} height={6} />
-        ))}
+      <svg viewBox="0 0 128 32" preserveAspectRatio="none" aria-hidden="true">
+        {rounds.flatMap((round, y) => [
+          ...Array.from({ length: 8 }, (_, bar) => (
+            <rect
+              key={`${y} ${bar}`}
+              className="bar"
+              x={bar * STEPS + 0.25}
+              y={y * 8 + 1}
+              width={STEPS - 0.5}
+              height={6}
+            />
+          )),
+          ...(round?.cues ?? []).map((at) => (
+            <rect key={`${y} at ${at}`} className="reacts" x={at + 1} y={y * 8 + 1} width={2.4} height={6} />
+          )),
+        ])}
       </svg>
       <p className="page-note">
-        {cues.length} {cues.length === 1 ? "time" : "times"} in 8 bars, then the count starts over.{" "}
-        {taken < bars ? (
+        {!bars ? (
+          "Each row is one reaction: when a track has hit so many times, another one does something."
+        ) : taken < bars ? (
           <button type="button" onClick={() => takeBars.set(bars)}>
             Record {bars} bars to catch all of it
           </button>
         ) : (
-          `Recording ${taken} ${taken === 1 ? "bar catches" : "bars catches"} all of it.`
+          `Where each one lands in 8 bars. Recording ${taken} ${taken === 1 ? "bar catches" : "bars catches"} all of it.`
         )}
       </p>
     </div>
@@ -297,7 +184,7 @@ const PatternsPage = () => {
       />
       {own.length === 1 ? (
         <p className="page-note">
-          Goes on <strong>{labelOf(parts[chosen])}</strong>, the line that is open. Tap another name to change it.
+          Goes on <strong>{labelOf(parts[chosen])}</strong>, the one that is open.
         </p>
       ) : (
         <div className="sends">
@@ -360,7 +247,6 @@ const PAGES = {
   Chaos: ChaosPage,
   React: ReactPage,
   Patterns: PatternsPage,
-  Together: TogetherPage,
 };
 type PageName = keyof typeof PAGES;
 /** The page that is open. It stays when you look at another tab. */
@@ -380,6 +266,7 @@ export const DrumPages = () => {
         uniformWidth
         fullWidth
       />
+      <Tracks />
       <Page />
     </section>
   );

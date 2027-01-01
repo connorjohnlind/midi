@@ -106,7 +106,7 @@ type RangeOptions = {
   text?: (value: number) => string;
   /** How many clicks it takes from 0 to 1. */
   clicks?: number;
-} & Partial<Pick<SurfaceKnob, "tap" | "second" | "color" | keyof OnPage>>;
+} & Partial<Pick<SurfaceKnob, "tap" | "reset" | "hasStart" | "second" | "color" | keyof OnPage>>;
 
 /** A knob for a value from 0 to 1. */
 export function rangeKnob({ short, label, get, set, start, text, clicks = 100, ...rest }: RangeOptions): SurfaceKnob {
@@ -150,7 +150,9 @@ export const buttonKnob = ({
   label,
   press,
   ...rest
-}: Pick<SurfaceKnob, "short" | "label" | "isOff" | "isChosen"> & { press: () => string | void }): SurfaceKnob => ({
+}: Pick<SurfaceKnob, "short" | "label" | "hint" | "isOff" | "isChosen"> & {
+  press: () => string | void;
+}): SurfaceKnob => ({
   short,
   label,
   read: () => ({ text: "", fill: 0 }),

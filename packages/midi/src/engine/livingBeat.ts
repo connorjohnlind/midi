@@ -98,6 +98,8 @@ export type LineValues = {
   late: number;
   /** How often a hit becomes quick repeats. */
   roll: number;
+  /** How many of its silent steps get a soft hit. */
+  ghosts: number;
   /** How much the knobs for all lines move it. */
   chaos: number;
 };
@@ -110,6 +112,7 @@ export const LINE_START: LineValues = {
   accent: 0.5,
   late: 0,
   roll: 0,
+  ghosts: 0,
   chaos: 1,
 };
 
@@ -258,6 +261,19 @@ const orderOf = (own: number[], seed: number) =>
     .sort((a, b) => b.weight - a.weight)
     .map(({ step }) => step);
 
+/** The share of the silent steps that Ghosts can fill. */
+const MOST_GHOSTS = 0.75;
+/** Puts soft hits on silent steps, first beside the hits that are there. */
+function withGhosts(hits: number[], amount: number, seed: number): number[] {
+  if (!amount || !hits.some(Boolean)) return hits;
+  const isHit = (step: number) => hits[mod(step, hits.length)] > 0;
+  const weight = (step: number) =>
+    (isHit(step + 1) ? 0.5 : 0) + (isHit(step - 1) ? 0.3 : 0) + (step % 4 ? 0.2 : 0) + random(seed, step, 98);
+  const silent = hits.flatMap((velocity, step) => (velocity ? [] : [step])).sort((a, b) => weight(b) - weight(a));
+  const filled = new Set(silent.slice(0, Math.round(amount * MOST_GHOSTS * silent.length)));
+  return hits.map((velocity, step) => (filled.has(step) ? GHOST : velocity));
+}
+
 /** Gives every line its length, and thins, fills, spreads and turns the ones that ask for it. */
 function shapeOf(
   seed: number,
@@ -266,7 +282,7 @@ function shapeOf(
   values: LineValues[],
 ): Pick<LivingBeat, "home" | "lengths"> {
   const home = figure.map((drawn, line) => {
-    const { length, amount, turn, even, chaos } = values[line];
+    const { length, amount, turn, even, ghosts, chaos } = values[line];
     const shorter = LENGTHS[Math.floor(random(seed, line, 97) * LENGTHS.length)];
     // A line whose hits all come later would fall silent, so it keeps its length.
     const isDealt = rules.cycle * chaos > reachOf(seed, line, 96) && drawn.slice(0, shorter).some(Boolean);
@@ -274,7 +290,8 @@ function shapeOf(
     // A longer loop goes through the pattern again.
     const own = Array.from({ length: size }, (_, step) => drawn[step % drawn.length] ?? 0);
     const heard = amount === null ? null : new Set(orderOf(own, seed + line).slice(0, Math.round(amount * size)));
-    const hits = spread(heard ? own.map((velocity, step) => (heard.has(step) ? velocity || HIT : 0)) : own, even);
+    const loud = spread(heard ? own.map((velocity, step) => (heard.has(step) ? velocity || HIT : 0)) : own, even);
+    const hits = withGhosts(loud, ghosts, seed + line);
     return hits.map((_, step) => hits[mod(step - turn, size)]);
   });
   return { home, lengths: home.map(({ length }) => length) };
@@ -800,4 +817,8 @@ export const homeAt = (beat: LivingBeat, line: number, step: number) => {
   return beat.taps[line][place] ?? beat.home[line][place];
 };
 /** How many of its steps a line hits at the start, from 0 to 1. */
-export const amountOf = ({ home }: LivingBeat, line: number) => home[line].filter(Boolean).length / home[line].length;
+export function amountOf({ figure, lengths, values }: LivingBeat, line: number): number {
+  const size = lengths[line];
+  const drawn = Array.from({ length: size }, (_, step) => figure[line][step % figure[line].length]);
+  return values[line].amount ?? drawn.filter(Boolean).length / size;
+}

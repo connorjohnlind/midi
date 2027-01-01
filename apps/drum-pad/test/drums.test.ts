@@ -14,11 +14,10 @@ import {
   noteOf,
   OWN_CHANNELS,
   setMuted,
-  setPad,
+  moveTo,
   takeBars,
 } from "../src/tabs/drums/drums.ts";
 import {
-  addChain,
   addLine,
   canUndo,
   choose,
@@ -27,7 +26,13 @@ import {
   kit,
   newBeat,
   newHits,
-  pen,
+  chooseTrack,
+  interlock,
+  levelNow,
+  resetShared,
+  setLevel,
+  setShared,
+  sharedNow,
   pick,
   removeLine,
   sendPart,
@@ -120,13 +125,26 @@ test("lines are added, removed, named and sent to any track, and play there", ()
   removeLine();
   assert.equal(kit.get().parts.length, 1, "one line always stays");
   clear();
-  setPad(0, 6);
+  moveTo(0, 6);
   addLine();
   assert.deepEqual([kit.get().parts.map(({ pad }) => pad), kit.get().chosen], [[6, 0], 1]);
-  setPad(1, 13);
+  moveTo(1, 6);
+  assert.deepEqual(
+    kit.get().parts.map(({ pad }) => pad),
+    [0, 6],
+    "they swap",
+  );
+  moveTo(1, 0);
+  moveTo(1, 13);
+  assert.equal(kit.get().parts[0].pad, 6);
   assert.equal(labelOf(kit.get().parts[1]), "Track 14");
   setPart(1, { name: "Bell" });
-  assert.equal(labelOf(kit.get().parts[1]), "Bell");
+  assert.equal(labelOf(kit.get().parts[1]), "14 Bell");
+  chooseTrack(6);
+  assert.equal(kit.get().chosen, 0);
+  chooseTrack(9);
+  assert.deepEqual([kit.get().parts[2].pad, kit.get().chosen], [9, 2], "an unused track gets a line");
+  removeLine();
   tap(1, 0, 3);
   tick = 0;
   sent.length = 0;
@@ -200,6 +218,26 @@ test("the knobs of the open line shape that line alone", () => {
   assert.equal(kit.get().beat.lengths[3], 16);
 });
 
+test("one knob moves every line, keeps what sets them apart, and turns back to where it was", () => {
+  const hits = () => kit.get().beat.home.map((line) => line.filter(Boolean).length);
+  const before = hits();
+  const middle = sharedNow("amount");
+  setShared("amount", 0);
+  assert.ok(hits().every((count) => !count));
+  setShared("amount", 0.9);
+  assert.ok(hits().every((count, i) => count >= before[i]));
+  setShared("amount", middle);
+  assert.deepEqual(hits(), before);
+  setShared("ghosts", 1);
+  assert.ok(Math.abs(sharedNow("amount") - middle) < 1e-9, "ghosts don’t count as hits");
+  resetShared("ghosts");
+  resetShared("amount");
+  assert.ok(kit.get().beat.values.every(({ amount, ghosts }) => amount === null && ghosts === 0));
+  interlock();
+  assert.ok(kit.get().beat.values.some(({ turn }) => turn > 0));
+  undo();
+});
+
 test("All lines reaches every line of the kit", () => {
   const lineAt = (i: number) => partsOf("drums")[i].line!;
   assert.equal(partsOf("drums").length, kit.get().parts.length);
@@ -242,16 +280,14 @@ test("one part of a pattern goes on whichever line is open", () => {
   assert.deepEqual(kit.get().beat.figure[2], patternsOf(GENRES[1], KICK)[1][0]);
 });
 
-test("a tap writes with the pen, silences a hit, and gives the step back the next time", () => {
+test("a tap writes a hit or silences one, its loudness has a knob, and the next tap gives the step back", () => {
   clear();
   tap(0, 0, 2);
   assert.equal(barNow(0)[0][2], 100);
-  pen.set("accent");
-  tap(0, 0, 2);
-  assert.equal(barNow(0)[0][2], 127);
+  setLevel(40);
+  assert.deepEqual([barNow(0)[0][2], levelNow()], [40, 40]);
   tap(0, 0, 2);
   assert.equal(barNow(0)[0][2], 0);
-  pen.set("hit");
   newHits(0);
   const at = barNow(0)[0].findIndex(Boolean);
   tap(0, 0, at);
@@ -262,7 +298,7 @@ test("a tap writes with the pen, silences a hit, and gives the step back the nex
 
 test("reactions work between any two lines, and never on one alone", () => {
   choose(1);
-  addChain();
+  setChain(0, { line: 0, target: 1, every: 3 });
   setChain(0, { line: 1 });
   const [chain] = kit.get().beat.chains;
   assert.deepEqual([chain.line, chain.target], [1, 0]);

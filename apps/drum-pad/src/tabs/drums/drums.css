@@ -97,10 +97,6 @@
 .drum-line .again span {
   box-shadow: inset 2px 0 0 #6fd3ff;
 }
-.drum-pens {
-  grid-column: 1 / -1;
-}
-
 /* The pages of the right card. */
 .drum-controls > [role="radiogroup"] button,
 .drum-controls > [role="group"] button {
@@ -126,57 +122,38 @@
   padding-inline: 4px !important;
   white-space: nowrap;
 }
-.page > .knob-panel {
-  grid-template-rows: repeat(2, minmax(var(--knob-row), auto));
-  gap: 12px 4px;
-}
-/* The ten knobs of a line, five to a row. */
-.line-title ~ .knob-panel {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-.line-title {
+/* The 16 tracks, eight to a row as the box has them. */
+.tracks {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px 72px;
-  gap: 8px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
 }
-.line-title > button {
-  min-width: 0 !important;
-  padding-inline: 4px !important;
-}
-.line-track {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 32px;
-  align-items: center;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-}
-.line-track button {
-  height: 100%;
-  border: 0;
+.tracks button {
+  height: 32px;
+  padding: 0;
+  border: 1px dashed var(--card-border);
+  border-radius: 6px;
   background: none;
-  color: var(--text-primary);
-  font: 600 16px var(--font-sans);
+  color: var(--text-secondary);
+  font: 600 12px/1 var(--font-sans);
   cursor: pointer;
   touch-action: manipulation;
 }
-.line-track button:disabled {
-  opacity: 0.35;
-}
-.line-title input {
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: var(--surface);
+.tracks .used {
+  border-style: solid;
+  background: var(--surface-hover);
   color: var(--text-primary);
-  /* A phone zooms in on smaller text. */
-  font: 600 16px var(--font-sans);
 }
-.line-title input::placeholder {
+.tracks .silent {
   color: var(--text-secondary);
+}
+.tracks.moving button {
+  border-color: var(--accent);
+}
+.tracks [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 .chips {
   display: grid;
@@ -224,40 +201,10 @@
   font-size: 12px;
   font-weight: 600;
 }
-.sends,
-.chain-form,
-.chain-list {
+.sends {
   display: grid;
   gap: 8px;
 }
-.chain-form {
-  gap: 12px;
-}
-.chain {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
-  gap: 4px;
-}
-.chain.off {
-  opacity: 0.5;
-}
-.chain button {
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: none;
-  color: var(--text-primary);
-  font: 600 13px/18px var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-.chain button + button {
-  padding: 0;
-  color: var(--text-secondary);
-  text-align: center;
-}
-.chain button[aria-pressed="true"],
 .pattern-list button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-bg);
@@ -307,9 +254,6 @@
 .round .bar {
   fill: rgb(255 255 255 / 0.05);
 }
-.round .set {
-  fill: #a99dff;
-}
 .round .reacts {
   fill: #3fb8a5;
 }
@@ -322,66 +266,6 @@
   font-weight: 600;
   cursor: pointer;
 }
-.length-sets {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.length-sets button {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto minmax(28px, 1fr);
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: none;
-  color: var(--text-primary);
-  font: 600 13px/17px var(--font-sans);
-  text-align: left;
-  cursor: pointer;
-}
-.length-sets button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-}
-.length-sets small {
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 400;
-}
-.length-sets svg {
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 0;
-  min-height: 100%;
-}
-.length-sets rect {
-  fill: #6d5fd6;
-}
-.lines-stepper {
-  display: grid;
-  grid-template-columns: 40px 1fr 40px;
-  align-items: center;
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-}
-.lines-fader {
-  display: grid;
-  gap: 4px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-.lines-fader input {
-  width: 100%;
-  margin: 0;
-  accent-color: var(--accent);
-}
 @media (max-width: 380px) {
   .chips button {
     font-size: 11px;
@@ -390,7 +274,7 @@
 @media (min-width: 800px) {
   /* A few lines spread out over the card, and many close up. */
   .half-body:has(> .drum-lines) {
-    grid-template-rows: 1fr auto;
+    align-content: stretch;
   }
   .drum-lines {
     display: flex;
@@ -399,15 +283,12 @@
   .drum-lines > * {
     flex: 1 0 auto;
     align-content: center;
-    max-height: 54px;
+    max-height: 72px;
   }
   /* The knobs use the whole height of the card. */
   .page > .knob-panel {
     flex: 1;
     align-content: space-evenly;
-  }
-  .length-sets {
-    flex: 1;
   }
   /* As tall as what is left beside the lines. */
   .pattern-list {
