@@ -246,6 +246,20 @@ harmony.setSource((step) => {
   return { ...chord, changesAt: chord.changesAt === null ? null : chord.changesAt - ahead };
 });
 
+/** Where a chord that is shown is in the loop as it is written, or -1 for one that is only being tried. */
+function writtenIndex(index: number) {
+  const { loop, trying } = chords.get();
+  if (!trying || trying.length === loop.length) return index;
+  return trying[index] === loop[index] ? index : loop.indexOf(trying[index]);
+}
+harmony.setPlaces((step) => {
+  const performance = performanceAt(step);
+  const ahead = aheadOf(performance);
+  const { index, start, end } = chordIndexAt(performance.loop, step + ahead);
+  const written = writtenIndex(index);
+  return written < 0 ? null : { index: written, start: start - ahead, end: end - ahead };
+});
+
 // Hearing chords by hand, outside the loop.
 const heard = new Notes(device.send, () => 0);
 /** The chord heard by hand now, by its place in the loop. */

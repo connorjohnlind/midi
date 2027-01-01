@@ -9,7 +9,6 @@ import {
   change,
   chosenLines,
   clearLines,
-  fedPitches,
   ideasNow,
   keyboardChannel,
   moreIdeas,
@@ -19,6 +18,8 @@ import {
   placeSound,
   pressKey,
   setTools,
+  steadyOf,
+  steadyRhythm,
   shownBar,
   tapSound,
   tapStep,
@@ -27,6 +28,16 @@ import {
   tryIdea,
   writeKey,
 } from "../src/tabs/melodics/actions.ts";
+import {
+  addChord,
+  moveChord,
+  openLoop,
+  removeChord,
+  selectChord,
+  setNotes,
+  undo as undoChords,
+} from "../src/tabs/chords/chords.ts";
+import { clearArps } from "../src/tabs/melodics/arps.ts";
 import { shapeKnobs } from "../src/tabs/melodics/controls.ts";
 import {
   dropIdea,
@@ -167,23 +178,62 @@ test("every dial changes the tune, and Others makes the same ideas in another wa
   }
 });
 
-test("keys give a line its pitches, in order, over the rhythm it has", () => {
-  setTools({ page: "keys", keys: "feed" });
-  change("", (melody) => ({ ...melody, density: 0.5 }));
-  const places = () => melodyOf().notes.map(({ at }) => at);
-  const before = places();
-  for (const note of [61, 65, 50]) pressKey(note);
-  assert.deepEqual(fedPitches(melodyOf()), [61, 65, 50]);
-  assert.deepEqual(places(), before);
-  change("", (melody) => ({ ...melody, leash: 1 }));
-  const pitches = new Set(BARS.flatMap((bar) => soundsIn(0, bar)).map(({ note }) => note));
-  assert.deepEqual([...pitches].sort(), [50, 61, 65]);
+/** What line A plays from one step to another. */
+const notesFrom = (start: number, end: number) =>
+  Array.from({ length: Math.ceil(end / STEPS) }, (_, bar) => soundsIn(0, bar))
+    .flat()
+    .filter(({ step }) => step >= start && step < end)
+    .map(({ note }) => note);
+const chordOf = (notes: number[], length = STEPS) => ({ notes, length, pins: notes.map(() => false) });
+const LOOP = [chordOf([36, 51, 60, 62, 70]), chordOf([30, 53, 61, 66, 70], 24), chordOf([37, 53, 61, 67, 72], 24)];
+
+test("every chord has its own arp, which starts over with the chord", () => {
+  openLoop(LOOP);
+  setTools({ page: "keys", keys: "feed", chord: 0 });
+  steadyRhythm(4);
+  assert.equal(steadyOf(melodyOf()), 4);
+  const own = notesFrom(40, 64);
+  for (const note of [60, 63, 67]) pressKey(note, 0);
+  for (const note of [66, 61]) pressKey(note, 1);
+  assert.deepEqual(notesFrom(0, 16), [60, 63, 67, 60]);
+  assert.deepEqual(notesFrom(16, 40), [66, 61, 66, 61, 66, 61]);
+  assert.deepEqual(notesFrom(40, 64), own, "a chord without an arp plays the melody");
+  assert.deepEqual(notesFrom(64, 80), [60, 63, 67, 60], "the next time around it starts over");
+  steadyRhythm(3);
+  assert.deepEqual(notesFrom(16, 24), [66, 61], "the first hit of a chord takes its first note");
   otherRhythm();
-  assert.notDeepEqual(places(), before);
-  assert.deepEqual(fedPitches(melodyOf()), [61, 65, 50]);
+  assert.ok(notesFrom(0, 16).every((note) => [60, 63, 67].includes(note)));
+  change("", (melody) => ({ ...melody, leash: 1, color: 1, leaps: 1 }));
+  assert.ok(
+    notesFrom(1024, 1040).every((note) => [60, 63, 67].includes(note)),
+    "no knob moves its notes",
+  );
+});
+
+test("an arp goes where its chord goes", () => {
+  openLoop(LOOP);
+  setTools({ page: "keys", keys: "feed" });
+  clearArps(0);
+  steadyRhythm(4);
+  LOOP.forEach((_, i) => pressKey(60 + i, i));
+  const arps = () => melodyOf().arps;
+  selectChord(0);
+  moveChord(1);
+  assert.deepEqual(arps(), [[61], [60], [62]]);
+  addChord();
+  assert.deepEqual(arps(), [[61], [60], [60], [62]], "a copy takes its arp along");
+  removeChord();
+  selectChord(0);
+  removeChord();
+  assert.deepEqual(arps(), [[60], [62]]);
+  undoChords();
+  assert.deepEqual(arps(), [[61], [60], [62]], "and Undo brings it back");
+  selectChord(1);
+  setNotes([36, 51, 60, 62, 69]);
+  assert.deepEqual(arps(), [[61], [60], [62]], "a changed chord keeps it");
   clearLines();
-  pressKey(60);
-  assert.ok(soundsIn(0, 0).length > 2);
+  pressKey(64, 0);
+  assert.ok(notesFrom(0, 32).length > 2, "a line without notes gets a rhythm");
 });
 
 test("Keep makes the round that plays the tune the next ones start from", () => {

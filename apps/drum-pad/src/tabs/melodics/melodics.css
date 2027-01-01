@@ -295,8 +295,10 @@
 /* The pitches given to a line, in order. */
 .fed {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: var(--lane-name) repeat(8, minmax(0, 1fr));
+  align-items: center;
   gap: 4px;
+  font-size: 12px;
 }
 .fed button {
   height: 36px;
@@ -313,7 +315,7 @@
 }
 .fed-tools {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 /* A keyboard for each chord, under the dots of its scale. */
@@ -338,11 +340,15 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.chord-key.now > button {
+.chord-key.open > button {
   color: var(--accent);
 }
-.chord-key.now .keyboard {
+.chord-key.open .keyboard {
   border-color: var(--accent);
+}
+/* The chord that plays. */
+.chord-key.now > button::after {
+  content: " ●";
 }
 .chord-keys {
   --keyboard-height: 64px;

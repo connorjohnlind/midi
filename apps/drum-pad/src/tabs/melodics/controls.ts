@@ -223,6 +223,7 @@ const knobs = {
             ...(melody.source && {
               source: { ...melody.source, pitches: melody.source.pitches.map((pitch) => pitch + by) },
             }),
+            ...(melody.arps && { arps: melody.arps.map((arp) => arp.map((pitch) => pitch + by)) }),
           };
         }),
       text: (i) => String(i + 1),

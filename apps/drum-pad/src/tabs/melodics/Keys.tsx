@@ -1,31 +1,38 @@
-import { mod, STEPS } from "@connorjohnlind/midi";
+import { mod, nameOf, STEPS } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { fullName } from "../../keyLayout.ts";
+import { chords, chordsPlayer } from "../chords/chords.ts";
+import { arpOf, clearArps, MOST_IN_ARP, setArp } from "./arps.ts";
 import { ChordKeys } from "./ChordKeys.tsx";
-import { fedPitches, feed, mostFed, moveCursor, NEW_LENGTHS, otherRhythm, setTools, tools } from "./actions.ts";
-import { melodics, melodicsPlayer, soundingAt, soundsIn } from "./melodics.ts";
+import { moveCursor, NEW_LENGTHS, openChord, otherRhythm, setTools, steadyOf, steadyRhythm, tools } from "./actions.ts";
+import { melodics, melodicsPlayer } from "./melodics.ts";
 
 const MODES = [
-  { value: "feed", label: "Give it notes" },
+  { value: "feed", label: "Arp for each chord" },
   { value: "play", label: "Play along" },
 ];
+const PACES = [1, 2, 3, 4].map((every) => ({
+  value: String(every),
+  label: every === 1 ? "Every step" : `Every ${every}`,
+}));
 
 /**
- * 25 keys for each chord, to play your own notes over it. They give a line its pitches, which turn over the rhythm it has, or write notes where the
- * song is. A MIDI keyboard does the same while this page is open.
+ * 25 keys for each chord. Each chord has its own notes, which turn over the rhythm of the line while it is there, or a
+ * key writes a note where the song is. A MIDI keyboard does the same while this page is open.
  */
 export const Keys = () => {
   const { line, cursor, length, keys } = useValue(tools);
   const isFeed = keys === "feed";
   const { melody } = useValue(melodics.state).lines[line];
-  const step = useSongStep(useIsOn(melodicsPlayer));
-  const sounding = step === null ? null : soundingAt(line, step);
-  const bar = Math.floor((step ?? cursor) / STEPS);
-  const fed = fedPitches(melody);
-  const heard = new Set(isFeed ? fed : soundsIn(line, bar).map(({ note }) => note));
-  if (sounding) heard.add(sounding.note);
-  const most = mostFed(melody);
+  const { loop } = useValue(chords);
+  const isMelody = useIsOn(melodicsPlayer);
+  const isChords = useIsOn(chordsPlayer);
+  const song = useSongStep(isMelody || isChords);
+  const step = isMelody ? song : null;
+  const chord = openChord();
+  const name = nameOf(loop[chord].notes);
+  const arp = arpOf(melody, chord);
   return (
     <div className="melody-page touch-keys">
       <Toggle
@@ -37,16 +44,17 @@ export const Keys = () => {
         fullWidth
       />
       {isFeed ? (
-        <div className="fed" role="group" aria-label="The notes, in order">
-          {Array.from({ length: most }, (_, i) => (
+        <div className="fed" role="group" aria-label={`The notes over ${name}, in order`}>
+          <strong>{name}</strong>
+          {Array.from({ length: MOST_IN_ARP }, (_, i) => (
             <button
               key={i}
               type="button"
-              disabled={i >= fed.length}
-              aria-label={i < fed.length ? `Take out ${fullName(fed[i])}` : "Empty"}
-              onClick={() => feed(fed.filter((_, at) => at !== i))}
+              disabled={i >= arp.length}
+              aria-label={i < arp.length ? `Take out ${fullName(arp[i])}` : "Empty"}
+              onClick={() => setArp(line, chord, arp.toSpliced(i, 1))}
             >
-              {i < fed.length ? fullName(fed[i]) : ""}
+              {i < arp.length ? fullName(arp[i]) : ""}
             </button>
           ))}
         </div>
@@ -75,16 +83,29 @@ export const Keys = () => {
           </Button>
         </header>
       )}
-      <ChordKeys notes={[...heard]} sounding={sounding?.note} />
+      <ChordKeys step={song} />
       {isFeed ? (
-        <div className="fed-tools">
-          <Button type="button" variant="ghost" onClick={otherRhythm}>
-            Another rhythm
-          </Button>
-          <Button type="button" variant="ghost" disabled={!fed.length} onClick={() => feed([])}>
-            Start over
-          </Button>
-        </div>
+        <>
+          <Toggle
+            options={PACES}
+            value={String(steadyOf(melody) ?? "")}
+            onValueChange={(every) => steadyRhythm(Number(every))}
+            ariaLabel="How often the arp plays"
+            uniformWidth
+            fullWidth
+          />
+          <div className="fed-tools">
+            <Button type="button" variant="ghost" onClick={otherRhythm}>
+              Uneven rhythm
+            </Button>
+            <Button type="button" variant="ghost" disabled={!arp.length} onClick={() => setArp(line, chord, [])}>
+              Clear {name}
+            </Button>
+            <Button type="button" variant="ghost" disabled={!melody.arps} onClick={() => clearArps(line)}>
+              Clear all
+            </Button>
+          </div>
+        </>
       ) : (
         <Toggle
           options={NEW_LENGTHS.map((steps) => ({ value: String(steps), label: String(steps) }))}
@@ -97,9 +118,7 @@ export const Keys = () => {
       )}
       <p>
         {isFeed
-          ? fed.length
-            ? `Your ${fed.length} ${fed.length === 1 ? "note turns" : "notes turn"} over the rhythm this line has. Tap one above to take it out.`
-            : "Tap the notes you want, in the order you want. The line plays them over the rhythm it has."
+          ? "Tap up to eight notes over each chord, in order. They start over when the chord does. A chord without any plays the line's own melody."
           : "A note you play here stays: no knob, idea or change moves it. While nothing plays, it goes to the chord you play it over."}
       </p>
     </div>

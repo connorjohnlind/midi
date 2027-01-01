@@ -90,7 +90,7 @@ A tap plays an idea, and another keeps it. The next one starts from the tune you
 
 ### Keys
 
-A piano roll places a note and its rhythm at once. Here the two are apart: you choose up to eight pitches in order, and they turn over the rhythm the line has. They stay yours, so from then on only the rhythm changes by itself.
+An arp for each chord. A piano roll places a note and its rhythm at once. Here the two are apart: every chord of the loop has its own pitches, up to eight in order, and they turn over the rhythm the line has. They start over when the chord does, so the same chord always opens on the same note. No knob moves them, and only the rhythm changes by itself. A chord without any plays the line's own melody, so you can take over one chord at a time.
 
 ## How a line changes
 

@@ -73,13 +73,23 @@ export type Melody = {
   hold?: number;
   /** Where its pitches come from, when they were drawn and not written. */
   source?: PitchSource;
+  /**
+   * For each chord of the loop, by its place in it, the pitches its hits turn over while the chord is there, in order.
+   * They start over with the chord. A chord without any plays the melody's own.
+   */
+  arps?: number[][];
   /** Repeats at its own length, from the start of the song. Without any, notes are as loud as they were written. */
   accents: boolean[];
 };
 
+/** A chord's place in the loop, and the steps of the song it is there for this time. */
+export type ChordPlace = { index: number; start: number; end: number };
+
 /** What a melody can hear. */
 export type Around = {
   chordAt: (step: number) => Pick<Chord, "root" | "tones" | "scale">;
+  /** Which chord of the loop is there at a step, and from when to when. */
+  placeAt?: (step: number) => ChordPlace | null;
   /** The other lines' own hits, from before they listened to anything. */
   lineAt?: (step: number) => boolean;
 };
@@ -289,7 +299,7 @@ export function melodyBar(melody: Melody, bar: number, around: Around): MelodySo
   if (!hits.length) return [];
   const { notes, accents, hold = 0.5 } = melody;
   const after = nextHit(melody, bar + 1, around);
-  return hits.map((hit, i) => {
+  const sounds = hits.map((hit, i) => {
     const { step, index, change, isAdded } = hit;
     const gap = (hits[i + 1]?.step ?? after) - step;
     const accent = accents.length > 0 && accents[step % accents.length];
@@ -303,6 +313,37 @@ export function melodyBar(melody: Melody, bar: number, around: Around): MelodySo
       isAdded,
       isStray: !!change,
     };
+  });
+  return withArps(melody, sounds, around);
+}
+
+/** Gives the sounds of a bar the pitches of the chord each falls on. One that was placed by hand keeps its own. */
+function withArps(melody: Melody, sounds: MelodySound[], around: Around): MelodySound[] {
+  const { arps, notes } = melody;
+  const { placeAt } = around;
+  if (!placeAt || !arps?.some(({ length }) => length)) return sounds;
+  const isOwn = ({ index, isAdded }: Pick<Hit, "index" | "isAdded">) => notes[index].pinned && !isAdded;
+  const turning = new Map<number, number[]>();
+  /** The steps of a bar that take the next pitch. */
+  const turnsIn = (bar: number) => {
+    const known =
+      turning.get(bar) ??
+      hitsIn(melody, bar, around)
+        .filter((hit) => !isOwn(hit))
+        .map(({ step }) => step);
+    turning.set(bar, known);
+    return known;
+  };
+  return sounds.map((sound) => {
+    const place = placeAt(sound.step);
+    const arp = place && arps[place.index];
+    if (!place || !arp?.length || isOwn(sound)) return sound;
+    const first = Math.max(0, place.start);
+    let turn = 0;
+    for (let bar = Math.floor(first / STEPS); bar * STEPS < sound.step; bar++)
+      turn += turnsIn(bar).filter((step) => step >= first && step < sound.step).length;
+    // The next chord starts its own, so a note never rings into it.
+    return { ...sound, note: arp[turn % arp.length], length: Math.min(sound.length, place.end - sound.step) };
   });
 }
 
@@ -421,26 +462,4 @@ export function keepFrom(melody: Melody, bar: number, around: Around, seed: numb
     })
     .sort((a, b) => a.at - b.at);
   return { ...melody, notes, seed, ...settled };
-}
-
-/**
- * The line with these pitches in this order, turning over the rhythm it has. They stay as they were played: from then
- * on only the rhythm changes by itself. A line without notes gets a rhythm first.
- */
-export function feedPitches(melody: Melody, pitches: number[]): Melody {
-  if (!pitches.length) return melody;
-  const starts = euclid(5, STEPS).flatMap((isHit, at) => (isHit ? [at] : []));
-  const rhythm: MelodyNote[] = melody.notes.length
-    ? melody.notes
-    : Array.from({ length: Math.ceil(melody.steps / STEPS) }, (_, bar) =>
-        starts.map((at) => ({ at: bar * STEPS + at, length: 2, pitch: pitches[0] })),
-      )
-        .flat()
-        .filter(({ at }) => at < melody.steps);
-  return {
-    ...melody,
-    ...{ leaps: 0.5, color: 0.5, harmony: "stay", changes: "rhythm", source: undefined },
-    notes: rhythm.map((note, i) => ({ ...note, pitch: pitches[i % pitches.length], pinned: false })),
-    pitchLoop: Math.min(pitches.length, rhythm.length),
-  };
 }

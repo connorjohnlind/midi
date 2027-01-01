@@ -23,6 +23,7 @@ const SAME_CHANGE_MS = 900;
 export const melodics = createMelodics(
   {
     chordAt: harmony.chordAt,
+    placeAt: harmony.placeAt,
   },
   readMelodics(saved.melodics, harmony.key.get()),
 );
@@ -78,6 +79,14 @@ export function undo() {
   last = { kind: "", time: -Infinity };
   setLines(before);
 }
+/** Changes every melody, those that Undo goes back to as well, without a step of its own for Undo. */
+export function changeAll(make: (melody: Melody, id: LineId) => Melody) {
+  const made = (lines: Line[]) => lines.map((line, id) => ({ ...line, melody: make(line.melody, id) }));
+  past.set(past.get().map(made));
+  const now = trying.get();
+  if (now) trying.set({ ...now, before: made(now.before) });
+  setLines(made(linesNow()));
+}
 function forget() {
   trying.set(null);
   past.set([]);
@@ -123,7 +132,12 @@ for (const value of [melodics.state, harmony.key])
 /** Everything a line starts in a bar of the song, muted or not. */
 export function soundsIn(id: LineId, bar: number): MelodySound[] {
   const chords = Array.from({ length: STEPS }, (_, i) => harmony.chordAt(bar * STEPS + i));
-  const key = [version, id, bar, ...chords.map(({ root, tones, scale }) => [root, tones, scale].join())].join(" ");
+  const places = Array.from({ length: STEPS }, (_, i) => harmony.placeAt(bar * STEPS + i));
+  const key = [
+    ...[version, id, bar],
+    ...chords.map(({ root, tones, scale }) => [root, tones, scale].join()),
+    ...places.map((place) => place && [place.index, place.start, place.end].join()),
+  ].join(" ");
   const sounds = known.get(key) ?? melodics.barOf(id, bar);
   if (known.size > MOST_KNOWN) known.clear();
   known.set(key, sounds);

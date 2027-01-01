@@ -22,7 +22,7 @@ export type LineId = number;
 export const MOST_LINES = 4;
 
 /** What the lines can hear besides each other. */
-export type MelodicsAround = Pick<Around, "chordAt">;
+export type MelodicsAround = Pick<Around, "chordAt" | "placeAt">;
 
 /** Where the four lines start: one that walks, a low one that holds the chords, and two that wait. */
 const FIRST: (Partial<SourceSettings> &
@@ -76,7 +76,7 @@ export function createMelodics(around: MelodicsAround, first: MelodicsState) {
     /** How loud a line's own pattern is on a step, before it listens to anything. */
     ownVelocityAt(id: LineId, step: number): number {
       const { melody } = state.get().lines[id];
-      const alone: Around = { chordAt: around.chordAt };
+      const alone: Around = { ...around };
       const bar = melodyBar({ ...melody, listen: "free" }, Math.floor(step / STEPS), alone);
       return bar.find((sound) => sound.step === step)?.velocity ?? 0;
     },

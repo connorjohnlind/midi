@@ -1,3 +1,4 @@
+import type { ChordPlace } from "./melody.ts";
 import { createValue, type Value } from "./value.ts";
 
 export const NOTE_NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
@@ -36,11 +37,15 @@ export type Harmony = {
    * too, but the answer can change, so ask again each time and don't store it.
    */
   chordAt: (step: number) => Chord;
+  /** Sets where the chords of the loop are in the song, whether they are heard or not. */
+  setPlaces: (placeAt: (step: number) => ChordPlace | null) => void;
+  placeAt: (step: number) => ChordPlace | null;
 };
 
 /** The chord every instrument plays over. */
 export function createHarmony(first: Key = { root: 0, mode: "minor" }): Harmony {
   let source: ((step: number) => Chord | null) | null = null;
+  let places: ((step: number) => ChordPlace | null) | null = null;
   const key = createValue(first);
   return {
     key,
@@ -48,6 +53,10 @@ export function createHarmony(first: Key = { root: 0, mode: "minor" }): Harmony 
       source = chordAt;
     },
     chordAt: (step) => source?.(step) ?? homeChord(key.get()),
+    setPlaces(placeAt) {
+      places = placeAt;
+    },
+    placeAt: (step) => places?.(step) ?? null,
   };
 }
 

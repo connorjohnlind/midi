@@ -212,7 +212,7 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 | Page      | What it is for |
 | --------- | -------------- |
 | **Shape** | A generator: a few pitches that turn over a rhythm of another length |
-| **Keys**  | Your own pitches. With **Give it notes**, tap up to eight in order, and the line turns them over its rhythm. With **Play along**, a key writes a note where the song is, or on the chord you play it over while nothing plays |
+| **Keys**  | Your own notes over each chord: an arp for each one, or notes written where the song is |
 | **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, another keeps it |
 
 | Knob of Shape          | What it does |
@@ -232,8 +232,15 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 | Listens                | Keeps to its own rhythm, or between the hits of the other lines |
 
 **Keys has a 25-key keyboard for each chord of the loop.** The chord's notes are tinted and numbered from its
-root, and a dot above marks each note of its scale. Tap a chord's name to hear it. While the chords play, the
-one that sounds is outlined.
+root, and a dot above marks each note of its scale. Tap a chord's name to open and hear it.
+
+- **Arp for each chord:** tap up to eight notes over a chord, in order, the same one twice if you like. The
+  line plays them while that chord is there, and starts over when it comes back. Each chord has its own, and
+  takes it along when you move or copy it. A chord without any plays the line's own melody.
+- **Every step** to **Every 4** set how often it plays, and **Uneven rhythm** draws another one. Hits, Even
+  and Hold on Shape work on it too. The arps play where the chords are, also while the chords are silent.
+- **Play along:** a key writes a note where the song is, or on the chord you play it over while nothing
+  plays. It stays there, over an arp too.
 
 A MIDI keyboard connected to the phone or computer plays the Keys page while it is open. If it arrives
 through the box's port, choose its channel under **MIDI keyboard** under Channels.
