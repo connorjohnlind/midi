@@ -1,6 +1,5 @@
 import type { Player, Sync, Take } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
-import { isBoxName } from "./device.ts";
 import { useIsOn, useSync } from "./hooks.ts";
 import { partsOf } from "./surface.ts";
 import { tab } from "./tab.ts";
@@ -12,9 +11,9 @@ const LONGEST_PATTERN = 128;
 /** What to do before the page can reach a box, or what plays without one. */
 export const ConnectionNotice = () => {
   const { state, message } = useValue(connection);
-  const { outputs } = useValue(device.state);
+  useValue(device.state);
   const isOnSound = device.isOnSound(useValue(tab));
-  const isAlone = state === "open" && isOnSound && !outputs.some(({ name }) => isBoxName(name));
+  const isAlone = state === "open" && isOnSound && !device.hasBox();
   const text = message || (isAlone ? "No box is connected, so the page plays its own sounds." : "");
   return text && <Line>{text}</Line>;
 };
