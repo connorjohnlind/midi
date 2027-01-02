@@ -11,6 +11,8 @@ type ChipsProps<T> = {
   onChoose: (value: T) => void;
   /** How many to a row, or as many as fit. */
   columns?: number;
+  /** How many to a row where the card is wide. */
+  wideColumns?: number;
   showsLabel?: boolean;
 };
 /** Every choice in view, one tap away. */
@@ -20,6 +22,7 @@ export function Chips<T extends string | number>({
   value,
   onChoose,
   columns,
+  wideColumns = columns,
   showsLabel,
 }: ChipsProps<T>) {
   return (
@@ -29,7 +32,7 @@ export function Chips<T extends string | number>({
         className={columns ? "chips" : "chips free"}
         role="group"
         aria-label={label}
-        style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}
+        style={{ "--columns": columns, "--wide-columns": wideColumns } as React.CSSProperties}
       >
         {options.map((option) => (
           <button

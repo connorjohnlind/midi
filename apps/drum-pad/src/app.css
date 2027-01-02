@@ -739,7 +739,10 @@ button.lane-name {
   .channels {
     order: 2;
     height: 0;
-    margin-top: -2px;
+    margin-top: -10px;
+  }
+  .channels > section {
+    margin-top: 8px;
   }
   .channels::after {
     display: block;

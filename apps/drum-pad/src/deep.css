@@ -58,9 +58,10 @@
   margin-top: -400px;
   pointer-events: none;
 }
+/* As wide as the card's content, also where the bar takes no room of its own. */
 @media (min-width: 800px) {
   .deep {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, calc((100cqw - 12px) / 3));
   }
 }
 /* On a phone the whole page scrolls, and Keep and Cancel stay over the ideas. */

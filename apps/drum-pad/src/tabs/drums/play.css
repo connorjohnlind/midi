@@ -38,10 +38,6 @@
   color: var(--text-secondary);
   font-size: 11px;
 }
-.written {
-  display: grid;
-  gap: 6px;
-}
 @media (max-width: 799.98px) {
   .field-box {
     height: clamp(132px, 26svh, 216px);

@@ -107,7 +107,7 @@ Tap Start, then press play on the box. The drums follow the box's tempo, start, 
 song position, and keep playing while other tabs are open. If the box was already playing when the
 page opened, stop it and press play again so the page knows where the bar starts.
 
-The lines on the left are the same on every page. A line has no fixed instrument, only a track, 1 to 16. The 16 buttons over the
+The lines on the left are the same on every page. A line has no fixed instrument, only a track, 1 to 16. The 16 buttons under the
 knobs choose the same line as its name on the left does. An empty button adds a line on that track, and
 **Move to** sends the open one to another track.
 

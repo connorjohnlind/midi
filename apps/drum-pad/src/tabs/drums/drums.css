@@ -135,6 +135,7 @@
 }
 .chips {
   display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: 4px;
 }
 .chips.free {
@@ -360,6 +361,11 @@
   }
   .chips button {
     height: 28px;
+  }
+  @container half (min-width: 480px) {
+    .chips {
+      grid-template-columns: repeat(var(--wide-columns), minmax(0, 1fr));
+    }
   }
   /* One row, so that the knobs keep their size. */
   .page-row.ways {

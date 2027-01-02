@@ -304,6 +304,12 @@
     line-height: 1;
     font-size: 11px;
   }
+  /* Rows too low for a name on each. */
+  @container half (max-height: 520px) {
+    .roll-names .between {
+      visibility: hidden;
+    }
+  }
   .roll-grid > :is(b, i) {
     height: calc(100% / var(--rows) - 1px);
   }

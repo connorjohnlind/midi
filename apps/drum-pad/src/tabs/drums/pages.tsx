@@ -20,7 +20,7 @@ import { Chips, DrumTracks, moving, useLineChoices } from "./Chips.tsx";
 import { chaosKnobs, lineKnobs, reactKnobs } from "./controls.ts";
 import { labelOf, takeBars } from "./drums.ts";
 import { IdeasPage } from "./IdeasPage.tsx";
-import { PlayPage } from "./PlayPage.tsx";
+import { PlayPage, WrittenTracks } from "./PlayPage.tsx";
 import {
   chainsNow,
   clear,
@@ -279,7 +279,7 @@ export const DrumPages = () => {
       />
       <Page />
       {/* On Play, the same row says which tracks it plays. */}
-      {name !== "Play" && <DrumTracks />}
+      {name === "Play" ? <WrittenTracks /> : <DrumTracks />}
     </Half>
   );
 };

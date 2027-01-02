@@ -32,6 +32,7 @@ export const AnchorPage = () => {
       <Chips
         label={`How ${track} moves`}
         columns={5}
+        wideColumns={BEHAVIORS.length}
         options={BEHAVIORS.map((value) => ({ value, label: WAYS[value] }))}
         value={way}
         onChoose={(next) => setWay(chosen, next as Behavior)}
