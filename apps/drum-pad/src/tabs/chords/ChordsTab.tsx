@@ -1,4 +1,4 @@
-import { fitLoop, MAX_CHORDS, nameOf, performLoop } from "@connorjohnlind/midi";
+import { fitLoop, MAX_CHORDS, nameOf, notesOf, performLoop } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
 import { Icon, MuteButton } from "../../components.tsx";
@@ -9,16 +9,18 @@ import {
   chords,
   chordsPlayer,
   chordsTake,
+  deleteSection,
   keepTrying,
   lastChange,
   moveChord,
+  newSection,
+  openSection,
   playKnobs,
   removeChord,
   setMuted,
   setView,
   shownLoop,
   silence,
-  swapVersion,
   takeSteps,
   tryLoop,
   undo,
@@ -28,14 +30,11 @@ import {
 import "./chords.css";
 import "./controls.ts";
 import { Controls } from "./Controls.tsx";
+import { nextLetter } from "./sections.ts";
 import { addBetween, canAddBetween, tools } from "./tools.ts";
 import { LoopBars } from "./LoopLength.tsx";
 import { LoopView } from "./views.tsx";
 
-const VERSIONS = [
-  { value: "0", label: "A", ariaLabel: "Version A" },
-  { value: "1", label: "B", ariaLabel: "Version B" },
-];
 const VIEWS = [
   { value: "piano", label: "Piano" },
   { value: "roll", label: "Roll" },
@@ -44,7 +43,7 @@ const VIEWS = [
 /** Writes a loop of chords, one move at a time, and plays it. */
 export const ChordsTab = () => {
   const state = useValue(chords);
-  const { muted, slot, view } = state;
+  const { muted, view } = state;
   const { idea } = useValue(tools);
 
   useEffect(() => {
@@ -66,14 +65,7 @@ export const ChordsTab = () => {
       lengthMenu={<LoopBars />}
       head={
         <>
-          <Toggle
-            options={VERSIONS}
-            value={String(slot)}
-            onValueChange={swapVersion}
-            ariaLabel="Version of the loop"
-            uniformWidth
-            fullWidth
-          />
+          <Sections />
           <Toggle
             options={VIEWS}
             value={view}
@@ -90,6 +82,29 @@ export const ChordsTab = () => {
     >
       <Loop />
     </TabPage>
+  );
+};
+
+/** From this many on, they need a row of their own on a phone. */
+const MANY_SECTIONS = 4;
+/** The sections of the song, one tap apart. */
+const Sections = () => {
+  const { sections, slot } = useValue(chords);
+  return (
+    <div className={sections.length < MANY_SECTIONS ? "sections" : "sections many"}>
+      <Toggle
+        options={sections.map(({ id, letter }) => ({
+          value: String(id),
+          label: letter,
+          ariaLabel: `Section ${letter}`,
+        }))}
+        value={String(slot)}
+        onValueChange={(id) => openSection(Number(id))}
+        ariaLabel="Section"
+        uniformWidth
+        fullWidth
+      />
+    </div>
   );
 };
 
@@ -116,7 +131,7 @@ const Loop = () => {
 /** Keeps or drops the door or line a controller is trying. */
 const TryButtons = () => (
   <>
-    <Button type="button" onClick={keepTrying}>
+    <Button type="button" onClick={() => keepTrying()}>
       Keep
     </Button>
     <Button type="button" variant="ghost" onClick={() => tryLoop(null)}>
@@ -125,11 +140,51 @@ const TryButtons = () => (
   </>
 );
 
+/** What changes the chords of the open section, then what makes and deletes sections. */
+const LoopButtons = () => (
+  <div className="foot-groups">
+    <div role="group" aria-label="Chords">
+      <ChordButtons />
+    </div>
+    <div role="group" aria-label="Sections">
+      <SectionButtons />
+    </div>
+  </div>
+);
+
+const SectionButtons = () => {
+  const { sections, slot } = useValue(chords);
+  const next = nextLetter(sections);
+  const { letter } = sections.find(({ id }) => id === slot)!;
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={!next}
+        title={next ? `Start a new loop, section ${next}, from the selected chord` : "There is no room for more"}
+        onClick={newSection}
+      >
+        New {next}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={sections.length === 1}
+        title={`Delete section ${letter}`}
+        onClick={deleteSection}
+      >
+        Delete {letter}
+      </Button>
+    </>
+  );
+};
+
 /** Moves, adds and deletes chords. */
-const LoopButtons = () => {
+const ChordButtons = () => {
   const { loop, selected } = useValue(chords);
   useValue(undoable);
-  const name = `chord ${selected + 1}, ${nameOf(loop[selected].notes)}`;
+  const name = `chord ${selected + 1}, ${nameOf(notesOf(loop[selected]), loop[selected].built)}`;
   const buttons = [
     { label: `Move ${name}, left`, path: "M10 3 5 8l5 5", off: selected === 0, run: () => moveChord(-1) },
     { label: `Move ${name}, right`, path: "m6 3 5 5-5 5", off: selected === loop.length - 1, run: () => moveChord(1) },

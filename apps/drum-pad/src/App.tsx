@@ -2,7 +2,7 @@ import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useLayoutEffect } from "react";
 import { keep, opened, type Part, putBack } from "./opened.ts";
 import { ProjectSettings } from "./ProjectSettings.tsx";
-import { connect, connection } from "./services.ts";
+import { connect, connection, device, lookAgain } from "./services.ts";
 import { chooseTab, tab as shownTab, TAB_OPTIONS, type TabName } from "./tab.ts";
 import { BassTab } from "./tabs/bass/BassTab.tsx";
 import { ChordsTab } from "./tabs/chords/ChordsTab.tsx";
@@ -24,7 +24,6 @@ export const App = () => {
     const linked = linkedTab();
     if (linked) shownTab.set(linked);
   }, [link]);
-  const { state } = useValue(connection);
   const Tab = TABS[tab];
 
   return (
@@ -38,15 +37,30 @@ export const App = () => {
         uniformWidth
         fullWidth
       />
-      {state !== "open" && state !== "unsupported" && (
-        <Button type="button" disabled={state !== "idle"} onClick={connect}>
-          Connect MIDI
-        </Button>
-      )}
+      <ConnectButton />
       <LinkNote />
       <Tab />
       <ProjectSettings />
     </main>
+  );
+};
+
+/** Stays until a box is connected, and then the menu at the bottom shows which one. */
+const ConnectButton = () => {
+  const { state } = useValue(connection);
+  useValue(device.state);
+  if (state === "unsupported" || (state === "open" && device.hasBox())) return null;
+  if (state === "open") {
+    return (
+      <Button type="button" variant="ghost" onClick={lookAgain}>
+        Look for a box again
+      </Button>
+    );
+  }
+  return (
+    <Button type="button" disabled={state !== "idle"} onClick={connect}>
+      Connect MIDI
+    </Button>
   );
 };
 

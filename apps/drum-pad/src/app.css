@@ -582,7 +582,11 @@ button.lane-name {
     background: var(--surface);
   }
   .idea-list h3 {
-    position: static;
+    position: relative;
+  }
+  /* Under the title, which stays. */
+  .idea-list section {
+    scroll-margin-top: 48px;
   }
   .half.in-use {
     border-color: var(--accent);

@@ -4,7 +4,6 @@
  */
 import {
   bassNear,
-  CHORD_TYPES,
   HIGHEST_NOTE,
   type LoopChord,
   LOWEST_NOTE,
@@ -15,7 +14,9 @@ import {
   tonesOf,
   travel,
   VOICES,
+  withNotes,
 } from "./chords.ts";
+import { CHORD_TYPES } from "./chordTypes.ts";
 
 /** How far a voice may end up from where its slot expects it, in semitones. */
 const WINDOW = 3;
@@ -144,7 +145,7 @@ export function line(loop: LoopChord[], from: number, { voice, by, scale, throug
   }
   if (!slots.length) return null;
   const path = findPath(loop[from].notes, slots, loop[through + 1]?.notes ?? null);
-  return path && loop.map((chord, i) => (i > from && i <= through ? { ...chord, notes: path[i - from - 1] } : chord));
+  return path && loop.map((chord, i) => (i > from && i <= through ? withNotes(chord, path[i - from - 1]) : chord));
 }
 
 function walk(note: number, by: number, scale: number[] | null) {
@@ -205,6 +206,6 @@ function share(total: number, count: number): number[] | null {
 export function holdBass(loop: LoopChord[], from: number): LoopChord[] {
   const [bass] = loop[from].notes;
   return loop.map((chord) =>
-    chord.pins[0] || chord.notes[1] <= bass ? chord : { ...chord, notes: [bass, ...chord.notes.slice(1)] },
+    chord.pins[0] || chord.notes[1] <= bass ? chord : withNotes(chord, [bass, ...chord.notes.slice(1)]),
   );
 }

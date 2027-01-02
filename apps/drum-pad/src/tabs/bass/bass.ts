@@ -216,7 +216,7 @@ const groundAt = (now: Line, step: number, over: typeof chordOver): Ground => {
   const ground = groundNow(now);
   const { index, start, end } = placeAt(step, now);
   const chord = over(step)?.chord ?? null;
-  const scale = scaleOf(harmony.key.get());
+  const scale = scaleOf(chord?.key ?? harmony.key.get());
   return {
     note: ground[index].note,
     next: ground[(index + 1) % ground.length].note,

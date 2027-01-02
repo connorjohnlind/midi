@@ -56,6 +56,8 @@ export function createDevice(playSound: PlaySound = () => false) {
     sendTo,
     /** Whether a tab plays the page's own sounds, and not a box. */
     isOnSound: (name: TabName) => isSound(outputOf(name)),
+    /** Whether a box is connected, whatever plays the tabs. */
+    hasBox: () => state.get().outputs.some(({ name }) => isBoxName(name)),
     /** Sends to what plays a tab. Returns false when it is gone. */
     sendFrom:
       (name: TabName) =>

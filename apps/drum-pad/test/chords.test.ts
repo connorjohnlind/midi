@@ -7,6 +7,7 @@ import {
   type LoopChord,
   moveVoice,
   nameOf,
+  notesOf,
   PLAY_START,
   type PlayKnobs,
   Transport,
@@ -14,6 +15,7 @@ import {
 import {
   addChord,
   chords,
+  deleteSection,
   heardLoop,
   hearing,
   changeNotes,
@@ -25,6 +27,9 @@ import {
   keepTrying,
   performanceAt,
   moveChord,
+  newSection,
+  openedSection,
+  openSection,
   openLoop,
   remember,
   removeChord,
@@ -42,10 +47,10 @@ import {
   setLength,
   scaleLoop,
   strikesNow,
+  takeVoice,
   tapStrike,
   setPlayKnob,
   stepLinger,
-  swapVersion,
   takeSteps,
   undo,
   undoKnob,
@@ -188,7 +193,6 @@ test("edits a loop, and undoes every change", () => {
 });
 
 test("a moved or deleted chord comes back where it was", () => {
-  const G = createChord(7, "");
   openLoop([Cm, E, G]);
   const isMoved = (loop: LoopChord[], selected: number) => {
     assert.deepEqual(chords.get().loop, loop);
@@ -302,6 +306,26 @@ test("Hits strike again inside a chord, and Ring shortens every strike", () => {
   assert.deepEqual([...new Set(ends.map(({ step }) => Math.round(step)))], [22, 26, 30]);
 });
 
+test("the inner notes of a big chord sound with it, and end when a smaller one comes", () => {
+  const big: LoopChord = { ...Cm, more: [62, 65] };
+  const { run, sent, hanging } = setup({ loop: [big, E] });
+  run(1);
+  assert.deepEqual(
+    sent.filter(({ on }) => on).map(({ note }) => note),
+    [...Cm.notes, 62, 65],
+  );
+  run(4);
+  assert.equal(hanging(), 5);
+});
+
+test("an inner note can take the place of the voice beside it", () => {
+  openLoop([{ ...Cm, more: [62] }]);
+  takeVoice(62);
+  const { loop, voice } = chords.get();
+  assert.equal(loop[0].notes[voice], 62);
+  assert.deepEqual(notesOf(loop[0]), notesOf({ ...Cm, more: [62] }));
+});
+
 test("Strum starts each voice after the one below", () => {
   const { run, sent } = setup({ knobs: play({ strum: 1 }) });
   run(1);
@@ -360,20 +384,69 @@ test("a take of a busy loop never holds a note past the next strike", () => {
   assert.equal(held.size, 0);
 });
 
-test("A and B are two loops with their own Undo", () => {
+const G = createChord(7, "");
+const names = () => chords.get().sections.map(({ letter }) => letter);
+const openName = () => openedSection(chords.get()).letter;
+/** Deletes every section but the first. */
+function onlyFirst() {
+  while (chords.get().sections.length > 1) {
+    openSection(chords.get().sections.at(-1)!.id);
+    deleteSection();
+  }
+}
+
+test("a new loop is the next section, from the selected chord, and leaves the others as they were", () => {
+  openLoop([Cm, E, G]);
+  selectChord(1);
+  newSection();
+  newSection();
+  assert.deepEqual([names(), openName()], [["A", "B", "C"], "C"]);
+  assert.deepEqual(chords.get().loop, [E]);
+  openSection(chords.get().sections[0].id);
+  assert.deepEqual(chords.get().loop, [Cm, E, G]);
+  onlyFirst();
+});
+
+test("each section has its own Undo", () => {
   openLoop([Cm, E]);
-  swapVersion();
-  assert.deepEqual(chords.get().loop, [Cm, E], "the other version starts as a copy");
-  removeChord();
+  selectChord(1);
+  newSection();
+  addChord();
+  openSection(chords.get().sections[0].id);
+  undo();
+  assert.deepEqual(chords.get().loop, [Cm, E], "Undo leaves the other sections alone");
+  openSection(chords.get().sections[1].id);
+  undo();
+  assert.deepEqual(chords.get().loop, [E]);
+  onlyFirst();
+});
+
+test("Undo brings a deleted section back, with its changes, and the last one can't be deleted", () => {
+  openLoop([Cm, E]);
+  deleteSection();
+  assert.deepEqual(names(), ["A"]);
+  newSection();
+  addChord();
+  deleteSection();
+  assert.deepEqual([names(), chords.get().loop], [["A"], [Cm, E]]);
+  newSection();
+  undo();
+  assert.deepEqual([names(), openName(), chords.get().loop.length], [["A", "B", "C"], "C", 2], "B was taken");
+  undo();
   assert.equal(chords.get().loop.length, 1);
-  swapVersion();
-  assert.equal(chords.get().loop.length, 2);
-  undo();
-  assert.equal(chords.get().loop.length, 2, "Undo leaves the other version alone");
-  swapVersion();
-  undo();
-  assert.equal(chords.get().loop.length, 2);
-  swapVersion();
+  onlyFirst();
+});
+
+test("there is room for eight sections, and they are all saved", () => {
+  openLoop([Cm, E]);
+  for (let i = 0; i < 9; i++) newSection();
+  assert.deepEqual(names(), [..."ABCDEFGH"]);
+  openSection(chords.get().sections[2].id);
+  saved.chords = structuredClone({ ...chords.get() });
+  putBackLoop();
+  assert.deepEqual([names(), openName()], [[..."ABCDEFGH"], "C"]);
+  onlyFirst();
+  delete saved.chords;
 });
 
 test("a whole turn of a knob is one change, and pressing it takes back only its own", () => {
@@ -803,14 +876,13 @@ test("Push still moves the chords, and nothing else moves the loop", () => {
   stop();
 });
 
-test("the other version carries on from the same time after its top", () => {
+test("another section carries on from the same time after its top", () => {
   const { to, now, stop } = playing(four, 0);
   to(42);
-  swapVersion();
-  assert.deepEqual(now(), [1, 2], "a copy is in the same place");
-  removeChord();
   selectChord(0);
-  setLength(4);
+  setBars(0);
+  newSection();
+  setLength(5);
   const place = () => {
     const [index, inside] = now();
     return performanceAt(0)
@@ -818,8 +890,9 @@ test("the other version carries on from the same time after its top", () => {
       .reduce((sum, { length }) => sum + length, inside);
   };
   const before = place();
-  swapVersion();
+  openSection(chords.get().sections[0].id);
   assert.equal(place(), before);
+  onlyFirst();
   stop();
 });
 

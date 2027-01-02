@@ -3,7 +3,7 @@
  * the loop as written and never change it. Pure functions: the same step always
  * plays the same, so a take records what you heard.
  */
-import { type LoopChord, sum, VOICES } from "./chords.ts";
+import { type LoopChord, sum, VOICES, withNotes } from "./chords.ts";
 import { colors, revoice, shades, spreads, turnTo } from "./chordTools.ts";
 import { STEPS } from "./rhythm.ts";
 
@@ -78,11 +78,12 @@ export function performLoop(loop: LoopChord[], knobs: PlayKnobs, home: number): 
     register: turnsOf(knobs.register),
   };
   return loop.map((written) => {
-    const chord = { ...written };
-    if (turns.shade) chord.notes = turnTo(shades(chord, home), chord.notes, turns.shade);
-    if (turns.color) chord.notes = turnTo(colors(chord), chord.notes, turns.color);
-    if (turns.spread) chord.notes = turnTo(spreads(chord), chord.notes, turns.spread);
-    if (turns.register) chord.notes = revoice(chord, turns.register);
+    let chord = { ...written };
+    const put = (notes: number[]) => (chord = withNotes(chord, notes));
+    if (turns.shade) put(turnTo(shades(chord, home), chord.notes, turns.shade));
+    if (turns.color) put(turnTo(colors(chord), chord.notes, turns.color));
+    if (turns.spread) put(turnTo(spreads(chord), chord.notes, turns.spread));
+    if (turns.register) put(revoice(chord, turns.register));
     if (knobs.linger) {
       const most = chord.length / 2;
       chord.linger = LINGER.map((late, i) =>
@@ -108,7 +109,7 @@ export const keptKnobs = (knobs: PlayKnobs): Partial<PlayKnobs> =>
 
 /** How far a voice is out of tune at a step, in semitones. */
 export function driftAt(voice: number, step: number, { drift }: PlayKnobs): number {
-  const turn = (step / STEPS) * DRIFT_SPEEDS[voice] * 2 * Math.PI;
+  const turn = (step / STEPS) * DRIFT_SPEEDS[voice % DRIFT_SPEEDS.length] * 2 * Math.PI;
   return drift * 0.35 * (Math.sin(turn + voice * 2) * 0.7 + Math.sin(turn * 2.7 + voice) * 0.3);
 }
 

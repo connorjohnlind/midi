@@ -56,7 +56,7 @@ export async function connect() {
     connection.set({
       state: "idle",
       message: ["NotAllowedError", "SecurityError"].includes(name)
-        ? "Chrome blocked MIDI. Tap the icon beside the address, allow MIDI devices, then connect again."
+        ? "The browser blocked MIDI. Press the icon beside the address, allow MIDI devices, then connect again."
         : `MIDI didn't open: ${message}`,
     });
     return;
@@ -65,6 +65,9 @@ export async function connect() {
   connection.set({ state: "open", message: "" });
   keepScreenOn();
 }
+
+/** Finds a box that was connected after the page opened. Firefox only lists new ones when a page opens. */
+export const lookAgain = () => location.reload();
 
 /** Opens MIDI again with other permissions. Returns false, and leaves it as it was, when they are refused. */
 export async function reopen(options: { sysex: boolean }): Promise<boolean> {

@@ -1,12 +1,14 @@
 import {
   barsFor,
   bridge,
+  CHORD_TYPES,
   createValue,
   doors,
   identify,
   line,
   MAX_CHORDS,
   mod,
+  notesOf,
   scalesFor,
   shades,
   shift,
@@ -19,12 +21,12 @@ import {
   hear,
   keepTrying,
   selectChord,
-  setBars,
   setChord,
   tryDoor,
   tryLoop,
 } from "./chords.ts";
 import type { Idea } from "./ideas.ts";
+import type { Lane } from "./lanes.ts";
 
 /** How doors are grouped, by how many notes the two plain chords share. */
 export const REACHES = [{ shared: 2 }, { shared: 1 }, { shared: 0 }];
@@ -50,6 +52,10 @@ export const tools = createValue({
   scope: "chord" as "chord" | "loop",
   /** What Write has ideas for. */
   part: "change" as "change" | "next" | "loop",
+  /** The decision about the chord that is open in Write. */
+  lane: "root" as Lane,
+  /** Whether the chord being tried had its color chosen, so that a new root takes it along. */
+  hasColor: false,
   /** Its place in `REACHES`. */
   reach: 2,
   /** The line being tried, by its place in `WALKS`. */
@@ -62,7 +68,7 @@ export const setTools = (part: Partial<ReturnType<typeof tools.get>>) => tools.s
 // A line or an idea that was kept or dropped is no longer being tried.
 chords.onChange(({ trying }) => {
   const { walk, idea } = tools.get();
-  if (!trying && (walk !== null || idea !== null)) setTools({ walk: null, idea: null });
+  if (!trying && (walk !== null || idea !== null)) setTools({ walk: null, idea: null, hasColor: false });
 });
 
 const selectedChord = () => chords.get().loop[chords.get().selected];
@@ -100,24 +106,24 @@ export function setReach(reach: number) {
 }
 
 /** Plays an idea without changing the loop. */
-export function tryIdea({ id, at, loop, play }: Idea) {
+export function tryIdea({ id, at, loop, play, hasColor = false }: Idea) {
   tryLoop(null);
-  setTools({ idea: id, at, walk: null });
+  setTools({ idea: id, at, walk: null, hasColor });
   tryLoop(loop, play);
 }
 /** Writes the idea being tried into the loop, and goes on from its chord. */
 export function keepIdea() {
-  const { at } = tools.get();
-  keepTrying();
+  const { at, part } = tools.get();
+  const { trying, bars } = chords.get();
   // A chord past the end of the loop would never be heard.
-  const { loop, bars } = chords.get();
-  const needed = barsFor(loop);
-  if (bars && bars < needed) setBars(needed);
+  keepTrying(trying && bars ? Math.max(bars, barsFor(trying)) : bars);
+  // The next chord starts from where this one leads.
+  if (part === "next") setTools({ lane: "root" });
   selectChord(at);
 }
 
 /** The note Shade counts from. */
-export const shadeHome = () => identify(selectedChord().notes).root;
+export const shadeHome = () => identify(notesOf(selectedChord()), selectedChord().built).root;
 
 export function turnShade(by: number) {
   const chord = selectedChord();
@@ -170,8 +176,10 @@ export function turnChord(by: number) {
 
 /** Puts the same kind of chord on another root, with every voice going to the nearest note. */
 export function turnRoot(by: number) {
-  const { root, type } = identify(selectedChord().notes);
-  if (!type) return turnShift(by);
+  const { built } = selectedChord();
+  const { root, type } = identify(notesOf(selectedChord()), built);
+  // A chord with a color of its own keeps its shape.
+  if (!type || !CHORD_TYPES.includes(type)) return turnShift(by);
   setChord(mod(root + by, 12), type.id, "root");
 }
 
