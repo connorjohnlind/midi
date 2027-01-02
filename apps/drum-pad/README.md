@@ -110,6 +110,7 @@ the line with everything it plays, and **Undo** brings it back. The last line ca
 | **Chaos**     | Eight knobs that take the kit apart while it plays, and eight that change its hits, for every line, only the open one, or all the others |
 | **React**     | Hits nobody would place: up to four reactions, where one line counts another's hits and does something each time |
 | **Patterns**  | Try common figures of a genre one after the other, and send each part to the line you want |
+| **Ideas**     | What one track or all of them can do next, in [lists that don't end](../../design/ideas.md#drums). Tap one to hear it and **Keep** it |
 
 **Tap a square** to write a hit, an accent or a ghost, or to silence one. It stays at its place in the
 line, whatever the knobs do, and has a dot. Tap it again to let go of it. A line has exactly
@@ -157,7 +158,7 @@ On **Anchor**, the anchor is written first, and each line fits around the ones b
 track's knob, or use the button, to make it the anchor. The knob is how far that line goes: 0 holds the
 beat, 50 goes as far as Broken does, and 100 is as broken as it gets. A wild anchor pulls the others with it.
 Each track also moves in some way, whatever sound it has: it **drives**, **answers**, **flows**,
-**colors**, or **stays**.
+**colors**, **chases**, fills **gaps**, **pulses**, **bursts**, or **stays**.
 
 | A track  | What it does |
 | -------- | ------------ |
@@ -165,6 +166,10 @@ Each track also moves in some way, whatever sound it has: it **drives**, **answe
 | Answers  | Comes back at the others |
 | Flows    | Runs along |
 | Colors   | Turns up where little happens |
+| Chases   | Comes right after the hits of the tracks before it |
+| Gaps     | Plays where they rest |
+| Pulses   | Keeps a distance of its own, such as 3, 5 or 7 steps, across the bar |
+| Bursts   | Says a lot at once, and then nothing |
 | Stays    | Keeps what it plays, and the others fit around it |
 
 The rules are in `packages/midi/src/engine/beatWriter.ts`.
@@ -181,15 +186,27 @@ The rules are in `packages/midi/src/engine/beatWriter.ts`.
 | Time       | First each line gets its own time, so one rushes and another drags. Past 40, the bar also slows down and catches up |
 
 **The first line leads.** The others listen to it, and Lengths and Echo leave it alone. An empty line
-stays empty until you draw on it. **Mutate, Pocket and Dub** set the eight knobs at once and leave the
+stays empty until you draw on it. **Mutate, Pocket, Dub, Drift, Stutter and Loose** set the eight knobs at once and leave the
 hits alone. **Knobs on** and **Knobs off** compare the beat with and without them.
 
 **A pattern plays exactly as it is,** with the Chaos knobs off. The first one you turn starts from there.
 The patterns are common figures of each genre, written here, and not the beat of any one song:
-`packages/midi/src/engine/drumPatterns.ts`. A part alone, such as Hat, goes on the line that is open.
+`packages/midi/src/engine/drumPatterns.ts`. After those, the list goes on with the same figures over what other genres play, and
+with figures made of the halves of two. A part alone, such as Hat, goes on the line that is open.
+
+On **React**, a line counts up to 32 hits of another one, and then does one of these:
+
+| Does | What happens |
+| --- | --- |
+| hits, joins | Hits two steps later, or together with it |
+| rolls, 3s, echo | A quick roll, three hits over a beat, or three hits that fade, three steps apart |
+| rests, stops | Silent for four steps, or until the bar ends |
+| loud, soft | Accents or ghosts for half a bar |
+| flips | Hits where it rested and rests where it hit, until the next beat |
+| reset, back, stick | For half a bar it starts over, goes backwards, or repeats two steps |
 
 **Loop** repeats these eight bars instead of going on. **Keep bar** writes the bar you hear into the lines
-and takes the knobs off, without echoes, rolls or late hits. **Undo** takes back the last 50 changes.
+and takes the knobs off, without echoes, rolls or late hits but those of an idea you kept. **Undo** takes back the last 50 changes.
 Nothing is random while it plays: the same lines and knobs always give the same bars, so a take can be
 recorded again.
 
@@ -264,7 +281,7 @@ over it. Tap one to open and hear it. Under it is one bar of the bass as it is h
 | ---------- | -------------- |
 | **Shape**  | Where the bass goes, what it plays around that, its rhythm and its touch |
 | **Ground** | The notes it rests on by hand: a keyboard for each, and its length. **Copy the chords’** writes their lowest notes over yours |
-| **Ideas**  | What a bass can do next: with the kick, its room, where it goes, the notes around that, and its touch. Each changes the bass that is there. Tap one to hear it, **Keep** it, or ask for **Others** |
+| **Ideas**  | What a bass can do next, in [lists that don't end](../../design/ideas.md#bass): with the kick, its rhythm, its ground, the notes around that, and its touch. Tap one to hear it and **Keep** it |
 
 ## Record into the box
 
@@ -525,31 +542,31 @@ The drawing is one bar of the line on 25 keys, as it is heard:
 | Page      | What it is for |
 | --------- | -------------- |
 | **Shape** | A generator: a few pitches that turn over a rhythm of another length. The buttons under it open the other pages |
-| **Keys**  | Which notes the line may play over each chord |
-| **Ideas** | Changes to the line you have, or to all of them together. A tap plays one, and **Keep** takes it |
+| **Keys**  | Which notes the line may play over each chord. Tap a button such as **Colors** or **Out** again for another way to fill it |
+| **Ideas** | Changes to the line you have, or to all of them together, in [lists that don't end](../../design/ideas.md#melody-this-line). A tap plays one, and **Keep** takes it |
 
 | Knob of Shape          | What it does |
 | ---------------------- | ------------ |
 | Notes                  | How many pitches there are before they come again. At 1 it is a pulse |
 | Spread                 | How far apart they lie, from one note to the full 25 keys |
-| Path                   | How they are ordered: up, down, both, in jumps, step by step, or anywhere |
+| Path                   | How they are ordered: up, down, both, in jumps, step by step, anywhere, and [stranger orders](../../design/melody.md#shape) |
 | Each                   | How many hits stay on a pitch before the next |
 | Octave                 | Moves the 25 keys and the line |
 | Color                  | From the chord's own notes, through the scale, to the open notes around it |
-| Chords                 | What happens when the chord changes: never move, soften clashes, only chord notes, or go with them |
+| Chords                 | What happens when the chord changes: never move, soften clashes, only chord notes, or go with them, and on to [lines that leave them](../../design/melody.md#shape) |
 | Dice                   | Turn for another draw, and back for the one before |
 | Hits, Even             | How many hits, and how evenly they are spread |
 | Length, Later          | How long the line is before it starts over, and how many steps later it starts |
 | Hold, Accents          | From short to held, and how many loud hits over their own loop |
 | Change                 | How much is new each round. At 0 the line repeats |
-| Listens                | Keeps to its own rhythm, or between the hits of the other lines |
+| Listens                | Keeps to its own rhythm, between the hits of the other lines, with them, or right after them |
 
 **Keys has a 25-key keyboard for each chord of the loop.** The chord's notes are tinted and numbered from its
 root, and a dot above marks each note of its scale. Tap a chord's name to open and hear it.
 
 - **Light the keys the line may play** while that chord is there, as many as you like and
-  in any order. Tap one again to take it out. **Chord**, **Scale** and **None** light many at once, for the open
-  chord or for every chord. A chord with none lit plays from the knobs of Shape.
+  in any order. Tap one again to take it out. The buttons light many at once, for the open chord or
+  for every chord: **Chord**, **Scale**, **Colors**, **Five**, **Above**, **Out**, **All** and **None**. A chord with none lit plays from the knobs of Shape.
 - **The knobs** are those of Shape that say how the line goes through the lit notes. Notes is how long the
   pattern is, and Path its order. Change draws on the lit notes too. Spread, Color and Chords have no say
   over a chord with notes lit.

@@ -571,7 +571,7 @@ button.lane-name {
     max-height: none;
     overflow: visible;
   }
-  .half > :is(.ideas, .melody-page) > header {
+  .half > .ideas > header {
     position: sticky;
     z-index: 2;
     top: -4px;
@@ -665,7 +665,6 @@ button.lane-name {
     flex: none;
   }
   .half > .ideas > .idea-list,
-  .half > .melody-page > .moves-list,
   .half > .page > .pattern-list {
     flex: 1 1 0;
     height: auto;

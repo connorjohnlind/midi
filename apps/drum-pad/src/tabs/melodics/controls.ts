@@ -58,12 +58,20 @@ const REPEAT_BARS = 16;
 const LISTEN: { value: Melody["listen"]; label: string }[] = [
   { value: "free", label: "no" },
   { value: "lines", label: "gap" },
+  { value: "with", label: "with" },
+  { value: "after", label: "aftr" },
 ];
 const HARMONY: { value: Melody["harmony"]; label: string }[] = [
   { value: "stay", label: "stay" },
   { value: "fit", label: "fit" },
   { value: "chord", label: "tone" },
   { value: "follow", label: "flw" },
+  { value: "open", label: "open" },
+  { value: "above", label: "abov" },
+  { value: "against", label: "rub" },
+  { value: "early", label: "erly" },
+  { value: "late", label: "late" },
+  { value: "out", label: "out" },
 ];
 const CHANGES: { value: Melody["changes"]; label: string }[] = [
   { value: "notes", label: "note" },
@@ -78,6 +86,15 @@ const PATH_WORDS: Record<PitchSource["path"], string> = {
   jumps: "jump",
   walk: "walk",
   dice: "dice",
+  pairs: "pair",
+  low: "low",
+  high: "high",
+  wider: "wide",
+  golden: "gold",
+  bits: "bits",
+  nested: "nest",
+  pink: "pink",
+  wild: "wild",
 };
 
 const now = () => melodics.state.get().lines[chosenLines()[0]].melody;

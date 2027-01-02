@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { scaleOf } from "@connorjohnlind/midi";
+import { BASS_LANES, scaleOf } from "@connorjohnlind/midi";
 import { harmony } from "../src/services.ts";
 import {
   bass,
@@ -135,13 +135,14 @@ test("an idea plays in place of the bass until it is kept or dropped", () => {
   assert.equal(bass.get().figure, figure);
 });
 
-test("ideas all sound different, and only those for the ground stop it from following", () => {
+test("ideas go on in every lane, and only one that moves the ground stops it from following", () => {
   setFollows(true);
-  for (const take of [0, 1, 2]) {
-    const ideas = ideasFor(bass.get(), take);
-    assert.ok(ideas.length > 12);
-    assert.equal(new Set(ideas.map(({ id }) => id)).size, ideas.length);
-    for (const { group, follows } of ideas) assert.equal(follows, group !== "ground");
+  for (const lane of BASS_LANES) {
+    const { list, from, lineOf } = ideasFor(bass.get(), lane);
+    list.find(60);
+    assert.equal(list.found.length, 60, lane);
+    assert.equal(new Set(list.found.map(({ id }) => id)).size, 60);
+    for (const { made } of list.found) assert.equal(lineOf(made).follows, made.ground === from.ground);
   }
   setFollows(false);
 });

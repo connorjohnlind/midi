@@ -62,12 +62,25 @@ const WAY_WORDS: Record<GroundWay, string> = {
   thirds: "3rds",
   fifths: "5ths",
   home: "home",
+  climb: "climb",
+  wider: "wide",
+  nested: "nest",
+  halves: "half",
+  wholes: "whole",
+  minors: "min3",
+  majors: "maj3",
+  tritones: "trit",
 };
 const LEAD_WORDS: Record<LeadIn, string> = {
   none: "no",
   step: "step",
   half: "half",
   fifth: "5th",
+  over: "over",
+  chromatic: "chrm",
+  walk: "walk",
+  around: "arnd",
+  run: "run",
 };
 
 const figure = () => bass.get().figure;
@@ -75,7 +88,7 @@ const draw = () => bass.get().draw;
 /** The chords decide the ground when it follows them, so its knobs are quiet. */
 const isLed = () => bass.get().follows;
 
-type FigureRange = "even" | "around" | "jumps" | "kick" | "hold" | "slide" | "change";
+type FigureRange = "even" | "jumps" | "kick" | "hold" | "slide" | "change";
 const range = (id: FigureRange, short: string, label: string, start: number, isSilent = false) =>
   rangeKnob({
     ...{ short, label, start, isSilent },
@@ -102,7 +115,7 @@ const choice = <T extends string>(
 /** Draws the ground and the figure again with the same settings. Turning back finds what was there before. */
 export function throwDice(by = 1) {
   const next = (seed: number) => mod(seed + by, MOST_SEED);
-  const drawn = { ...figure(), seed: next(figure().seed), hand: {}, places: undefined };
+  const drawn = { ...figure(), seed: next(figure().seed), hand: {}, places: undefined, shape: undefined };
   if (isLed()) edit("ground", { figure: drawn });
   else redraw({ seed: next(draw().seed) } satisfies Partial<GroundSettings>, drawn);
 }
@@ -140,7 +153,11 @@ export const shapeKnobs = (): SurfaceKnob[] => [
     reset: undo,
   },
 
-  range("around", "Arnd", "Around", 0.25),
+  rangeKnob({
+    ...{ short: "Arnd", label: "Around", start: 0.25 },
+    get: () => figure().around,
+    set: (around) => editFigure("around", { around, shape: undefined }),
+  }),
   range("jumps", "Jump", "Jumps", 0.15),
   choice(
     "Lead",

@@ -3,7 +3,8 @@
  * what the bass plays around each of them. Pure functions: the same input always gives the same bar.
  */
 import { euclid, mix, random, STEPS } from "./rhythm.ts";
-import { KEYS_ABOVE, mod, moveBy, nearest, onKeys } from "./scale.ts";
+import { foldInto, infinitySeries } from "./counting.ts";
+import { gcd, KEYS_ABOVE, mod, moveBy, nearest, onKeys } from "./scale.ts";
 import { weightOf } from "./melody.ts";
 
 export const MOST_GROUND = 8;
@@ -12,9 +13,23 @@ export const LONGEST_FIGURE = 64;
 /** One note of the ground, for so many 16ths. */
 export type GroundNote = { note: number; length: number };
 
-/** Ways for the ground to go. `free` takes steps as often as they were counted in songs. */
-export const GROUND_WAYS = ["free", "walk", "down", "up", "thirds", "fifths", "home"] as const;
+/**
+ * Ways for the ground to go. `free` takes steps as often as they were counted in songs. The ones after `home` get further
+ * away from it: two up and one down, wider and wider, and the infinity series. Then those that leave the key: by half
+ * steps, whole steps, minor thirds, major thirds and tritones.
+ */
+export const GROUND_WAYS = [
+  ...(["free", "walk", "down", "up", "thirds", "fifths", "home"] as const),
+  ...(["climb", "wider", "nested"] as const),
+  ...(["halves", "wholes", "minors", "majors", "tritones"] as const),
+] as const;
 export type GroundWay = (typeof GROUND_WAYS)[number];
+/** Half steps between the notes of the ways that don't stay in the key. */
+const OUTSIDE = { halves: -1, wholes: 2, minors: 3, majors: 4, tritones: 6 } satisfies Partial<
+  Record<GroundWay, number>
+>;
+/** Whether a way leaves the key, so that its notes are left as they are under any chord. */
+export const isOutside = (way: GroundWay): way is keyof typeof OUTSIDE => way in OUTSIDE;
 export type GroundSettings = {
   /** How many notes there are before the first one comes again. */
   count: number;
@@ -24,9 +39,19 @@ export type GroundSettings = {
   seed: number;
 };
 
-/** What leads into the next note of the ground. */
-export const LEADS = ["none", "step", "half", "fifth"] as const;
+/**
+ * What leads into the next note of the ground: one note, or several in a row. `over` comes from a half step on the far
+ * side, `chromatic` takes two half steps, `walk` two steps of the key, `around` one from each side, and `run` four notes.
+ */
+export const LEADS = ["none", "step", "half", "fifth", "over", "chromatic", "walk", "around", "run"] as const;
 export type Lead = (typeof LEADS)[number];
+const LEAD_NOTES: Partial<Record<Lead, number>> = { chromatic: 2, walk: 2, around: 2, run: 4 };
+
+/**
+ * A figure of notes that turns over the hits, counted from the note of the ground: in notes of the chord, steps of the key,
+ * or half steps. It fits every chord it meets.
+ */
+export type BassShape = { of: "chord" | "scale" | "half"; steps: number[] };
 
 /** A note put in by hand, in half steps from the ground, so that it goes along with it. */
 export type HandNote = { by: number; length: number };
@@ -42,6 +67,8 @@ export type BassFigure = {
   even: number;
   /** How often it leaves the note of the ground, and how far it goes for another. */
   around: number;
+  /** What it plays in place of notes chosen by `around`. */
+  shape?: BassShape;
   /** How often it jumps up an octave. */
   jumps: number;
   lead: Lead;
@@ -142,7 +169,24 @@ export function drawGround(
   };
   const others = Array.from({ length: 2 * most + 1 }, (_, i) => i - most).filter(Boolean);
   const sign = seed % 2 ? 1 : -1;
+  /** The same way, in half steps and not in the key. */
+  const outside = (by: number) => () => {
+    const ring = Array.from({ length: OCTAVE / gcd(Math.abs(by), OCTAVE) }, (_, i) => i * by);
+    const close = ring.filter((_, i) => Math.abs(i * by) <= Math.max(Math.abs(by), reach * OCTAVE));
+    return Array.from({ length: count }, (_, i) => onKeys(home + close[i % close.length], low));
+  };
   const ways: Record<GroundWay, () => number[]> = {
+    halves: outside(OUTSIDE.halves),
+    wholes: outside(OUTSIDE.wholes * sign),
+    minors: outside(OUTSIDE.minors * sign),
+    majors: outside(OUTSIDE.majors * sign),
+    tritones: outside(OUTSIDE.tritones),
+    climb: () => Array.from({ length: count }, (_, i) => noteAt(foldInto((i >> 1) + (i % 2 ? 2 : 0), most) * sign)),
+    wider: () => Array.from({ length: count }, (_, i) => noteAt((i % 2 ? sign : -sign) * Math.min(most, (i + 1) >> 1))),
+    nested: () =>
+      Array.from({ length: count }, (_, i) =>
+        noteAt(foldInto(infinitySeries(i + (seed % 32)) - infinitySeries(seed % 32) + most, 2 * most) - most),
+      ),
     down: () => Array.from({ length: count }, (_, i) => noteAt(-(i % (most + 1)))),
     up: () => Array.from({ length: count }, (_, i) => noteAt(i % (most + 1))),
     thirds: () => jumps(2 * sign),
@@ -205,7 +249,15 @@ export function bassPlaces({ seed, steps, hits, even, places: chosen }: BassFigu
   return [...new Set(spread)];
 }
 
-type Hit = { step: number; place: number; why: BassSound["why"]; hand?: HandNote; change?: "pitch" | "jump" };
+type Hit = {
+  step: number;
+  place: number;
+  why: BassSound["why"];
+  hand?: HandNote;
+  change?: "pitch" | "jump";
+  /** For a note that leads on, how many are left until the next note of the ground. */
+  left?: number;
+};
 
 /** Every hit of a bar, in order. */
 function hitsIn(figure: BassFigure, bar: number, { groundAt, kickAt }: BassAround): Hit[] {
@@ -251,7 +303,15 @@ function hitsIn(figure: BassFigure, bar: number, { groundAt, kickAt }: BassAroun
     const at = [0, 1, 2, 3].map((late) => step + late).find((each) => each < end && isFree(each) && !isOwn(each));
     if (at !== undefined && at < first + STEPS) found.set(at, { step: at, place: placeOf(at), why: "ground" });
   }
-  if (lead !== "none") {
+  const leading = LEAD_NOTES[lead];
+  if (leading) {
+    for (const step of all) {
+      const { start, end, note, next } = groundAt(step);
+      const left = end - step;
+      if (left > leading || note === next || end - start <= leading || isOwn(step) || !isFree(step)) continue;
+      found.set(step, { step, place: placeOf(step), why: "lead", left });
+    }
+  } else if (lead !== "none") {
     for (const step of all) {
       const { start, end, note, next } = groundAt(step);
       if (step !== end - 1 || note === next || end - start <= LEAD_STEPS) continue;
@@ -267,6 +327,17 @@ function hitsIn(figure: BassFigure, bar: number, { groundAt, kickAt }: BassAroun
   return [...found.values()].sort((a, b) => a.step - b.step);
 }
 
+/** A note of a figure over a note of the ground. */
+function shapedOver({ note, tones, scale }: Ground, { of, steps }: BassShape, turn: number): number {
+  const by = steps[mod(turn, steps.length)];
+  if (of === "half") return note + by;
+  if (of === "scale") return moveBy(note, by, scale);
+  // Without a chord, every second step of the key makes one.
+  const inChord = tones ?? [2, 4, 6].map((degree) => mod(moveBy(note, degree, scale), OCTAVE));
+  const above = [...new Set([0, ...inChord.map((tone) => mod(tone - note, OCTAVE))])].sort((a, b) => a - b);
+  return note + above[mod(by, above.length)] + OCTAVE * Math.floor(by / above.length);
+}
+
 /** The other notes a bass has over a note of the ground, the nearest in sound first. */
 function othersOver({ note, tones, scale }: Ground): number[] {
   const above = (pitchClasses: number[]) =>
@@ -280,24 +351,31 @@ function othersOver({ note, tones, scale }: Ground): number[] {
   return [...inChord, ...inScale.filter((each) => !inChord.includes(each))];
 }
 
-function leadInto({ note, next, scale }: Ground, lead: Lead, low: number): number {
+function leadInto({ note, next, scale }: Ground, lead: Lead, low: number, left = 1): number {
   const way = Math.sign(next - note) || 1;
+  if (lead === "over") return onKeys(next + way, low);
+  if (lead === "chromatic") return onKeys(next - way * left, low);
+  if (lead === "walk" || lead === "run") return onKeys(moveBy(next, -way * left, scale), low);
+  if (lead === "around") return left > 1 ? onKeys(moveBy(next, way, scale), low) : onKeys(next - way, low);
   if (lead === "half") return onKeys(next - way, low);
   if (lead === "fifth") return onKeys(next + 7, low);
   return onKeys(moveBy(next, -way, scale), low);
 }
 
 function pitchOf(figure: BassFigure, hit: Hit, ground: Ground): number {
-  const { seed, around, jumps, low, lead } = figure;
-  const { place, why, hand, change } = hit;
+  const { seed, around, jumps, low, lead, shape } = figure;
+  const { place, why, hand, change, left } = hit;
   const home = onKeys(ground.note, low);
   if (hand) return onKeys(home + hand.by, low);
   if (why === "ground") return home;
-  if (why === "lead") return leadInto(ground, lead, low);
+  if (why === "lead") return leadInto(ground, lead, low, left);
   const salt = change === "pitch" ? hit.step + 1 : 0;
   let note = home;
   const others = othersOver(ground);
-  if (random(seed, SALT.leave, place, salt) < around && others.length) {
+  if (shape) {
+    const turn = bassPlaces(figure).filter((at) => at < place).length + (change === "pitch" ? 1 : 0);
+    note = onKeys(shapedOver(ground, shape, turn), low);
+  } else if (random(seed, SALT.leave, place, salt) < around && others.length) {
     const wide = 1 + around * (others.length - 1);
     const by = others[Math.floor(random(seed, SALT.which, place, salt) * wide)];
     // The nearer side, so that the line stays together.

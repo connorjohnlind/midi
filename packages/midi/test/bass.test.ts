@@ -9,6 +9,7 @@ import {
   drawGround,
   FIGURE_START,
   GROUND_WAYS,
+  isOutside,
   type Ground,
   groundIndexAt,
   type GroundNote,
@@ -38,7 +39,7 @@ const play = (part: Partial<BassFigure> = {}, ground = GROUND, kickAt?: (step: n
     bassBar({ ...FIGURE_START, low: LOW, ...part }, bar, around(ground, kickAt)),
   ).flat();
 
-test("every way draws a ground of the key that starts at home and stays on the keys", () => {
+test("every way draws a ground that starts at home and stays on the keys, in the key unless it is made to leave it", () => {
   for (const way of GROUND_WAYS)
     for (const count of [1, 2, 4, 8])
       for (const reach of [0, 0.5, 1])
@@ -46,7 +47,12 @@ test("every way draws a ground of the key that starts at home and stays on the k
           const ground = drawGround({ count, reach, way, seed }, key, LOW);
           assert.equal(ground.length, count);
           assert.equal(ground[0] % 12, 0);
-          assert.ok(ground.every((note) => C_MINOR.includes(note % 12) && note >= LOW && note <= LOW + KEYS_ABOVE));
+          assert.ok(ground.every((note) => note >= LOW && note <= LOW + KEYS_ABOVE));
+          if (!isOutside(way))
+            assert.ok(
+              ground.every((note) => C_MINOR.includes(note % 12)),
+              way,
+            );
           assert.deepEqual(ground, drawGround({ count, reach, way, seed }, key, LOW));
         }
 });

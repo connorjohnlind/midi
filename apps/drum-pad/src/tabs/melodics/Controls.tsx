@@ -1,16 +1,19 @@
+import type { MelodyLane, TogetherLane } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
-import { type ComponentType, useDeferredValue, useMemo, useState } from "react";
-import { useIsWide } from "../../hooks.ts";
+import { type ComponentType, useDeferredValue, useMemo } from "react";
+import { Ideas as IdeaLanes } from "../../Deep.tsx";
 import { Half } from "../../Half.tsx";
 import { Places } from "../../KnobPanel.tsx";
 import { harmony } from "../../services.ts";
 import { knobsChanged } from "../../surface.ts";
 import { ChannelTracks } from "../../Tracks.tsx";
-import { ideasNow, LINE_NAMES, type MelodicsPage, moreIdeas, openPage, tools, tryIdea } from "./actions.ts";
+import { chords } from "../chords/chords.ts";
+import { kit } from "../drums/state.ts";
+import { ideasNow, LINE_NAMES, type MelodicsPage, openPage, tools } from "./actions.ts";
 import { chooseLine, shapeKnobs } from "./controls.ts";
-import type { Idea, IdeaGroup } from "./ideas.ts";
+import type { IdeaLane } from "./ideas.ts";
 import { Keys } from "./Keys.tsx";
-import { dropIdea, keepIdea, melodics, melodicsPlayer, trying } from "./melodics.ts";
+import { dropIdea, keepIdea, melodics, melodicsPlayer, trying, tryLines } from "./melodics.ts";
 import { Preview } from "./Preview.tsx";
 
 const PAGES: { value: MelodicsPage; label: string }[] = [
@@ -18,13 +21,24 @@ const PAGES: { value: MelodicsPage; label: string }[] = [
   { value: "keys", label: "Keys" },
   { value: "ideas", label: "Ideas" },
 ];
+/** Ideas for the open line, or for how several go together. */
+type IdeaGroup = "line" | "lines";
 const GROUPS: { value: IdeaGroup; label: string }[] = [
   { value: "line", label: "This line" },
   { value: "lines", label: "Lines together" },
 ];
-/** How many ideas are shown before the rest, on a phone and on a wide screen. */
-const FIRST = 6;
-const FIRST_WIDE = 15;
+const LANES: Record<IdeaGroup, Partial<Record<IdeaLane, string>>> = {
+  line: {
+    shape: "Shape",
+    scale: "Scale",
+    rhythm: "Rhythm",
+    chords: "Chords",
+    form: "Form",
+  } satisfies Record<MelodyLane, string>,
+  lines: { copies: "Copies", voices: "Voices", lengths: "Lengths" } satisfies Record<TogetherLane, string>,
+};
+const FIRST_LANES: Record<IdeaGroup, IdeaLane> = { line: "shape", lines: "copies" };
+const groupOf = (lane: IdeaLane): IdeaGroup => (lane in LANES.line ? "line" : "lines");
 
 /** Three ways to work on the same lines: 16 knobs that say nothing, your own notes, or ideas to change what is there. */
 export const Controls = () => {
@@ -79,10 +93,10 @@ const Shape = () => {
         <Button type="button" variant="ghost" onClick={() => openPage({ page: "keys" })}>
           Choose its notes
         </Button>
-        <Button type="button" variant="ghost" onClick={() => openPage({ page: "ideas", group: "line" })}>
+        <Button type="button" variant="ghost" onClick={() => openPage({ page: "ideas", lane: FIRST_LANES.line })}>
           Ideas for this line
         </Button>
-        <Button type="button" variant="ghost" onClick={() => openPage({ page: "ideas", group: "lines" })}>
+        <Button type="button" variant="ghost" onClick={() => openPage({ page: "ideas", lane: FIRST_LANES.lines })}>
           Lines together
         </Button>
       </div>
@@ -90,67 +104,44 @@ const Shape = () => {
   );
 };
 
-/** Things to do with the tune, each played by a tap, as often as you like, and kept by Keep. */
+/** What can come of the tune, or of the lines together. A tap plays one, as often as you like, and Keep goes on from it. */
 const Ideas = () => {
-  const { group, take, line, forAll } = useValue(tools);
+  const { lane, line, forAll } = useValue(tools);
   const { lines } = useValue(melodics.state);
   const now = useValue(trying);
   const key = useValue(harmony.key);
-  const isWide = useIsWide();
-  const [isAll, setIsAll] = useState(false);
-  // Drawn after the knob that moves, so it never waits for them.
+  const { loop } = useValue(chords);
+  const { beat, parts } = useValue(kit);
+  const group = groupOf(lane);
+  // Found after the knob that moves, so it never waits for them.
   const before = useDeferredValue(now?.before ?? lines);
-  const all = useMemo(ideasNow, [group, take, line, forAll, before, key]);
-  const idea = now && all.find(({ id }) => id === now.id);
-  const most = isWide ? FIRST_WIDE : FIRST;
-  const isShort = all.length > most;
-  const press = (each: Idea) => {
-    tryIdea(each);
-    if (!melodicsPlayer.on) melodicsPlayer.start();
-  };
+  const ideas = useMemo(ideasNow, [lane, line, forAll, before, key, loop, beat.home, parts]);
   return (
-    <section className="melody-page" aria-label="Ideas">
+    <IdeaLanes
+      title={group === "line" ? "From this line" : "From these lines"}
+      lanes={LANES[group]}
+      lane={lane}
+      onLane={(next) => openPage({ lane: next })}
+      ideas={ideas}
+      triedId={now?.id}
+      onTry={({ id, made }) => {
+        tryLines(id, made);
+        if (!melodicsPlayer.on) melodicsPlayer.start();
+      }}
+      onKeep={keepIdea}
+      onDrop={dropIdea}
+      empty="A line without notes has nothing to change. Turn Hits on Shape first."
+      draw={(made) => <Preview lines={made} before={before} />}
+    >
       <Toggle
         options={GROUPS}
         value={group}
-        onValueChange={(next) => openPage({ group: next as IdeaGroup })}
+        onValueChange={(next) => openPage({ lane: FIRST_LANES[next as IdeaGroup] })}
         ariaLabel="Kind of ideas"
         uniformWidth
         fullWidth
       />
-      <header>
-        <h2>{idea ? idea.name : group === "line" ? "From this line" : "From these lines"}</h2>
-        {idea ? (
-          <>
-            <Button type="button" onClick={keepIdea}>
-              Keep
-            </Button>
-            <Button type="button" variant="ghost" onClick={dropIdea}>
-              Cancel
-            </Button>
-          </>
-        ) : (
-          <>
-            {isShort && (
-              <Button type="button" variant="ghost" onClick={() => setIsAll(!isAll)}>
-                {isAll ? "Fewer" : `All ${all.length}`}
-              </Button>
-            )}
-            <Button type="button" variant="ghost" onClick={moreIdeas}>
-              Others
-            </Button>
-          </>
-        )}
-      </header>
-      <div className="moves-list scrolls">
-        {(isShort && !isAll ? all.slice(0, most) : all).map((each) => (
-          <button key={each.id} type="button" title={each.why} aria-pressed={idea === each} onClick={() => press(each)}>
-            <strong>{each.name}</strong>
-            <Preview lines={each.lines} before={before} />
-          </button>
-        ))}
-      </div>
-    </section>
+    </IdeaLanes>
   );
 };
 

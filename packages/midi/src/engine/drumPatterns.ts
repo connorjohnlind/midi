@@ -202,6 +202,109 @@ export const GENRES: Genre[] = [
       { open: "..............x.", perc: "..m..m....m..m.." },
     ],
   },
+  {
+    name: "Techno",
+    kicks: [
+      "X...X...X...X...",
+      "X...X...X...X.x.",
+      "X..xX..xX..xX..x",
+      "X...X...X.x.X...",
+      "X..x..x.X..x..x.",
+      "X.....x.X.....x.",
+    ],
+    snares: [NOTHING, BACKBEAT, "............X...", "....m..o....m..o", "..o..o....o..o..", "....X.......X..x"],
+    hats: [
+      OFFBEATS,
+      "xmxmxmxmxmxmxmxm",
+      "..xo..xo..xo..xo",
+      ".xm..xm..xm..xm.",
+      "x..x..x..x..x..x",
+      "omxmomxmomxmomxm",
+    ],
+    over: [
+      {},
+      { open: OFFBEATS },
+      { perc: "x..x..x..x..x..x" },
+      { stab: "...x..x....x..x." },
+      { perc: ".x..x..x..x..x.." },
+      { open: "..............x.", stab: "x....x....x....x" },
+    ],
+  },
+  {
+    name: "Jungle",
+    kicks: [
+      "X.x.......xx....",
+      "X.........x..x..",
+      "X.x...x...x.....",
+      "X..x......xx..x.",
+      "X.....xx..x...x.",
+      "X.x....x...x....",
+    ],
+    snares: [
+      "....X..o.o..X..o",
+      "....X..o.X..o.X.",
+      "....X..X..X..X..",
+      "....X.oo.o..X.oX",
+      "....X.....X...X.",
+      "..X..X..X..o..X.",
+    ],
+    hats: ["x.x.x.x.x.x.x.x.", "x.xxx.x.x.xxx.x.", EIGHTHS, "x.mxx.mxx.mxx.mx", "xxmxxmxxmxxmxxmx"],
+    over: [
+      {},
+      { open: "......x........." },
+      { perc: "...x..x...x..x.." },
+      { open: "..........x.....", perc: "o..o..o..o..o..o" },
+      { perc: "............xxxx" },
+    ],
+  },
+  {
+    name: "Footwork",
+    kicks: [
+      "X..x..x..x..x...",
+      "X..X..X...X..X..",
+      "X..x..x.X..x..x.",
+      "XX.XX.XX.XX.XX.X",
+      "X.....X.....X...",
+      "X..x..X..x..X..x",
+    ],
+    snares: ["............X...", "....X.......X...", "......X.....X...", "...X.......X....", "............X.xx"],
+    hats: [OFFBEATS, "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx", "x..x..x..x..x..x", "..xx..xx..xx..xx"],
+    over: [
+      {},
+      { perc: "x..x..x.x..x..x." },
+      { perc: "xxx.xxx.xxx.xxx." },
+      { stab: "x..x..x........." },
+      { open: "......x.......x.", perc: "........x.xx.xxx" },
+    ],
+  },
+  {
+    name: "Clave",
+    kicks: [
+      "X..x..x...x..x..",
+      "X..x....X..x....",
+      "X.....x.X.....x.",
+      "...x..X....x..X.",
+      "X..x..x.X..x..x.",
+      "X.......x..x....",
+    ],
+    snares: [
+      "X..x..x...x.x...",
+      "X..x...x..x.x...",
+      "..x.x...x..x..x.",
+      "..x.x...x..x...x",
+      "X..x..x...x..x..",
+      BACKBEAT,
+    ],
+    hats: ["X.x.xx.x.xx.x.xx", "x.xxx.x.xx.xx.xx", "x.xx.x.xx.x.xx.x", EIGHTHS, "m.xom.xom.xom.xo"],
+    over: [
+      {},
+      { perc: "..x...xx..x...xx" },
+      { perc: "x.x.xx.x.x.xx.x." },
+      { stab: "...x..x....x..x." },
+      { open: "......x.......x.", perc: "x..x..x...x.x..." },
+      { stab: "..x.x...x..x..x." },
+    ],
+  },
 ];
 
 /** What the figures were written for. */
@@ -215,21 +318,65 @@ export const PATTERN_KINDS: { name: string; parts: number[] }[] = [
 ];
 const [LOW, TOP] = PATTERN_KINDS.keys();
 
-const velocities = (figure?: Written) => Array.from(figure ?? NOTHING, (sign) => LOUDNESS[sign] ?? 0);
+const velocities = (figure: Written) => Array.from(figure, (sign) => LOUDNESS[sign] ?? 0);
 
 /** Pairs every one of a with every one of b, so that the first ones already show many of both. */
 const pairs = <A, B>(a: A[], b: B[]): [A, B][] =>
   b.flatMap((_, by) => a.map((each, i): [A, B] => [each, b[(i + by) % b.length]]));
 
-/** Every pattern of a kind in a genre: 16 velocities for each of its parts. */
-export function patternsOf({ kicks, snares, hats, over }: Genre, kind: number): number[][][] {
-  if (kind === LOW) return pairs(kicks, snares).map((figures) => figures.map((figure) => velocities(figure)));
-  if (kind === TOP)
-    return pairs(hats, over).map(([hat, { open, perc, stab }]) =>
-      [hat, open, perc, stab].map((figure) => velocities(figure)),
+/** Every figure of a list, and then the first half of each with the second half of each other one. */
+const crossed = (figures: Written[]) => [
+  ...figures,
+  ...pairs(figures, figures).map(([first, second]) => first.slice(0, 8) + second.slice(8)),
+];
+type Over = Genre["over"][number];
+const row = (...figures: (Written | undefined)[]) => figures.map((figure) => figure ?? NOTHING);
+
+/**
+ * What a kind has in a genre: first the figures as they are written for it, then the same ones over what other genres
+ * play, and then figures made of two halves.
+ */
+function* figuresOf(genre: Genre, kind: number): Generator<Written[]> {
+  const others = GENRES.filter((other) => other !== genre);
+  if (kind === LOW) {
+    yield* pairs(genre.kicks, genre.snares);
+    yield* pairs(
+      genre.kicks,
+      others.flatMap(({ snares }) => snares),
     );
-  const [part] = PATTERN_KINDS[kind].parts;
-  const extra = (name: "open" | "perc" | "stab") => over.flatMap((each) => each[name] ?? []);
-  const all = [kicks, snares, hats, extra("open"), extra("perc"), extra("stab")][part];
-  return [...new Set(all)].filter((figure) => figure !== NOTHING).map((figure) => [velocities(figure)]);
+    yield* pairs(crossed(genre.kicks), crossed(genre.snares));
+  } else if (kind === TOP) {
+    const top = ([hat, { open, perc, stab }]: [Written, Over]) => row(hat, open, perc, stab);
+    yield* pairs(genre.hats, genre.over).map(top);
+    yield* pairs(
+      genre.hats,
+      others.flatMap(({ over }) => over),
+    ).map(top);
+    yield* pairs(crossed(genre.hats), genre.over).map(top);
+  } else {
+    const [part] = PATTERN_KINDS[kind].parts;
+    const extra = (name: keyof Over) => (each: Genre) => each.over.flatMap((over) => over[name] ?? []);
+    const read = [
+      ...[(each: Genre) => each.kicks, (each: Genre) => each.snares, (each: Genre) => each.hats],
+      ...[extra("open"), extra("perc"), extra("stab")],
+    ][part];
+    if (!read(genre).length) return;
+    yield* crossed(read(genre)).map((figure) => [figure]);
+    yield* others.flatMap(read).map((figure) => [figure]);
+  }
+}
+const MOST_PATTERNS = 600;
+const known = new Map<string, number[][][]>();
+/** Every pattern of a kind in a genre: 16 velocities for each of its parts. */
+export function patternsOf(genre: Genre, kind: number): number[][][] {
+  const id = `${genre.name} ${kind}`;
+  const before = known.get(id);
+  if (before) return before;
+  const all = new Map([...figuresOf(genre, kind)].map((rows) => [rows.join(), rows]));
+  const made = [...all.values()]
+    .filter((rows) => rows.some((figure) => figure !== NOTHING))
+    .slice(0, MOST_PATTERNS)
+    .map((rows) => rows.map(velocities));
+  known.set(id, made);
+  return made;
 }

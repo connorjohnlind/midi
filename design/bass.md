@@ -66,11 +66,11 @@ Over the whole bass, a search goes through every chord over every note and takes
 | --- | --- |
 | Moves | How many notes the ground has |
 | Reach | How far from home it goes. At 0 it holds one note |
-| Way | How it goes: free, step by step, down, up, by thirds, by fifths, or always back home |
+| Way | How it goes: free, step by step, down, up, by thirds, by fifths, always back home, two up and one down, wider and wider, or nested, which is the infinity series. Then out of the key, always by half steps, whole steps, minor thirds, major thirds or tritones. Those stay as they are under any chord |
 | Dice | Another draw of the ground and the figure |
 | Around | From only the ground's own note to others around it, the fifth and the seventh first |
 | Jumps | How many hits go an octave up, those on weak steps first |
-| Lead in | Ends each note of the ground on one that leads to the next: a step, a half step, or its fifth |
+| Lead in | Ends each note of the ground on one that leads to the next: a step, a half step, its fifth, a half step over it, two half steps, two steps of the key, one from each side, or a run of four |
 | Octave | Moves the 25 keys and the bass |
 | Hits, Even, Length | How many hits, how evenly spread, and after how many steps they start over |
 | Kick | 0 never plays with the kick, 50 doesn't listen to it, and 100 plays only with it, apart from the start of each note of the ground |
@@ -83,63 +83,7 @@ When the bass follows the chords, Moves, Reach and Way rest. Kick rests while no
 
 ## Ideas
 
-An idea is a rule for what a bass does, applied to the bass that is there. None is a line of its own, so the same idea gives another result for every bass, beat and progression.
-
-- **Each changes one thing.** The ideas in Where it goes only move the ground, and the others only change the figure. The knobs keep working on what comes out, and Hits, Length or Dice draws the rhythm again.
-- **Only what you would hear is listed.** An idea that leaves the bass as it is, or sounds the same as another, is left out.
-- **Nothing is written until Keep.** A tap plays the idea, and the next one starts from the same bass, not from the idea before. Cancel or Undo brings the bass back. Going to another page keeps what is heard.
-- **Others does the same ideas in another way:** another distance from the kick, another way for the steps, another chord note.
-
-**With the kick.** These need a kick on track 1 of Drums.
-
-| Idea | The rule |
-| --- | --- |
-| Between the kicks | Never on a kick |
-| On the kick | Only on a kick, apart from the start of each note of the ground |
-| Right behind it | 1, 2 or 3 steps after each kick |
-
-**Room and time**
-
-| Idea | The rule |
-| --- | --- |
-| Skip the one | The first beat empty, and then the hits that were there |
-| Off the beat | Hits only between beats |
-| Half as much | Keeps the half of its hits on the strongest steps |
-| Wait, then move | A long note, and two or three near the end of the bar |
-| Every other bar answers | Twice as long. The second bar holds one note and plays only its second half |
-| In threes | Groups of three steps against the four of the beat |
-| Steady | Every 1, 2 or 4 steps |
-| Shorter than the bar | Starts over after 10, 12 or 14 steps, so it takes a few bars to line up again |
-
-**Where it goes.** These move the ground. Used while the bass follows the chords, they turn into its own notes.
-
-| Idea | The rule |
-| --- | --- |
-| One note under it all | The first note under everything, which is a pedal |
-| Small steps | The nearest other note of each chord, down or up, which makes inversions. With no chords, the next note of the key |
-| Down by half steps | A half step down each time, in the key or not |
-| Move early | Each change 1, 2 or 4 steps before its time |
-| Move half as often | Every second note stays for two |
-| On the thirds, fifths or sevenths | That note of each chord after the first |
-| Move twice as often | Another note of the chord half way through each |
-
-**Around its note**
-
-| Idea | The rule |
-| --- | --- |
-| Only its note | No other notes and no octaves |
-| Octaves | The same note low and high |
-| Further around | More of Around |
-| Point at the next | Another Lead in |
-
-**Touch**
-
-| Idea | The rule |
-| --- | --- |
-| Long and low | The two strongest hits of a bar at most, held, on the ground's own note |
-| Short | As short as Hold goes |
-| Slide through | Most notes glide into the next |
-| Lean on a few | 1, 2 or 5 loud steps in a bar |
+[Ideas](ideas.md#bass) says how its lists work and has every rule.
 
 ## What the numbers follow
 

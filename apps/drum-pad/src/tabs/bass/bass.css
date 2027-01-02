@@ -95,10 +95,3 @@
     min-height: 28px;
   }
 }
-/* What an idea plays, over the kicks. */
-.idea .bass-path rect:not(.moves) {
-  fill: var(--text-secondary);
-}
-.idea .bass-path .kick {
-  opacity: 0.5;
-}

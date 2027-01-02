@@ -1,108 +1,57 @@
-import { BASS_IDEA_GROUPS, type BassIdeaGroup, STEPS } from "@connorjohnlind/midi";
+import { type BassLane, type BassLine, STEPS } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useMemo } from "react";
+import { createLane, Ideas as IdeaLanes } from "../../Deep.tsx";
 import { harmony } from "../../services.ts";
 import { chords } from "../chords/chords.ts";
 import { kit } from "../drums/state.ts";
-import {
-  bass,
-  bassPlayer,
-  dropIdea,
-  keepIdea,
-  kickAt,
-  kickLine,
-  type Line,
-  soundsIn,
-  tryIdea,
-  trying,
-} from "./bass.ts";
-import { type HeardIdea, ideasFor, keyOf } from "./ideas.ts";
+import { bass, bassPlayer, dropIdea, keepIdea, kickAt, kickLine, type Line, tryIdea, trying } from "./bass.ts";
+import { ideasFor, keyOf } from "./ideas.ts";
 
-const GROUPS: Record<BassIdeaGroup, string> = {
-  kick: "With the kick",
-  room: "Room and time",
-  ground: "Where it goes",
-  notes: "Around its note",
+const LANES: Record<BassLane, string> = {
+  kick: "Kick",
+  rhythm: "Rhythm",
+  ground: "Ground",
+  notes: "Notes",
   touch: "Touch",
 };
+const lane = createLane<BassLane>("kick");
 
-/** What a bass can do next, each worked out from the one that is there. A tap plays one, and Keep goes on from it. */
+/** What a bass can do next, each worked out from the one that is there. */
 export const Ideas = () => {
   const now = useValue(bass);
   const tried = useValue(trying);
   const key = useValue(harmony.key);
   const { loop } = useValue(chords);
   const { beat, parts } = useValue(kit);
-  const [take, setTake] = useState(0);
+  const open = useValue(lane);
   const { figure, ground, follows } = tried?.before ?? now;
   const line = useMemo((): Line => ({ figure, ground, follows }), [figure, ground, follows]);
-  // Drawn after whatever moves, so nothing waits for them.
+  // Found after whatever moves, so nothing waits for them.
   const from = useDeferredValue(line);
-  const all = useMemo(() => ideasFor(from, take), [from, take, key, loop, beat, parts]);
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    list.current?.scrollTo(0, 0);
-  }, [from, take]);
-  const idea = all.find(({ id }) => id === tried?.id);
-  const press = (each: HeardIdea) => {
-    const { id, figure, ground, follows } = each;
-    // One that follows the chords still has its own notes, to go back to.
-    tryIdea(id, { figure, follows, ...(each.group === "ground" && { ground }) });
-    if (!bassPlayer.on) bassPlayer.start();
-  };
+  const ideas = useMemo(() => ideasFor(from, open), [from, open, key, loop, beat.home, parts]);
   return (
-    <div className="ideas">
-      <header className="one-line">
-        <h2>{idea ? idea.name : "From this bass"}</h2>
-        {idea ? (
-          <>
-            <button type="button" className="keep" onClick={keepIdea}>
-              Keep
-            </button>
-            <button type="button" className="cancel" onClick={dropIdea}>
-              Cancel
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" className="cancel" onClick={() => setTake(take + 1)}>
-              Others
-            </button>
-          </>
-        )}
-      </header>
-      <div className="idea-list small scrolls" ref={list}>
-        {BASS_IDEA_GROUPS.map((group) => {
-          const ideas = all.filter((each) => each.group === group);
-          return (
-            <section key={group} aria-label={GROUPS[group]}>
-              <h3>{GROUPS[group]}</h3>
-              {ideas.map((each) => (
-                <button
-                  key={each.id}
-                  type="button"
-                  title={each.why}
-                  aria-pressed={each === idea}
-                  onClick={() => press(each)}
-                >
-                  <span>
-                    <b>{each.name}</b>
-                  </span>
-                  <Drawing idea={each} line={from} />
-                </button>
-              ))}
-              {!ideas.length && (
-                <p>
-                  {group === "kick" && kickLine() < 0
-                    ? "These need a kick on track 1 of Drums."
-                    : "It does all of these."}
-                </p>
-              )}
-            </section>
-          );
-        })}
-      </div>
-    </div>
+    <IdeaLanes
+      title="From this bass"
+      lanes={LANES}
+      lane={open}
+      onLane={(next) => {
+        keepIdea();
+        lane.set(next);
+      }}
+      ideas={ideas.list}
+      triedId={tried?.id}
+      onTry={({ id, made }) => {
+        const { figure, follows } = ideas.lineOf(made);
+        // One that follows the chords still has its own notes, to go back to.
+        tryIdea(id, { figure, follows, ...(made.ground !== ideas.from.ground && { ground: made.ground }) });
+        if (!bassPlayer.on) bassPlayer.start();
+      }}
+      onKeep={keepIdea}
+      onDrop={dropIdea}
+      empty={open === "kick" && kickLine() < 0 ? "These need a kick on track 1 of Drums." : "Nothing to change here."}
+      draw={(made) => <Drawing made={made} ideas={ideas} />}
+    />
   );
 };
 
@@ -114,16 +63,15 @@ const FOOT = 4;
 const LEAST_SPAN = 12;
 
 /** What the idea plays, over the kicks. What differs from the bass that is there is in the accent color. */
-const Drawing = ({ idea: { bars, sounds }, line }: { idea: HeardIdea; line: Line }) => {
-  const width = bars * STEPS;
-  const before = new Set(
-    Array.from({ length: bars }, (_, bar) => soundsIn(bar, line)).flatMap((each) => each.map(keyOf)),
-  );
+const Drawing = ({ made, ideas }: { made: BassLine; ideas: ReturnType<typeof ideasFor> }) => {
+  const width = ideas.barsOf(made) * STEPS;
+  const sounds = ideas.soundsOf(made).filter(({ step }) => step < width);
+  const before = new Set(ideas.soundsOf(ideas.from).map(keyOf));
   const pitches = sounds.map(({ note }) => note);
   const low = Math.min(...pitches);
   const span = Math.max(LEAST_SPAN, Math.max(...pitches) - low);
   return (
-    <svg className="path bass-path" viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+    <svg viewBox={`0 0 ${width} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
       {Array.from({ length: width }, (_, step) => step)
         .filter(kickAt)
         .map((step) => (
@@ -132,7 +80,7 @@ const Drawing = ({ idea: { bars, sounds }, line }: { idea: HeardIdea; line: Line
       {sounds.map((sound) => (
         <rect
           key={sound.step}
-          className={before.has(keyOf(sound)) ? "" : "moves"}
+          className={before.has(keyOf(sound)) ? "" : "new"}
           x={sound.step + 0.1}
           y={(1 - (sound.note - low) / span) * (HEIGHT - FOOT - NOTE)}
           width={Math.max(0.7, Math.min(sound.length, width - sound.step) - 0.2)}

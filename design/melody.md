@@ -2,7 +2,7 @@
 
 The **Melody** tab finds melodies and lets them change. It plays up to four lines, which hear each other, the drums and the chords. The other tabs are Drums, [Bass](bass.md) and [Chords](chords.md).
 
-The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `melody.ts` plays one line, `melodySource.ts` generates one, `melodyMoves.ts` changes one, `melodyTogether.ts` changes several, and `melodics.ts` holds the four.
+The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `melody.ts` plays one line, `melodySource.ts` generates one, `melodyIdeas.ts` changes one, `melodyTogether.ts` changes several, and `melodics.ts` holds the four.
 
 ## Goal
 
@@ -31,11 +31,11 @@ A line is a few pitches that turn over a rhythm of another length, as on a modul
 | --- | --- | --- |
 | Notes | Drawn | How many pitches there are before they come again, up to 16 |
 | Spread | Drawn | From one pitch to all 25 keys |
-| Path | Drawn | Up, down, both, jumps, step by step, or anywhere |
+| Path | Drawn | Up, down, both, jumps, step by step, or anywhere. Then in pairs, mostly low, mostly high, wider and wider, by the golden number, by the bits of a count, nested, in long waves (pink), or all over the keys |
 | Each | 1 | How many hits stay on a pitch |
 | Octave | | Moves the 25 keys and the line |
 | Color | The scale | Into the chord, or to the open notes around it |
-| Chords | Soften clashes | Never move, only chord notes, or go with the chords |
+| Chords | Soften clashes | Never move, only chord notes, go with the chords, only colors, a third over them, against them, ahead of them, behind them, or a half step outside |
 | Dice | | Another draw |
 | Hits | Drawn | Adds hits, or takes them from the weakest places first |
 | Even | As drawn | Spreads the hits out |
@@ -44,53 +44,17 @@ A line is a few pitches that turn over a rhythm of another length, as on a modul
 | Hold | As written | Shorter, or held up to the next note |
 | Accents | | How many loud hits, spread over their own loop |
 | Change | Half | How much is new each round. At 0 it repeats |
-| Listens | Its own rhythm | Between the hits of the other lines |
+| Listens | Its own rhythm | Between the hits of the other lines, with them, or right after them |
 
 ### Ideas
 
-A tap plays an idea, and **Keep** takes it. The next one starts from the tune you had, not from the one you just heard. An idea that would change nothing is left out.
-
-| Notes | What it does |
-| --- | --- |
-| Same habits | From each note it goes only where the tune has already gone (a Markov chain of the tune itself) |
-| One note | One pitch while the chords move |
-| Hold a color | Long notes just outside the chord |
-| Keep coming back | Every second note is the same low one |
-| Same start, new end | The second half starts the same and walks home |
-| Move the phrase | The second half is the first, two steps lower |
-| Only a few notes | Every pitch goes to the nearest of them |
-| Walk down home | It ends in steps down to the home note |
-| Roll the chord | The chord's notes in order |
-| Never move, Go with the chords, Outline the chords, Soften the clashes | What happens when the chord changes |
-
-| Rhythm | What it does |
-| --- | --- |
-| Around the drums, With the drums | Hits keep off kick and snare, or land on them |
-| A few notes turning | A few pitches over a rhythm they never line up with |
-| Odd steps | Rolls across the beat |
-| Lean over the bar | Notes hold into the next chord |
-| Long and short | Such as 3, 3 and 2 steps |
-| Breathe | Silence at the end |
-| Give way, Play on | Thins out in bars where the drums are full, or doesn't |
-| Rarely repeats | Pitches and accents loop at their own lengths |
-| Twice as slow, Twice as fast | The same tune at another speed |
-| Moving hits, Steady hits | Only the rhythm changes, or only the notes |
-
-| Lines | What it writes on the others that play |
-| --- | --- |
-| Fill the gaps | Every line plays where the others rest |
-| One after another | The same tune, later (a canon) |
-| Two speeds | The same tune, twice as slow |
-| Slide apart | The same tune, each line a little shorter |
-| Sing along | The same rhythm on other notes |
-| Step aside | Every line keeps its tune and starts where it meets the fewest hits of the others |
-| 3 on 4, Drift, Odd | Every line keeps its tune and loops at its own length |
-
-**Others** makes every idea again in another way: another anchor, another distance, another odd step. The first version of each is the plainest. Ideas add up, since each one you keep is where the next starts.
+[Ideas](ideas.md#melody-this-line) says how its lists work and has every rule, for one line and for several together.
 
 ### Keys
 
 The generator of Shape, with the notes it may use chosen by ear. Every chord of the loop has its own keyboard, and the keys lit there are all the line may play while that chord is there. They have no order: Path, Notes, Each and Dice still make the pattern, and Hits and Even the rhythm, so the line stays generated and you decide its color chord by chord. A chord with none lit plays as on Shape, so you can take over one chord at a time.
+
+A button fills a chord, and every tap of the same one goes on to another way, from near to far outside: the **Chord** and its parts, its **Scale** and the others that hold it, **Colors** it doesn't have, **Five** notes, the triad **Above** it, **Out** of the key, or **All** 25 keys.
 
 ## How a line changes
 

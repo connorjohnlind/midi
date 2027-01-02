@@ -214,6 +214,10 @@
 .pattern-list .beat {
   fill: rgba(255, 255, 255, 0.1);
 }
+.page-row.ways {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 /* A reaction over the 8 bars its count lasts. */
 .round {
   display: grid;
@@ -319,5 +323,16 @@
   }
   .chips button {
     height: 28px;
+  }
+  /* One row, so that the knobs keep their size. */
+  .page-row.ways {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .page > .page-row > button {
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 2px !important;
+    font-size: 12px !important;
   }
 }

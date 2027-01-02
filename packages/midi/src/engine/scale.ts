@@ -41,6 +41,9 @@ export function stepsBetween(from: number, to: number, scale: number[]): number 
   return count;
 }
 
+/** The place in a scale of the note nearest to this one. */
+export const degreeIn = (scale: number[], note: number): number => scale.indexOf(mod(nearest(scale, note), OCTAVE));
+
 /** A half step above a note of the chord, which is the one clash that always rubs. */
 export const rubs = (pitchClass: number, tones: number[]) =>
   !tones.includes(pitchClass) && tones.some((tone) => mod(pitchClass - tone, OCTAVE) === 1);
