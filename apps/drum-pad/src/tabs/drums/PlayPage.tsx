@@ -118,28 +118,26 @@ const Field = () => {
 };
 
 /** The tracks that the field and its knobs write: all of them, until one is tapped to leave it as it is. */
-const Written = () => {
+export const WrittenTracks = () => {
   const now = useValue(kit);
   const isHeld = (line: number) => wayOf(now.parts[line], line) === "keep";
   return (
-    <div className="written">
-      <Tracks
-        label="Tracks it plays"
-        trackAt={(track) => {
-          const line = now.parts.findIndex(({ pad }) => pad === track - 1);
-          const isUsed = line >= 0;
-          return {
-            label: isUsed ? `Play track ${track}` : `Track ${track} has no line`,
-            isUsed,
-            isOpen: isUsed && !isHeld(line),
-          };
-        }}
-        onChoose={(track) => {
-          const line = now.parts.findIndex(({ pad }) => pad === track - 1);
-          if (line >= 0) toggleHeld(line);
-        }}
-      />
-    </div>
+    <Tracks
+      label="Tracks it plays"
+      trackAt={(track) => {
+        const line = now.parts.findIndex(({ pad }) => pad === track - 1);
+        const isUsed = line >= 0;
+        return {
+          label: isUsed ? `Play track ${track}` : `Track ${track} has no line`,
+          isUsed,
+          isOpen: isUsed && !isHeld(line),
+        };
+      }}
+      onChoose={(track) => {
+        const line = now.parts.findIndex(({ pad }) => pad === track - 1);
+        if (line >= 0) toggleHeld(line);
+      }}
+    />
   );
 };
 
@@ -150,7 +148,6 @@ export const PlayPage = () => {
     <div className="page">
       <Field />
       <Places knobs={writeKnobs()} name="write" />
-      <Written />
     </div>
   );
 };

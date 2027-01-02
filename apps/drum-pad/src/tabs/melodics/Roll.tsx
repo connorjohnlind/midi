@@ -11,6 +11,10 @@ const OCTAVE = 12;
 const END = 0.4;
 const percent = (steps: number) => `${(steps / STEPS) * 100}%`;
 
+/** Where the rows are too low to name each one, only the notes of the key's own chord keep their names. */
+const nameClass = (note: number, root: number, scale: number[]) =>
+  note % OCTAVE === root ? "root" : [2, 4].includes(scale.indexOf(note % OCTAVE)) ? "" : "between";
+
 type RollProps = {
   id: LineId;
   bar: number;
@@ -96,7 +100,7 @@ export const Roll = ({ id, bar, step }: RollProps) => {
     <div className="roll" style={{ "--rows": rows.length } as React.CSSProperties}>
       <div className="roll-names" aria-hidden="true">
         {rows.map((note) => (
-          <span key={note} className={note % OCTAVE === key.root ? "root" : ""}>
+          <span key={note} className={nameClass(note, key.root, scale)}>
             {fullName(note)}
           </span>
         ))}
@@ -148,7 +152,7 @@ export const Roll = ({ id, bar, step }: RollProps) => {
             </b>
           );
         })}
-        {!melody.notes.length && <p>Pick a new tune, or tap to put in a note.</p>}
+        {!melody.notes.length && <p>Tap Dice for a tune, or tap to put in a note.</p>}
       </div>
     </div>
   );
