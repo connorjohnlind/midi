@@ -40,7 +40,8 @@ Start says what to do when the two can't play together.
 
 **Sound in this page** is in the device menu of every tab: a TR-808 on Drums, and a Rhodes on Bass, Chords and Melody.
 It plays while no box is connected, also in browsers that can't send MIDI, such as those on an iPhone. A box that
-you connect takes over, unless you chose Sound in this page yourself. The page remembers that for each tab.
+you connect takes over, unless you chose Sound in this page yourself. The synth that
+Windows always lists doesn't count as a box. The page remembers that for each tab.
 
 | Track | Sound       | Track | Sound   | Track | Sound    | Track | Sound     |
 | ----- | ----------- | ----- | ------- | ----- | -------- | ----- | --------- |

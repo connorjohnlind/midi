@@ -11,6 +11,8 @@ export const MOST_LATE_MS = 40;
 
 /** Whether a device is known to be a knob controller, not a box to play. */
 export const isController = (name: string) => name === saved.controller || /oxi|\be16\b/i.test(name);
+/** Whether a device may be a box to play. Windows always lists a synth of its own, which doesn't count. */
+export const isBoxName = (name: string) => !isController(name) && !/microsoft gs wavetable/i.test(name);
 
 /** The channel that reaches a box's active track until another is set. Sources differ, so the box's own menu decides. */
 const autoFor = (name: string) => (/digitone/i.test(name) ? 10 : 14);
@@ -117,7 +119,7 @@ export function createDevice(playSound: PlaySound = () => false) {
           [SOUND, ...outputs].find((each) => each.name === (saved.outputs?.[name] ?? saved.output)) ??
           outputs.find(({ id }) => id === before[name].id) ??
           outputs.find((each) => /digitakt|digitone|elektron|widi/i.test(each.name)) ??
-          outputs.find((each) => !isController(each.name)) ??
+          outputs.find((each) => isBoxName(each.name)) ??
           SOUND,
       ),
     );
