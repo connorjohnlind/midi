@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { MidiPort } from "@connorjohnlind/midi";
+import type { MidiDevice, MidiPort } from "@connorjohnlind/midi";
 import { createDevice } from "../src/device.ts";
 import { saved, type Settings } from "../src/settings.ts";
+import { SOUND } from "../src/sound/sound.ts";
 
 /** Opens the page in a browser that has these settings, with these boxes connected. */
 function open(settings: Settings, ...names: string[]) {
@@ -73,4 +74,49 @@ test("every tab starts on the Auto Channel that is set for it, and can have chan
 test("a browser that gave each track or voice a channel keeps them", () => {
   const device = open({ notes: "-1", chords: { split: true } } as unknown as Settings, "Digitone II");
   assert.deepEqual([device.isAuto("drums"), device.isAuto("chords"), device.isAuto("bass")], [false, false, true]);
+});
+
+test("the page's own sounds play while no box is connected, and a box takes over unless you chose them", () => {
+  const played: string[] = [];
+  const boxes: MidiDevice[] = [{ id: "e16", name: "OXI E16" }];
+  let onPortsChanged = () => {};
+  const openPage = (settings: Settings) => {
+    for (const key of Object.keys(saved)) delete saved[key as keyof Settings];
+    Object.assign(saved, settings);
+    return createDevice((tab, data) => Boolean(played.push(`${tab} ${data}`)));
+  };
+  const port = {
+    outputs: () => [...boxes],
+    inputs: () => [],
+    onPortsChanged: (handler: () => void) => (onPortsChanged = handler),
+    send: () => true,
+  } as unknown as MidiPort;
+
+  const device = openPage({ trimByDevice: { "WIDI Core": 3 } });
+  assert.ok(device.isOnSound("drums"), "before MIDI is open");
+  device.connect(port);
+  assert.ok(device.isOnSound("drums"), "a controller is not a box");
+  device.sendFrom("bass")([0x92, 36, 100]);
+  assert.deepEqual(played, ["bass 146,36,100"], "on its own channel, whatever Auto says");
+  assert.equal(device.early("bass"), 0);
+
+  device.choose("bass", SOUND.id);
+  boxes.push({ id: "dt", name: "Digitakt II" });
+  onPortsChanged();
+  assert.deepEqual([device.isOnSound("drums"), device.isOnSound("bass")], [false, true]);
+  const again = openPage({ ...saved });
+  again.connect(port);
+  assert.deepEqual([again.isOnSound("drums"), again.isOnSound("bass")], [false, true], "it is remembered");
+  boxes.pop();
+  onPortsChanged();
+  assert.ok(again.isOnSound("drums"), "the box is gone");
+});
+
+test("the synth that Windows always lists is not a box, but you can choose it", () => {
+  const windows = "Microsoft GS Wavetable Synth";
+  assert.ok(open({}, windows, "OXI E16").isOnSound("drums"));
+  assert.equal(open({}, windows, "H4MIDI-WC").state.get().picks.drums.name, "H4MIDI-WC");
+  const device = open({}, windows);
+  device.choose("drums", windows);
+  assert.equal(device.isOnSound("drums"), false);
 });

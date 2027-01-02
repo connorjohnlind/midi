@@ -1,12 +1,15 @@
 import { createHarmony, createValue, midiPermission, type MidiPort, openMidi, Transport } from "@connorjohnlind/midi";
 import { createDevice } from "./device.ts";
-import type { TabName } from "./tab.ts";
+import { TAB_OPTIONS, type TabName } from "./tab.ts";
 import { latest, save, saved, type Settings } from "./settings.ts";
+import { createSound } from "./sound/sound.ts";
 
 const CHECK_MS = 250;
 
 /** What every tab shares: one clock, one swing and one harmony. */
-export const device = createDevice();
+/** What plays when no box does. */
+export const sound = createSound();
+export const device = createDevice(sound.play);
 export const transport = new Transport(() => {});
 /** The transport, for what a tab plays on its own box. */
 export const transportOf = (name: TabName): Pick<Transport, "add"> => ({
@@ -86,8 +89,10 @@ function listen(midi: MidiPort) {
 export async function start() {
   document.addEventListener("visibilitychange", () => {
     transport.setBackground(document.hidden);
-    if (!document.hidden && connection.get().state === "open") keepScreenOn();
+    if (!document.hidden && (connection.get().state === "open" || isSoundUsed())) keepScreenOn();
   });
+  // A finger allows sound when it lifts, and a mouse or a key when it goes down.
+  for (const press of ["pointerdown", "pointerup", "keydown"]) document.addEventListener(press, wakeSound, true);
   window.addEventListener("pagehide", () => transport.endNotes());
   setInterval(() => transport.checkClock(), CHECK_MS);
 
@@ -95,11 +100,28 @@ export async function start() {
   if (permission === "unsupported") {
     connection.set({
       state: "unsupported",
-      message: "This browser can't send MIDI. Open the page in Chrome on Android or on a computer.",
+      message:
+        "This browser can't send MIDI, so the page plays its own sounds. For a box, use Chrome on Android or a computer.",
     });
   } else if (permission === "granted") {
-    connect();
+    await connect();
   }
+  // Only now is it known whether a box plays instead.
+  loadSound();
+  device.state.onChange(loadSound);
+}
+
+const isSoundUsed = () => TAB_OPTIONS.some(({ value }) => device.isOnSound(value));
+function loadSound() {
+  if (!isSoundUsed()) return;
+  sound.load();
+  // Chosen from the menu, or in place of a box that left: nothing may be pressed after that.
+  if (navigator.userActivation?.hasBeenActive) wakeSound();
+}
+function wakeSound() {
+  if (!isSoundUsed()) return;
+  sound.wake();
+  keepScreenOn();
 }
 
 async function keepScreenOn() {

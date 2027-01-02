@@ -1,18 +1,21 @@
 import type { Player, Sync, Take } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
+import { isBoxName } from "./device.ts";
 import { useIsOn, useSync } from "./hooks.ts";
 import { partsOf } from "./surface.ts";
 import { tab } from "./tab.ts";
-import { connection, device, transport } from "./services.ts";
+import { connection, device, sound, transport } from "./services.ts";
 
 /** The longest pattern of an Elektron box, in steps. */
 const LONGEST_PATTERN = 128;
 
-/** What to do before the page can reach a box, or nothing. */
+/** What to do before the page can reach a box, or what plays without one. */
 export const ConnectionNotice = () => {
   const { state, message } = useValue(connection);
-  const output = useValue(device.state).picks[useValue(tab)];
-  const text = message || (state === "open" && !output ? "Plug in the box or connect it over Bluetooth." : "");
+  const { outputs } = useValue(device.state);
+  const isOnSound = device.isOnSound(useValue(tab));
+  const isAlone = state === "open" && isOnSound && !outputs.some(({ name }) => isBoxName(name));
+  const text = message || (isAlone ? "No box is connected, so the page plays its own sounds." : "");
   return text && <Line>{text}</Line>;
 };
 
@@ -25,12 +28,16 @@ export const TakeNotice = ({ player, take, length }: { player: Player; take: Tak
     isOn || isTaking,
     isTaking ? "this won’t record in line" : "it plays at the page’s own tempo",
   );
+  const isReady = useValue(sound.isReady);
+  useValue(device.state);
+  const isOnSound = device.isOnSound(useValue(tab));
   const isTooLong = length > LONGEST_PATTERN;
   return (
     <Notice
       text={
+        (isOnSound && !isReady && (isOn || isTaking) ? "The sounds are still loading." : "") ||
         problem ||
-        (phase === "done" ? lengthsToSet(length) : "") ||
+        (phase === "done" && !isOnSound ? lengthsToSet(length) : "") ||
         (isTooLong ? "Record fits up to 8 bars, the longest pattern on an Elektron box." : "")
       }
     />
@@ -55,8 +62,10 @@ const Line = ({ children }: { children: string }) => (
 
 function useSyncProblem(isOn: boolean, withoutClock: string) {
   const sync = useSync();
-  const output = useValue(device.state).picks[useValue(tab)];
-  return isOn && output ? syncProblem(sync, withoutClock) : "";
+  useValue(device.state);
+  // The page's own sounds need no box. They only wait for one that is connected and sends a clock.
+  const isAlone = device.isOnSound(useValue(tab)) && sync === "own";
+  return isOn && !isAlone ? syncProblem(sync, withoutClock) : "";
 }
 
 function syncProblem(sync: Sync, withoutClock: string) {

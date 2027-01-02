@@ -1,7 +1,8 @@
 # midi
 
 Drums, bass, chords and evolving melodic lines, sent as MIDI from Chrome or Brave on an Android
-phone to the Digitakt II or Digitone II. The app sends MIDI only and makes no sound.
+phone to the Digitakt II or Digitone II. Without a box, it
+plays [its own sounds](#play-it-without-a-box).
 
 Open it at https://midi.connorlind.com.
 
@@ -35,11 +36,29 @@ Tap Start on a tab and it waits for play on the box, then starts and stops with 
 the box sends no clock, the page plays at its own tempo, set at the bottom. A line under
 Start says what to do when the two can't play together.
 
+## Play it without a box
+
+**Sound in this page** is in the device menu of every tab: a TR-808 on Drums, and a Rhodes on Bass, Chords and Melody.
+It plays while no box is connected, also in browsers that can't send MIDI, such as those on an iPhone. A box that
+you connect takes over, unless you chose Sound in this page yourself. The synth that
+Windows always lists doesn't count as a box. The page remembers that for each tab.
+
+| Track | Sound       | Track | Sound   | Track | Sound    | Track | Sound     |
+| ----- | ----------- | ----- | ------- | ----- | -------- | ----- | --------- |
+| 1     | Kick        | 5     | High conga | 9  | Maracas  | 13    | High tom  |
+| 2     | Snare       | 6     | Clap    | 10    | Claves   | 14    | Low conga |
+| 3     | Closed hat  | 7     | Rim     | 11    | Low tom  | 15    | Mid conga |
+| 4     | Open hat    | 8     | Cowbell | 12    | Mid tom  | 16    | Cymbal    |
+
+A drum that a [link](#open-a-song-from-a-link) names plays its own sound on any track. The page uses each channel
+as you set it, without Auto. The sounds are about 6 MB, downloaded the first time they are needed.
+
 ## The screen
 
 Every tab has the same parts in the same places. On a laptop they are two halves, and on a phone
 the second is under the first. The halves are as high as the window, so a page fits a 13-inch laptop
-without scrolling, and only long lists scroll, inside their half. Opening **Channels** makes the page longer.
+without scrolling, and only long lists scroll, inside their half. Opening **Channels** adds
+them under the page and scrolls to them, and the halves keep their height.
 
 **On a phone, tap a half to use it.** Until then a finger on it scrolls the page and changes nothing. The one in use goes to the top of the screen and has a
 bright border, and a finger moves its knobs and notes or scrolls what is inside. Tap beside it or scroll the page to let it
@@ -381,7 +400,7 @@ pattern play through once, then start live recording while it is playing.
 ## Write chords
 
 The Chords tab builds a loop of one to eight chords and plays it on your synth. The
-page makes no sound itself, and says so when no synth is connected. Set the synth's
+page plays its own Rhodes when no synth is connected. Set the synth's
 track to play chords, and its channel to the tab's, 4 to start with.
 
 Two views show the same loop, and the switch above them changes between them:

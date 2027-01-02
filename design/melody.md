@@ -124,7 +124,7 @@ The rules follow what was counted in 139 sections of 100 songs by Boards of Cana
 - **A melody is notes with a place, a length and a pitch,** up to 8 bars long. Its knobs are numbers beside them, and changes are never written into it until Keep.
 - **Notes outside the scale stay** as they were placed until something changes them.
 - **Notes past the end wait.** A shorter length hides them, and a longer one brings them back.
-- **The app makes no sound.** It sends MIDI, and the box plays it.
+- **The box makes the sound.** The app sends it MIDI, and plays its own Rhodes only when no box is chosen.
 
 ## With 16 knobs
 

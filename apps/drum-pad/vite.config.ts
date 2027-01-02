@@ -24,7 +24,7 @@ const serviceWorker = (): Plugin => ({
       .digest("hex")
       .slice(0, 12);
     const source = readFileSync(path("src/sw.js"), "utf8")
-      .replace("self.__FILES__", JSON.stringify(files))
+      .replace("self.__FILES__", JSON.stringify(files.filter((file) => !file.endsWith(".flac"))))
       .replace("self.__VERSION__", JSON.stringify(version));
     this.emitFile({ type: "asset", fileName: "sw.js", source });
   },

@@ -47,6 +47,13 @@ a {
   color: var(--text-secondary);
   font-size: 12px;
 }
+.credits {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.credits a {
+  color: inherit;
+}
 .switch-field,
 .tempo {
   display: grid;
@@ -499,12 +506,15 @@ button.lane-name {
   gap: 12px;
 }
 /* What the project shares, under both halves. */
-.project,
-.project > section {
+.channels > section,
+.channels > section > section {
   display: grid;
   gap: 12px;
 }
-.project h2 {
+.channels > section {
+  scroll-margin-block: 12px;
+}
+.channels h2 {
   font-size: 13px;
   font-weight: 600;
 }
@@ -603,6 +613,14 @@ button.lane-name {
 }
 /* Two halves on a laptop, as high as the window, so that nothing but a long list scrolls. */
 @media (min-width: 800px) {
+  /* Room for the page's own bar, so that nothing moves sideways when Channels opens. */
+  html {
+    scrollbar-color: var(--border-hover) var(--bg);
+    scrollbar-gutter: stable;
+  }
+  body {
+    scrollbar-color: auto;
+  }
   body {
     --lane-name: 64px;
     --step-gap: 4px;
@@ -706,13 +724,24 @@ button.lane-name {
     white-space: nowrap;
   }
   .settings {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   /* Their names stand beside them. */
   .project {
     padding: 0;
     border: 0;
     background: none;
+  }
+  /* Under the window's height, so that what is over them keeps its own. */
+  .channels {
+    order: 2;
+    height: 0;
+    margin-top: -2px;
+  }
+  .channels::after {
+    display: block;
+    height: max(12px, var(--safe-bottom));
+    content: "";
   }
   .project-row {
     grid-template-columns: repeat(4, auto) 96px;
