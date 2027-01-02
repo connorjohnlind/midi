@@ -371,6 +371,8 @@ test("the lines and the knobs are remembered as they are", () => {
 });
 
 test("an idea plays in place of the drums, the next one starts from the same ones, and only Keep saves it", () => {
+  // With the knobs off, no track listens to the one that changes.
+  keepHeard();
   choose(0);
   tap(0, 0, 6);
   const before = round();
