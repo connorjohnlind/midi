@@ -50,6 +50,8 @@ const FIRST_BARS = 4;
 
 type Saved = ChordOutput &
   Written & {
+    /** Whether there are chords. Until then, `loop` holds the one that the first change starts from, and nothing plays. */
+    isWritten: boolean;
     /** Every section, in order. The open one is behind `loop` and `bars` until you leave it. */
     sections: Section[];
     /** The id of the open one. */
@@ -73,6 +75,7 @@ export type View = "piano" | "roll";
 
 const START: Saved = {
   ...firstLoop(),
+  isWritten: false,
   channel: FIRST_CHANNEL,
   bassChannel: FIRST_CHANNEL,
   split: false,
@@ -92,6 +95,7 @@ export const chords = createValue<ChordsState>({ ...START, ...restore(saved.chor
  * and `deleted` is a section that Undo brings back.
  */
 type Remembered = Written & {
+  isWritten: boolean;
   selected: number;
   slot: number;
   by?: string;
@@ -102,11 +106,15 @@ export const undoable = createValue<Remembered[]>([]);
 
 function change(part: Partial<ChordsState>) {
   const before = chords.get();
-  const after = { ...before, ...part };
+  // The first change to the loop writes it.
+  const after = { ...before, ...(part.loop && { isWritten: true }), ...part };
   stayInPlace(before, after);
   chords.set(after);
 }
 chords.onChange(({ selected: _selected, voice: _voice, trying: _trying, ...rest }) => save("chords", rest));
+
+/** Whether nothing was written yet, and nothing is being tried. */
+export const isEmpty = ({ isWritten, trying }: ChordsState) => !isWritten && !trying;
 
 /** Every chord as written, with what is being tried in place. */
 export const shownLoop = ({ loop, trying }: ChordsState): LoopChord[] => trying ?? loop;
@@ -119,7 +127,8 @@ export const playKnobs = ({ play }: ChordsState): PlayKnobs => play;
 
 /** What plays at any step: the loop with the Play knobs on top, some 16ths ahead of the song. */
 export function createPerformance(state: ChordsState, home: number): (moved?: number) => Performance {
-  const { channel, bassChannel, split, strikeAgain, muted } = state;
+  const { channel, bassChannel, split, strikeAgain } = state;
+  const muted = state.muted || isEmpty(state);
   const knobs = playKnobs(state);
   const loop = performLoop(playedLoop(state), knobs, home);
   return (moved = 0) => ({
@@ -256,7 +265,7 @@ chordsPlayer.onChange(() => chordsPlayer.on && chordsTake.cancel());
 const isHeard = () => chordsPlayer.on || chordsTake.state.get().phase !== "idle";
 // The other instruments follow the loop while it plays, from here or from the box, and the key's home chord otherwise.
 harmony.setSource((step) => {
-  if (!isHeard()) return null;
+  if (!isHeard() || isEmpty(chords.get())) return null;
   const performance = performanceAt(step);
   const ahead = aheadOf(performance);
   const chord = chordAt(performance.loop, step + ahead);
@@ -375,10 +384,10 @@ export function selectChord(index: number) {
 
 /** Remembers the loop, so `undo` can bring it back. Call before a change. A knob, named by `by`, is remembered once for a whole turn. */
 export function remember(by?: string) {
-  const { loop, bars, selected, slot } = chords.get();
+  const { loop, bars, selected, slot, isWritten } = chords.get();
   const last = undoable.get().at(-1);
   if (by && last?.by === by && last.selected === selected && last.slot === slot) return;
-  undoable.set([...undoable.get().slice(1 - MOST_UNDO), { loop, bars, selected, slot, by }]);
+  undoable.set([...undoable.get().slice(1 - MOST_UNDO), { loop, bars, selected, slot, isWritten, by }]);
 }
 
 export function setBars(bars: number) {
@@ -400,11 +409,12 @@ export function undo() {
       .map((each) => ({ ...each, by: undefined })),
   );
   silence();
-  const { loop, bars, selected, play, deleted } = before;
+  const { loop, bars, selected, play, deleted, isWritten } = before;
   if (deleted) return bringBack(deleted, selected);
   change({
     loop,
     bars,
+    isWritten,
     selected: Math.min(selected, loop.length - 1),
     trying: null,
     play: { ...chords.get().play, ...play },
@@ -569,19 +579,27 @@ export function scaleLoop(by: number) {
   change({ ...scaled(loop, bars, by), trying: null });
 }
 
-/** Adds a copy of the selected chord after it, and selects the copy. */
+/** Adds a copy of the selected chord after it, and selects the copy. Without any, it writes the first. */
 export function addChord() {
-  const { loop, selected } = chords.get();
+  const { loop, selected, isWritten } = chords.get();
   if (loop.length === MAX_CHORDS) return;
   remember();
+  if (!isWritten) {
+    change({ loop, trying: null });
+    return hear([0]);
+  }
   change({ loop: loop.toSpliced(selected + 1, 0, { ...loop[selected] }), selected: selected + 1, trying: null });
 }
 
+/** Whether the selected chord can go. The last one of a section stays while there are others. */
+export const canRemoveChord = ({ loop, sections, isWritten }: ChordsState) =>
+  isWritten && (loop.length > 1 || sections.length === 1);
 export function removeChord() {
   const { loop, selected } = chords.get();
-  if (loop.length === 1) return;
+  if (!canRemoveChord(chords.get())) return;
   silence();
   remember();
+  if (loop.length === 1) return change({ loop: firstLoop().loop, isWritten: false, trying: null });
   change({ loop: loop.toSpliced(selected, 1), selected: Math.max(0, selected - 1), trying: null });
 }
 
@@ -646,16 +664,13 @@ export function putBackLoop() {
 
 /** Saves the loop shown. Undo leads back to the one saved before. */
 export function keepLoop() {
-  const { loop, bars } = savedChords();
-  undoable.set([{ loop, bars, selected: 0, slot: chords.get().slot }, ...undoable.get()]);
+  const { loop, bars, isWritten } = savedChords();
+  undoable.set([{ loop, bars, isWritten, selected: 0, slot: chords.get().slot }, ...undoable.get()]);
   change({});
 }
 
-/** Whether the loop is more than the chord it starts with. */
-export function isLoopWritten() {
-  const { loop } = chords.get();
-  return loop.length > 1 || loop[0].notes.some((note, i) => note !== firstLoop().loop[0].notes[i]);
-}
+/** Whether there are chords to go with. */
+export const isLoopWritten = () => !isEmpty(chords.get());
 function firstLoop(): Written {
   return { loop: [createChord(0, "m9")], bars: FIRST_BARS };
 }
@@ -688,9 +703,13 @@ function restore(value: unknown): Partial<Saved> {
     const old = versions.flatMap((each, id) => (each ? [{ ...each, id, letter: "AB"[id] }] : []));
     return { sections: old, slot: slot === 1 ? 1 : 0 };
   };
+  const own = open && { ...open, ...restoreSections(open) };
+  // Earlier versions began with a chord, which isn't yours unless something was changed.
+  const isOwn = (own: Written) => JSON.stringify(own.loop) !== JSON.stringify(firstLoop().loop);
   return {
     ...rest,
-    ...(open && { ...open, ...restoreSections(open) }),
+    ...own,
+    isWritten: own !== null && (rest.isWritten ?? (own.sections.length > 1 || isOwn(own))),
     play: restorePlay(play),
     pulse: { ...START.pulse, ...rest.pulse },
   };

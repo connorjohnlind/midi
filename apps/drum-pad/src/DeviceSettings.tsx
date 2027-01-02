@@ -1,7 +1,7 @@
 import { Select, useValue } from "@connorjohnlind/ui";
 import { useState } from "react";
 import { MOST_EARLY_MS, MOST_LATE_MS } from "./device.ts";
-import { useSync } from "./hooks.ts";
+import { useBoxBpm, useSync } from "./hooks.ts";
 import { MAX_BPM, MIN_BPM } from "./link.ts";
 import { opened } from "./opened.ts";
 import { SOUND } from "./sound/sound.ts";
@@ -42,10 +42,12 @@ export const TimingSelect = () => {
   );
 };
 
-/** The page's own tempo. A box that sends a clock sets it instead. */
+/** The page's own tempo, or the one of a box that sends a clock, which sets it instead. */
 export const Tempo = () => {
   const ownBpm = useValue(bpm);
-  const isFollowing = useSync() === "playing";
+  const sync = useSync();
+  const boxBpm = useBoxBpm();
+  const isFollowing = (sync === "playing" || sync === "stopped") && boxBpm !== null;
   const link = useValue(opened);
   const [shownLink, setShownLink] = useState({ link, count: 0 });
   if (shownLink.link !== link) setShownLink({ link, count: shownLink.count + 1 });
@@ -53,14 +55,14 @@ export const Tempo = () => {
     <label className="tempo">
       {isFollowing ? "Tempo, from the box" : "Tempo in BPM"}
       <input
-        // Opening or closing a link changes the tempo, so the field starts over.
-        key={shownLink.count}
+        // Opening or closing a link, or following a box, changes the tempo, so the field starts over.
+        key={isFollowing ? "box" : shownLink.count}
         type="number"
         disabled={isFollowing}
         inputMode="numeric"
         min={MIN_BPM}
         max={MAX_BPM}
-        defaultValue={ownBpm}
+        {...(isFollowing ? { value: boxBpm, readOnly: true } : { defaultValue: ownBpm })}
         onChange={(event) => {
           const next = event.target.valueAsNumber;
           if (next >= MIN_BPM && next <= MAX_BPM) bpm.set(next);

@@ -7,6 +7,8 @@ const SETTLING_TICKS_AHEAD = 1.5;
 const TICKS_PER_BEAT = 24;
 const OWN = "own tempo";
 const TIMER_MS = 5;
+/** A shown tempo changes only when the measured one is this far from it, so jitter doesn't move it. */
+const SAME_BPM = 0.7;
 
 /** When a step is due. `tick` counts from the start of the song, and `time` is on the `performance.now()` clock. */
 export type StepTime = { tick: number; time: number; stepMs: number; tickOf: (step: number) => number };
@@ -59,6 +61,7 @@ export class Transport {
   #stopOwn: (() => void) | null = null;
   #heardTransport = false;
   #playedAlone = false;
+  #boxBpm: number | null = null;
 
   constructor(send: SendMidi, timer: OwnTimer = PAGE_TIMER) {
     this.#send = send;
@@ -97,6 +100,14 @@ export class Transport {
     if (this.#stopOwn) return "own";
     if (this.clock.isAlive(this.#timer.now())) return this.clock.running ? "playing" : "stopped";
     return [...this.#players].some(({ on }) => on) ? "lost" : "own";
+  }
+
+  /** The tempo of the box that sends a clock, to show, or null. It keeps the last one until a new one is measured. */
+  get boxBpm(): number | null {
+    const { bpm, settled } = this.clock;
+    if (this.#stopOwn || !this.clock.isAlive(this.#timer.now())) this.#boxBpm = null;
+    else if (settled && bpm && Math.abs(bpm - (this.#boxBpm ?? 0)) > SAME_BPM) this.#boxBpm = Math.round(bpm);
+    return this.#boxBpm;
   }
 
   /** Whether a box has ever sent play, continue or stop. */

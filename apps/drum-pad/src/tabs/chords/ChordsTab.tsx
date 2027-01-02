@@ -6,10 +6,12 @@ import { harmony } from "../../services.ts";
 import { TabPage } from "../../TabPage.tsx";
 import {
   addChord,
+  canRemoveChord,
   chords,
   chordsPlayer,
   chordsTake,
   deleteSection,
+  isEmpty,
   keepTrying,
   lastChange,
   moveChord,
@@ -114,6 +116,7 @@ const Loop = () => {
   const { idea, at } = useValue(tools);
   const { root } = useValue(harmony.key);
   const { bars, view, selected, voice } = state;
+  if (isEmpty(state)) return <p className="no-chords">No chords yet. Press + for a first one, or turn a knob.</p>;
   const shown = shownLoop(state);
   const loop = performLoop(shown, playKnobs(state), root);
   return (
@@ -153,7 +156,7 @@ const LoopButtons = () => (
 );
 
 const SectionButtons = () => {
-  const { sections, slot } = useValue(chords);
+  const { sections, slot, isWritten } = useValue(chords);
   const next = nextLetter(sections);
   const { letter } = sections.find(({ id }) => id === slot)!;
   return (
@@ -161,7 +164,7 @@ const SectionButtons = () => {
       <Button
         type="button"
         variant="ghost"
-        disabled={!next}
+        disabled={!next || !isWritten}
         title={next ? `Start a new loop, section ${next}, from the selected chord` : "There is no room for more"}
         onClick={newSection}
       >
@@ -182,7 +185,8 @@ const SectionButtons = () => {
 
 /** Moves, adds and deletes chords. */
 const ChordButtons = () => {
-  const { loop, selected } = useValue(chords);
+  const state = useValue(chords);
+  const { loop, selected } = state;
   useValue(undoable);
   const name = `chord ${selected + 1}, ${nameOf(notesOf(loop[selected]), loop[selected].built)}`;
   const buttons = [
@@ -198,7 +202,7 @@ const ChordButtons = () => {
     {
       label: `Delete ${name}`,
       path: "M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.7 6.5v4.5M9.3 6.5v4.5",
-      off: loop.length === 1,
+      off: !canRemoveChord(state),
       run: removeChord,
     },
     { label: "Undo", path: "M5.5 3 2.5 6l3 3M2.5 6h7a3.7 3.7 0 0 1 0 7.4H6", off: !lastChange(), run: undo },

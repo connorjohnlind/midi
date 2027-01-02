@@ -25,8 +25,8 @@ export const Ideas = () => {
   const { loop } = useValue(chords);
   const { beat, parts } = useValue(kit);
   const open = useValue(lane);
-  const { figure, ground, follows } = tried?.before ?? now;
-  const line = useMemo((): Line => ({ figure, ground, follows }), [figure, ground, follows]);
+  const { figure, ground, follows, isWritten } = tried?.before ?? now;
+  const line = useMemo((): Line => ({ figure, ground, follows, isWritten }), [figure, ground, follows, isWritten]);
   // Found after whatever moves, so nothing waits for them.
   const from = useDeferredValue(line);
   const ideas = useMemo(() => ideasFor(from, open), [from, open, key, loop, beat.home, parts]);
