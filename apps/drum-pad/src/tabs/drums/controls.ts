@@ -16,6 +16,7 @@ import {
   PHRASES,
   phraseOf,
   rangeKnob,
+  REACTIONS,
   type Part,
   stepKnob,
   type SurfaceKnob,
@@ -49,7 +50,6 @@ import {
   setValues,
   sharedNow,
   type SharedValue,
-  THENS,
   undo,
 } from "./state.ts";
 import { chaosOf, orderNow, resetWriter, setAnchor, setChaos, setWriter, wayOf, writeOther } from "./writer.ts";
@@ -288,7 +288,10 @@ export function anchorKnobs(): (SurfaceKnob | null)[] {
 
 // Reactions
 
-const THEN_WORDS: Record<Chain["then"], string> = { hit: "hits", roll: "rolls", skip: "rests", jump: "reset" };
+const THEN_WORDS: Record<Chain["then"], string> = {
+  ...{ hit: "hits", roll: "rolls", skip: "rests", jump: "reset", join: "joins", echo: "echo", threes: "3s" },
+  ...{ stop: "stops", loud: "loud", soft: "soft", flip: "flips", back: "back", stick: "stick" },
+};
 /** One reaction to a row, read from left to right. */
 export const reactKnobs = (): SurfaceKnob[] =>
   chainsNow().flatMap((chain, i) => {
@@ -323,10 +326,10 @@ export const reactKnobs = (): SurfaceKnob[] =>
         label: "Does",
         isSilent: isOff,
         min: 0,
-        max: THENS.length - 1,
-        get: () => THENS.indexOf(now().then),
-        set: (at) => setChain(i, { then: THENS[at] }),
-        text: (at) => THEN_WORDS[THENS[at]],
+        max: REACTIONS.length - 1,
+        get: () => REACTIONS.indexOf(now().then),
+        set: (at) => setChain(i, { then: REACTIONS[at] }),
+        text: (at) => THEN_WORDS[REACTIONS[at]],
       }),
     ];
   });

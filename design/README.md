@@ -19,8 +19,9 @@ holds different workflows that paint onto it.**
 - **Chords look the same everywhere.** Every chart is a row of `ChordCell` from `packages/ui`: the name on two lines, the open one tinted.
 - **A tab never changes what another one wrote.** Where two don't fit, both say so and you choose.
 - **Each tab stands alone.** Make one part, record it into the box, and move on.
+- **No list ends at its obvious choices.** The plain ones come first, and then it goes on into the strange. What two lists share can be in both.
 
-Designs for the [Bass](bass.md), [Chords](chords.md) and [Melody](melody.md) tabs, with a mock of Chords
+[Ideas](ideas.md) has the rules behind the lists. Designs for the [Bass](bass.md), [Chords](chords.md) and [Melody](melody.md) tabs, with a mock of Chords
 and the code that makes a clip of each of its ideas.
 
 | Folder | Holds |

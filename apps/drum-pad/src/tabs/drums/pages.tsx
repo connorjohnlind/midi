@@ -11,17 +11,21 @@ import {
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Half } from "../../Half.tsx";
+import { useIsWide } from "../../hooks.ts";
+import { useBatches } from "../../Deep.tsx";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
 import { AnchorPage } from "./AnchorPage.tsx";
 import { Chips, DrumTracks, moving, useLineChoices } from "./Chips.tsx";
 import { chaosKnobs, lineKnobs, reactKnobs } from "./controls.ts";
 import { labelOf, takeBars } from "./drums.ts";
+import { IdeasPage } from "./IdeasPage.tsx";
 import { PlayPage } from "./PlayPage.tsx";
 import {
   chainsNow,
   clear,
   clearChains,
+  keepIdea,
   kit,
   pick,
   type Reach,
@@ -73,7 +77,7 @@ const ChaosPage = () => {
         onChoose={(reach) => setReach(reach as Reach)}
       />
       <Places knobs={chaosKnobs()} name="chaos" />
-      <div className="page-row" role="group" aria-label="Places to start from">
+      <div className="page-row ways" role="group" aria-label="Places to start from">
         {WAYS.map(({ name }, way) => (
           <Button key={name} type="button" variant="ghost" onClick={() => setWay(way)}>
             {name}
@@ -150,9 +154,11 @@ const PatternsPage = () => {
   const { genre, kind } = useValue(shelf);
   const { picks, goes, parts, chosen } = useValue(kit);
   const lines = useLineChoices();
+  const isWide = useIsWide();
   const patterns = patternsOf(GENRES[genre], kind);
   const picked = picks[kind]?.genre === genre ? picks[kind].at : null;
   const own = PATTERN_KINDS[kind].parts;
+  const { most, end } = useBatches(patterns);
   const page = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -164,7 +170,7 @@ const PatternsPage = () => {
       <div className="pattern-choices">
         <Chips
           label="Genre"
-          columns={4}
+          columns={isWide ? 6 : 4}
           options={GENRES.map(({ name }, value) => ({ value, label: name }))}
           value={genre}
           onChoose={(next) => shelf.set({ genre: next, kind: patternsOf(GENRES[next], kind).length ? kind : 0 })}
@@ -198,7 +204,7 @@ const PatternsPage = () => {
         )}
       </div>
       <div className="pattern-list scrolls" ref={list}>
-        {patterns.map((rows, at) => (
+        {patterns.slice(0, most).map((rows, at) => (
           <button
             key={at}
             type="button"
@@ -209,6 +215,7 @@ const PatternsPage = () => {
             <Figures rows={rows} />
           </button>
         ))}
+        {most < patterns.length && end}
       </div>
       <Button type="button" variant="ghost" onClick={() => pick(kind, genre, picked === null ? 0 : picked + 1)}>
         Next
@@ -246,6 +253,7 @@ const PAGES = {
   Chaos: ChaosPage,
   React: ReactPage,
   Patterns: PatternsPage,
+  Ideas: IdeasPage,
 };
 type PageName = keyof typeof PAGES;
 /** The page that is open. It stays when you look at another tab. */
@@ -262,6 +270,7 @@ export const DrumPages = () => {
         value={name}
         onValueChange={(next) => {
           moving.set(false);
+          keepIdea();
           page.set(next as PageName);
         }}
         ariaLabel="Page of controls"

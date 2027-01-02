@@ -10,6 +10,7 @@ import {
   FIGURE_START,
   type Ground,
   groundIndexAt,
+  isOutside,
   type GroundNote,
   type GroundSettings,
   livingBar,
@@ -135,11 +136,15 @@ export function dropIdea() {
 
 export const editFigure = (kind: string, part: Partial<BassFigure>) =>
   edit(kind, { figure: { ...bass.get().figure, ...part } });
-/** Draws the ground again with other settings. A drawn note goes to the chord that is there, and a length stays. */
+/**
+ * Draws the ground again with other settings. A drawn note goes to the chord that is there, unless its way leaves the
+ * key. A length stays.
+ */
 export function redraw(part: Partial<GroundSettings>, figure = bass.get().figure) {
   const draw = { ...bass.get().draw, ...part };
   const ground = drawn(draw, figure.low, bass.get().ground);
-  edit("ground", { figure, draw, ground: draw.reach < HELD_REACH ? ground : ground.map((_, i) => fitted(ground, i)) });
+  const isFree = draw.reach < HELD_REACH || isOutside(draw.way);
+  edit("ground", { figure, draw, ground: isFree ? ground : ground.map((_, i) => fitted(ground, i)) });
 }
 
 // What the bass rests on, and the chords over it
@@ -207,10 +212,10 @@ function fitted(ground: GroundNote[], index: number): GroundNote {
   return { ...ground[index], note: nearest[0] };
 }
 
-const groundAt = (now: Line, step: number): Ground => {
+const groundAt = (now: Line, step: number, over: typeof chordOver): Ground => {
   const ground = groundNow(now);
   const { index, start, end } = placeAt(step, now);
-  const chord = chordOver(step)?.chord ?? null;
+  const chord = over(step)?.chord ?? null;
   const scale = scaleOf(chord?.key ?? harmony.key.get());
   return {
     note: ground[index].note,
@@ -241,9 +246,9 @@ export function kickAt(step: number): boolean {
 /** Everything the bass starts in a bar of the song. */
 export const soundsIn = (bar: number, now: Line = bass.get()): BassSound[] =>
   bar < 0 ? [] : bassBar(now.figure, bar, aroundOf(now));
-/** What a bass listens to. */
-export const aroundOf = (now: Line) => ({
-  groundAt: (step: number) => groundAt(now, step),
+/** What a bass listens to. `over` can remember the chords, for many lines at once. */
+export const aroundOf = (now: Line, over = chordOver) => ({
+  groundAt: (step: number) => groundAt(now, step, over),
   ...(kickLine() >= 0 && { kickAt }),
 });
 /** What still rings at the start of a bar from the one before. */

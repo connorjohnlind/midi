@@ -6,6 +6,7 @@ import {
   createValue,
   drawLine,
   type Figure,
+  figureOf,
   GENRES,
   HIT,
   keepBar,
@@ -16,6 +17,8 @@ import {
   type LivingKnob,
   type LivingKnobs,
   livingKnobsAt,
+  type Loop,
+  loopsOf,
   mod,
   MOST_DRUM_LINES,
   newLivingBeat,
@@ -23,8 +26,10 @@ import {
   PATTERN_PARTS,
   patternsOf,
   placeInLoop,
+  REACTIONS,
   reshape,
   rulesOf,
+  soundsOfLoops,
   STEPS,
   WAYS,
   weave,
@@ -90,7 +95,8 @@ const FIRST_SEED = 11;
 /** What is remembered. The rest follows from it. */
 export type SavedBeat = Pick<DrumsNow, "parts" | "knobs" | "isPlain" | "goes" | "picks" | "isLoop"> &
   Partial<Pick<DrumsNow, "writer">> &
-  Pick<LivingBeat, "seed" | "figure" | "values" | "phases" | "chains" | "taps">;
+  Pick<LivingBeat, "seed" | "figure" | "values" | "phases" | "chains" | "taps"> &
+  Partial<Pick<LivingBeat, "marks">>;
 
 const OFF = livingKnobsAt(0);
 const rulesNow = ({ knobs, isPlain }: Pick<DrumsNow, "knobs" | "isPlain">) =>
@@ -120,9 +126,9 @@ const firstSet = () =>
     })),
   );
 
-function openSaved({ seed, figure, values, phases, chains, taps, writer, ...own }: SavedBeat): DrumsNow {
+function openSaved({ seed, figure, marks, values, phases, chains, taps, writer, ...own }: SavedBeat): DrumsNow {
   const all = values.map((each) => ({ ...LINE_START, ...each }));
-  const beat = { ...newLivingBeat(figure, { seed, rules: rulesNow(own), values: all, chains }), phases, taps };
+  const beat = { ...newLivingBeat(figure, { seed, rules: rulesNow(own), values: all, chains, marks }), phases, taps };
   const written = { seed: writer?.seed ?? FIRST_SEED, knobs: { ...WRITE_START, ...writer?.knobs } };
   return { ...own, writer: written, beat, chosen: 0, first: 0, began: beat.from, shown: 0 };
 }
@@ -133,13 +139,31 @@ function readSaved(own: Settings): DrumsNow {
 }
 export const kit = createValue(readSaved(saved));
 const change = (part: Partial<DrumsNow>) => kit.set({ ...kit.get(), ...part });
+/** An idea that is heard in place of the drums, by its id, and the drums it came from. */
+export const trying = createValue<{ id: string; before: DrumsNow } | null>(null);
 /** Remembers the drums as they were when this round began, with the round as the first. */
 export function keepKit() {
-  const { parts, beat, first, knobs, isPlain, goes, picks, isLoop, writer } = kit.get();
-  const { seed, figure, values, chains, taps } = beat;
+  const { beat, first, knobs, isPlain, goes, picks, isLoop, writer } = trying.get()?.before ?? kit.get();
+  const { parts } = kit.get();
+  const { seed, figure, marks, values, chains, taps } = beat;
   // The loops go on from where they are.
   const phases = figure.map((_, line) => placeInLoop(beat, line, first, 0));
-  save("beat", { parts, seed, figure, values, phases, chains, taps, knobs, isPlain, goes, picks, isLoop, writer });
+  save("beat", {
+    parts,
+    seed,
+    figure,
+    marks,
+    values,
+    phases,
+    chains,
+    taps,
+    knobs,
+    isPlain,
+    goes,
+    picks,
+    isLoop,
+    writer,
+  });
 }
 
 // Where the song is
@@ -192,6 +216,8 @@ const past: DrumsNow[] = [];
 let last = { what: "", at: 0 };
 export const canUndo = createValue(false);
 function remember(what = "") {
+  // Whatever comes next goes on from the idea that is heard.
+  trying.set(null);
   const at = Date.now();
   if (!what || what !== last.what || at - last.at > ONE_TURN_MS) {
     past.push(kit.get());
@@ -202,6 +228,7 @@ function remember(what = "") {
 }
 const momentOf = ({ name, pad, muted }: DrumPart) => ({ name, pad, muted });
 export function undo() {
+  trying.set(null);
   const before = past.pop();
   last = { what: "", at: 0 };
   if (!before) return;
@@ -215,6 +242,7 @@ export function undo() {
 }
 /** Puts other drums in place of these, which Undo doesn't bring back. */
 function replaceAll(next: DrumsNow) {
+  trying.set(null);
   past.length = 0;
   canUndo.set(false);
   kit.set(next);
@@ -236,7 +264,10 @@ export function edit(make: Make, what = "", other: Partial<DrumsNow> = {}) {
 
 const replaced = <T>(list: T[], at: number, make: (item: T) => T) =>
   list.map((each, i) => (i === at ? make(each) : each));
-export const choose = (chosen: number) => change({ chosen });
+export function choose(chosen: number) {
+  if (chosen !== kit.get().chosen) keepIdea();
+  change({ chosen });
+}
 export function setPart(line: number, part: Partial<DrumPart>) {
   change({ parts: replaced(kit.get().parts, line, (own) => ({ ...own, ...part })) });
   keepKit();
@@ -336,6 +367,50 @@ export const clear = (line?: number) =>
       values: beat.values.map((own, i) => (isCleared(i) ? { ...own, amount: null } : own)),
     });
   });
+
+// Ideas
+
+/** The values of a line whose hits are written down as they are heard. */
+const AS_WRITTEN = { length: null, amount: null, turn: 0, even: 0, ghosts: 0 };
+/** What every line plays before Chaos, with the hits put in by hand. */
+export const loopsNow = ({ beat } = trying.get()?.before ?? kit.get()): Loop[] =>
+  loopsOf(
+    beat.home.map((line, i) => line.map((velocity, place) => beat.taps[i][place] ?? velocity)),
+    beat.homeMarks,
+  );
+/** Plays other loops in place of these. The next idea starts from the same drums, not from this one. */
+export function tryIdea(id: string, loops: Loop[]) {
+  if (trying.get()) undo();
+  const before = kit.get();
+  const old = soundsOfLoops(loopsNow());
+  const { figure, marks } = figureOf(loops);
+  const isNew = soundsOfLoops(loops).map((sound, line) => sound !== old[line]);
+  edit((beat, bar) =>
+    reshape(
+      {
+        ...beat,
+        phases: beat.phases.map((phase, line) =>
+          isNew[line] && figure[line].length !== beat.lengths[line] ? 0 : phase,
+        ),
+        taps: beat.taps.map((taps, line) => (isNew[line] ? {} : taps)),
+      },
+      bar,
+      {
+        figure: beat.figure.map((own, line) => (isNew[line] ? figure[line] : own)),
+        marks: beat.marks.map((own, line) => (isNew[line] ? marks[line] : own)),
+        values: beat.values.map((own, line) => (isNew[line] ? { ...own, ...AS_WRITTEN } : own)),
+      },
+    ),
+  );
+  trying.set({ id, before });
+  keepKit();
+}
+export function keepIdea() {
+  if (!trying.get()) return;
+  trying.set(null);
+  keepKit();
+}
+export const dropIdea = () => void (trying.get() && undo());
 
 // Steps
 
@@ -481,7 +556,8 @@ export function chainsNow({ beat, parts } = kit.get()): Chain[] {
   const lines = parts.length;
   return Array.from(
     { length: CHAINS },
-    (_, i) => beat.chains[i] ?? { line: i % lines, every: 0, target: (i + 1) % lines, then: THENS[i % THENS.length] },
+    (_, i) =>
+      beat.chains[i] ?? { line: i % lines, every: 0, target: (i + 1) % lines, then: REACTIONS[i % REACTIONS.length] },
   );
 }
 /** Changes a reaction. A line can't react to itself, so choosing the other one swaps them. */
@@ -496,8 +572,9 @@ export function setChain(index: number, part: Partial<Chain>) {
 }
 export const clearChains = () => setChains([]);
 /** How many hits set a reaction off. */
-export const COUNTS = [0, 1, 2, 3, 4, 5, 6, 7, 9, 11, 13];
-export const THENS: Chain["then"][] = ["hit", "roll", "skip", "jump"];
+export const COUNTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 19, 21, 24, 29, 32];
+/** A surprise counts no further than this, so that it is heard soon. */
+const SOON = 13;
 /** Two or three reactions between lines that play something. */
 export function surpriseChains() {
   const { beat } = kit.get();
@@ -511,8 +588,8 @@ export function surpriseChains() {
       return {
         line: any(from.filter((line) => line !== target)),
         target,
-        every: any(COUNTS.slice(2)),
-        then: any(THENS),
+        every: any(COUNTS.filter((count) => count > 1 && count <= SOON)),
+        then: any([...REACTIONS]),
       };
     }),
   );
@@ -567,6 +644,7 @@ export function sendPart(part: number, line: number) {
     (beat, bar) =>
       reshape({ ...beat, phases: swap(beat.phases), taps: swap(beat.taps) }, bar, {
         figure: swap(beat.figure) as Figure,
+        marks: swap(beat.marks),
         values: swap(beat.values),
       }),
     "",

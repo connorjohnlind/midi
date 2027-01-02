@@ -6,17 +6,25 @@ import { ACCENT, GHOST, HIT, strengthOf } from "./drums.ts";
 import { mix, random, STEPS } from "./rhythm.ts";
 
 /**
- * How a row moves. `drive` lands where the bar falls, `answer` comes back at it, `flow` runs along, `color` turns up where
- * little happens, and `keep` stays as it is while the others fit around it.
+ * How a row moves. `drive` lands where the bar falls, `answer` comes back at it, `flow` runs along, and `color` turns up
+ * where little happens. `chase` comes right after the hits of the rows before it, `gaps` plays where they rest, `pulse`
+ * keeps a distance of its own across the bar, and `burst` says a lot at once and then nothing. `keep` stays as it is while
+ * the others fit around it.
  */
-export const BEHAVIORS = ["drive", "answer", "flow", "color", "keep"] as const;
+export const BEHAVIORS = [
+  ...(["drive", "answer", "flow", "color"] as const),
+  ...(["chase", "gaps", "pulse", "burst", "keep"] as const),
+] as const;
 export type Behavior = (typeof BEHAVIORS)[number];
 type Written = Exclude<Behavior, "keep">;
 /** What rows do when nobody has said so: the first four differ, and the rest add to them. */
 const DEALT: Behavior[] = ["drive", "answer", "flow", "color", "flow", "color", "answer", "color"];
 export const behaviorAt = (row: number): Behavior => DEALT[row % DEALT.length];
 /** The chaos each behavior starts with, so that something holds while the rest breaks away. */
-export const CHAOS_START: Record<Behavior, number> = { drive: 0.5, answer: 0.25, flow: 0.4, color: 0.7, keep: 0 };
+export const CHAOS_START: Record<Behavior, number> = {
+  ...{ drive: 0.5, answer: 0.25, flow: 0.4, color: 0.7 },
+  ...{ chase: 0.5, gaps: 0.5, pulse: 0.5, burst: 0.6, keep: 0 },
+};
 
 export type WriterRow = {
   way: Behavior;
@@ -66,11 +74,25 @@ export const CELLS = [0, 12, 14, 10, 15, 7, 9, 11, 13, 6, 5, 3] as const;
 export const phraseOf = ({ bars }: WriteKnobs) => choice(PHRASES, bars);
 export const cellOf = ({ cell }: WriteKnobs) => choice(CELLS, cell);
 
-const HITS: Record<Written, [number, number]> = { drive: [1, 6], answer: [1, 4], flow: [2, 13], color: [0, 5] };
+const HITS: Record<Written, [number, number]> = {
+  ...{ drive: [1, 6], answer: [1, 4], flow: [2, 13], color: [0, 5] },
+  ...{ chase: [1, 6], gaps: [2, 9], pulse: [2, 6], burst: [2, 9] },
+};
 /** How many soft hits a bar gets at most. */
-const GHOSTS: Record<Written, number> = { drive: 1, answer: 4, flow: 3, color: 2 };
+const GHOSTS: Record<Written, number> = {
+  ...{ drive: 1, answer: 4, flow: 3, color: 2 },
+  ...{ chase: 2, gaps: 3, pulse: 1, burst: 3 },
+};
 /** How much a hit of a row keeps the others away from its step. */
-const TAKES: Record<Behavior, number> = { drive: 1, answer: 1, flow: 0.15, color: 0.5, keep: 0.8 };
+const TAKES: Record<Behavior, number> = {
+  ...{ drive: 1, answer: 1, flow: 0.15, color: 0.5 },
+  ...{ chase: 0.6, gaps: 0.4, pulse: 0.7, burst: 0.6, keep: 0.8 },
+};
+
+/** How far apart the hits of a `pulse` can be. */
+const PULSES = [3, 5, 6, 7, 10, 9];
+/** How many steps a `burst` lasts. */
+const BURST = 5;
 
 /** From here on, the others make room for a hit. */
 const LOUD = 70;
@@ -111,8 +133,23 @@ const plan = (seed: number, anchor?: number[]) => ({
 });
 type Plan = ReturnType<typeof plan>;
 
+/** The ways that listen to the other rows or to nobody, and not to the bar. */
+type Loose = "chase" | "gaps" | "pulse" | "burst";
+const LOOSE: Behavior[] = ["chase", "gaps", "pulse", "burst"];
+const isLoose = (way: Written): way is Loose => LOOSE.includes(way);
+/** How much a step belongs to a row that moves in one of these ways. `taken` has what the rows before it play. */
+function looseAt(way: Loose, step: number, taken: number[], ...keys: number[]) {
+  const before = (by: number) => taken[(step + taken.length - by) % taken.length];
+  if (way === "chase") return Math.max(before(1), 0.8 * before(2), 0.5 * before(3)) - 0.8 * taken[step];
+  if (way === "gaps") return 0.9 - 1.2 * taken[step] + 0.2 * strengthOf(step);
+  const at = Math.floor(random(...keys, 17) * 4);
+  if (way === "pulse") return (step + at) % PULSES[Math.floor(random(...keys, 18) * PULSES.length)] ? 0 : 1.2;
+  const since = (step + STEPS - 2 * Math.floor(random(...keys, 19) * 8)) % STEPS;
+  return since < BURST ? 1.2 - 0.05 * since : 0;
+}
+
 /** How much a step belongs to a row while the beat is straight. */
-function straightAt(way: Written, step: number, { isFloor, isHalf, isOffbeat }: Plan) {
+function straightAt(way: Exclude<Written, Loose>, step: number, { isFloor, isHalf, isOffbeat }: Plan) {
   const at = step % STEPS;
   if (way === "drive") {
     if (at % 8 === 0) return at ? 0.85 : 1;
@@ -128,7 +165,7 @@ function straightAt(way: Written, step: number, { isFloor, isHalf, isOffbeat }: 
   return 0.6 - 0.5 * strengthOf(at);
 }
 /** How much a step belongs to a row once the bar falls into uneven groups. */
-function brokenAt(way: Written, step: number, { groups }: Plan) {
+function brokenAt(way: Exclude<Written, Loose>, step: number, { groups }: Plan) {
   const { at, of } = groups[step % groups.length];
   if (way === "drive") return at === 0 ? 0.95 : 0.25;
   if (way === "answer") return at === 0 ? 0.7 : at === of - 1 ? 0.55 : 0.3;
@@ -201,7 +238,7 @@ function writeRow({ seed, knobs, made, way, row, isFirst, broken, chaos, taken }
   const share = usual * 2 ** ((random(seed, row, 16) - 0.5) * SPREAD);
   const lean = way === "drive" || way === "answer" ? 1.5 - knobs.weight : 0.5 + knobs.weight;
   const apart = (knobs.apart - 0.5) * 2;
-  const gather = (knobs.gather - 0.5) * (way === "flow" ? 0.4 : 0.9);
+  const gather = way === "pulse" ? 0 : (knobs.gather - 0.5) * (way === "flow" ? 0.4 : 0.9);
   const one = (knobs.one - 0.5) * 2;
   const driftOf = (bar: number) => Math.min(1, knobs.vary * 2 * chaos) * DRIFT[bar % DRIFT.length];
 
@@ -210,10 +247,13 @@ function writeRow({ seed, knobs, made, way, row, isFirst, broken, chaos, taken }
     const bar = Math.floor(step / STEPS);
     const drift = driftOf(bar);
     const noise = mix(random(seed, row, at, 8), random(seed, row, at, bar, 9), drift);
-    const own = mix(straightAt(way, step, made), brokenAt(way, step, made), broken);
+    const own = isLoose(way)
+      ? looseAt(way, step % size, taken, seed, row)
+      : mix(straightAt(way, step, made), brokenAt(way, step, made), broken);
     const near = taken[(step + size - 1) % size] || taken[(step + size - 2) % size];
     const room = holds ? 0 : 0.25 + 0.75 * Math.max(broken, way === "color" ? 1 : 0);
-    const others = apart * room * ((near ? 0.2 : 0) - 0.7 * taken[step]);
+    // The loose ways have listened already.
+    const others = isLoose(way) ? 0 : apart * room * ((near ? 0.2 : 0) - 0.7 * taken[step]);
     const first = at ? 0 : way === "drive" ? one * 0.8 : Math.min(0, one) * 1.5;
     return own + (noise - 0.5) * 2 * wild + others + first;
   };
@@ -244,7 +284,7 @@ function writeRow({ seed, knobs, made, way, row, isFirst, broken, chaos, taken }
       line[step] = loudness(way, step, made, broken, seed, row);
       // On the beat, the second and fourth come together.
       const pair = step % 8 === 4 && broken < 0.4 ? (step % STEPS === 4 ? step + 8 : step - 8) : -1;
-      if (pair >= 0 && pair < loop && !line[pair] && way !== "color") {
+      if (pair >= 0 && pair < loop && !line[pair] && way !== "color" && !isLoose(way)) {
         chosen.push(pair);
         line[pair] = loudness(way, pair, made, broken, seed, row);
       }

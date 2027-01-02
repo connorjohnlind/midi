@@ -7,7 +7,17 @@ import { ChordKeys } from "./ChordKeys.tsx";
 import { openChord, setTools, tools } from "./actions.ts";
 import { keysKnobs } from "./controls.ts";
 import { melodics, melodicsPlayer } from "./melodics.ts";
-import { fillPools, poolOf, setPools } from "./pools.ts";
+import { type Fill, fillPools, FILLS, poolOf, setPools } from "./pools.ts";
+
+const WORDS: Record<Fill, { name: string; why: string }> = {
+  chord: { name: "Chord", why: "The notes of the chord" },
+  scale: { name: "Scale", why: "The scale of the chord" },
+  colors: { name: "Colors", why: "What the scale has besides the chord" },
+  five: { name: "Five", why: "Five notes with air between them" },
+  above: { name: "Above", why: "Another triad over this chord" },
+  out: { name: "Out", why: "Notes that leave the key" },
+  all: { name: "All", why: "Every key" },
+};
 
 /**
  * 25 keys for each chord, to choose the notes the line may play while that chord is there. The knobs say how it goes
@@ -37,12 +47,17 @@ export const Keys = () => {
           uniformWidth
           fullWidth
         />
-        <Button type="button" variant="ghost" onClick={() => fillPools(line, over, "tones")}>
-          Chord
-        </Button>
-        <Button type="button" variant="ghost" onClick={() => fillPools(line, over, "scale")}>
-          Scale
-        </Button>
+        {FILLS.map((fill) => (
+          <Button
+            key={fill}
+            type="button"
+            variant="ghost"
+            title={`${WORDS[fill].why}. Tap again for another way.`}
+            onClick={() => fillPools(line, over, fill)}
+          >
+            {WORDS[fill].name}
+          </Button>
+        ))}
         <Button
           type="button"
           variant="ghost"

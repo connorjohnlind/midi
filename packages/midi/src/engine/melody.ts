@@ -9,8 +9,27 @@ import { mod, moveBy, nearest, onKeys, rubs, stepsBetween } from "./scale.ts";
 
 export const MOST_MELODY_STEPS = 128;
 
-/** Ways through a few pitches: up, down, up and down, from the ends inward, step by step at random, or at random. */
-export const PATHS = ["rise", "fall", "turn", "jumps", "walk", "dice"] as const;
+/**
+ * Ways through a few pitches: up, down, up and down, from the ends inward, step by step at random, or at random. Then up
+ * in broken thirds, back to the lowest or the highest each time, and from the middle outward. The last ones are numbers:
+ * the golden ratio, binary digits read backwards, the infinity series, pink noise, and a formula that never settles.
+ */
+export const PATHS = [
+  ...(["rise", "fall", "turn", "jumps", "walk", "dice"] as const),
+  ...(["pairs", "low", "high", "wider", "golden", "bits", "nested", "pink", "wild"] as const),
+] as const;
+/**
+ * What a melody does when the chord changes: "stay" keeps every pitch, "fit" moves only a note that rubs, "chord" plays
+ * only notes of the chord, and "follow" moves the whole line with the chord. "open" plays only notes around the chord,
+ * "above" follows a third higher, and "against" goes the other way. "early" has the next chord a beat too soon, "late"
+ * the one before a beat too long, and "out" leans on the chord from a half step under it between beats.
+ */
+export const HARMONIES = [
+  ...(["stay", "fit", "chord", "follow"] as const),
+  ...(["open", "above", "against", "early", "late", "out"] as const),
+] as const;
+/** What it does about the hits of the other lines: nothing, keep off them, land on them, or come right after them. */
+export const LISTENS = ["free", "lines", "with", "after"] as const;
 /** What the pitches of a melody are drawn from. */
 export type PitchSource = {
   /** How many pitches there are before the first one comes round again. */
@@ -58,14 +77,8 @@ export type Melody = {
   /** How much it changes. Each round after the first changes its own notes, up to half of them. */
   leash: number;
   changes: "notes" | "rhythm" | "both";
-  /**
-   * What it does when the chord changes: "stay" keeps every pitch, "fit" moves only
-   * a note that rubs, "chord" plays only notes of the chord, and "follow" moves
-   * the whole line with the chord.
-   */
-  harmony: "stay" | "fit" | "chord" | "follow";
-  /** Whether its hits keep off the ones of the other lines. */
-  listen: "free" | "lines";
+  harmony: (typeof HARMONIES)[number];
+  listen: (typeof LISTENS)[number];
   /** 0.5 is as written. Below it notes go, the weakest places first, and above it notes are added. */
   density: number;
   /** 0.5 is as written. Below it the pitches come closer together, and above it they spread out. */
@@ -258,8 +271,16 @@ function hitsIn(melody: Melody, bar: number, around: Partial<Around>): Hit[] {
   const stays = (hit: Hit) => kept.has(hit) && isLeft(hit);
 
   const taken = new Map(written.filter(isPinned).map((hit) => [hit.step, hit]));
-  const allows = (step: number) =>
-    step >= start && step < end && !taken.has(step) && (listen === "free" || !lineAt?.(step));
+  const isHeard = (step: number) => step >= 0 && !!lineAt?.(step);
+  // With nobody to hear it plays its own.
+  const isAlone = listen === "free" || !Array.from({ length: STEPS }, (_, i) => start + i).some(isHeard);
+  const fits = {
+    free: () => true,
+    lines: (step: number) => !isHeard(step),
+    with: isHeard,
+    after: (step: number) => !isHeard(step) && (isHeard(step - 1) || isHeard(step - 2)),
+  }[listen];
+  const allows = (step: number) => step >= start && step < end && !taken.has(step) && (isAlone || fits(step));
   // Notes that keep their place go first, so one that moves never pushes them away.
   const inOrder = free.filter(stays).sort((a, b) => +!!moveOf(a) - +!!moveOf(b));
   for (const hit of inOrder) {
@@ -391,7 +412,8 @@ function noteFor(melody: Melody, hit: Hit, { chordAt }: Around): number {
   const { notes, low, seed, leaps, color, harmony } = melody;
   const own = notes[index];
   if (isOwn(melody, hit)) return own.pitch;
-  const { root, tones, scale } = chordAt(step);
+  const from = harmony === "early" ? step + CHORD_SHIFT : harmony === "late" ? Math.max(0, step - CHORD_SHIFT) : step;
+  const { root, tones, scale } = chordAt(from);
   const written = pitch ?? pitchOnTurn(melody, turn);
   let note = written;
   if (change?.kind === "pitch") note = change.pitch;
@@ -401,22 +423,33 @@ function noteFor(melody: Melody, hit: Hit, { chordAt }: Around): number {
     const by = leaps < 0.5 ? 0.2 + 1.6 * leaps : 1 + (leaps - 0.5) * 3;
     note = moveBy(middle, Math.round(stepsBetween(middle, note, scale) * by), scale);
   }
-  if (harmony === "follow") note = moveBy(note, followBy(root, scale), scale);
+  note = moveBy(note, followBy(harmony, root, scale), scale);
   const open = scale.filter((pc) => !tones.includes(pc) && !rubs(pc, tones));
-  if (harmony === "chord") note = nearest(tones, note);
+  if (ONLY_CHORD.includes(harmony)) note = nearest(tones, note) - (harmony === "out" && step % 4 ? 1 : 0);
+  else if (harmony === "open" && open.length) note = nearest(open, note);
   else if (harmony !== "stay") note = nearest([...tones, ...open], note);
   // The same notes turn first every time, so the knob only ever adds to what it has done.
   if (Math.abs(color - 0.5) * 2 > random(seed, SALT.color, index)) {
-    note = nearest(color < 0.5 || harmony === "chord" || !open.length ? tones : open, note);
+    note = nearest(color < 0.5 || ONLY_CHORD.includes(harmony) || !open.length ? tones : open, note);
   }
   // A note from a link can lie off the keys, and stays there until something changes it.
   return note === written ? note : onKeys(note, low);
 }
 
-/** The shorter way from the key's root to the chord's in scale steps, so a line that follows stays near where it was written. */
-function followBy(root: number, scale: number[]): number {
+/** How many steps early or late a melody has its chords. */
+const CHORD_SHIFT = 4;
+const ONLY_CHORD: Melody["harmony"][] = ["chord", "early", "late", "out"];
+const THIRD = 2;
+
+/**
+ * How many scale steps a melody moves for a chord: the shorter way from the key's root to the chord's, so that a line that
+ * follows stays near where it was written.
+ */
+function followBy(harmony: Melody["harmony"], root: number, scale: number[]): number {
+  if (!["follow", "above", "against"].includes(harmony)) return 0;
   const degree = Math.max(0, scale.indexOf(root));
-  return degree > scale.length / 2 ? degree - scale.length : degree;
+  const by = degree > scale.length / 2 ? degree - scale.length : degree;
+  return harmony === "against" ? -by : harmony === "above" ? by + THIRD : by;
 }
 
 const middleOf = (notes: MelodyNote[]) =>
@@ -469,7 +502,7 @@ export function keepFrom(melody: Melody, bar: number, around: Around, seed: numb
       const { root, scale } = around.chordAt(step);
       // Following the chord comes after what is written, so it is taken out again here.
       const isPicked = !!poolAt(melody, step, around);
-      const pitch = harmony === "follow" && !pinned && !isPicked ? moveBy(note, -followBy(root, scale), scale) : note;
+      const pitch = pinned || isPicked ? note : moveBy(note, -followBy(harmony, root, scale), scale);
       const loud = melody.accents.length ? {} : { velocity };
       return { at, length: Math.min(length, steps - at), pitch, ...loud, ...(pinned && { pinned }) };
     })

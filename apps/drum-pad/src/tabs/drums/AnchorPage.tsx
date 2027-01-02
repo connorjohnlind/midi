@@ -12,6 +12,10 @@ const WAYS: Record<Behavior, string> = {
   answer: "Answers",
   flow: "Flows",
   color: "Colors",
+  chase: "Chases",
+  gaps: "Gaps",
+  pulse: "Pulses",
+  burst: "Bursts",
   keep: "Stays",
 };
 
@@ -27,7 +31,7 @@ export const AnchorPage = () => {
     <div className="page">
       <Chips
         label={`How ${track} moves`}
-        columns={BEHAVIORS.length}
+        columns={5}
         options={BEHAVIORS.map((value) => ({ value, label: WAYS[value] }))}
         value={way}
         onChoose={(next) => setWay(chosen, next as Behavior)}

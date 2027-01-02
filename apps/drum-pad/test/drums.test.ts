@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GENRES, hitsOfBar, livingBar, MOST_DRUM_LINES, patternsOf, STEPS, WAYS } from "@connorjohnlind/midi";
+import {
+  deepList,
+  DRUM_LANES,
+  drumIdeas,
+  GENRES,
+  hitsOfBar,
+  livingBar,
+  MOST_DRUM_LINES,
+  patternsOf,
+  soundOfLoops,
+  STEPS,
+  WAYS,
+} from "@connorjohnlind/midi";
 import { controller } from "../src/controller.ts";
 import { OWN_CHANNELS } from "../src/device.ts";
 import { device, transport } from "../src/services.ts";
@@ -22,6 +34,10 @@ import {
   canUndo,
   choose,
   clear,
+  dropIdea,
+  keepIdea,
+  loopsNow,
+  tryIdea,
   keepHeard,
   kit,
   newBeat,
@@ -352,6 +368,43 @@ test("the lines and the knobs are remembered as they are", () => {
   assert.equal(knobs.change, 1);
   assert.equal(Object.keys(taps[3]).length, 1);
   assert.deepEqual(parts, kit.get().parts);
+});
+
+test("an idea plays in place of the drums, the next one starts from the same ones, and only Keep saves it", () => {
+  // With the knobs off, no track listens to the one that changes.
+  keepHeard();
+  choose(0);
+  tap(0, 0, 6);
+  const before = round();
+  const loops = loopsNow();
+  const from = { loops, names: loops.map((_, line) => `track ${line + 1}`), open: [0] };
+  for (const lane of DRUM_LANES) {
+    const list = deepList(from, drumIdeas(lane, from), soundOfLoops);
+    list.find(30);
+    for (const { id, made } of list.found) {
+      tryIdea(id, made.loops);
+      assert.deepEqual(loopsNow(), loops);
+      assert.deepEqual(barNow(0).slice(1), before[0].slice(1), "the other tracks stay");
+    }
+    const figure = JSON.stringify(saved.beat?.figure);
+    dropIdea();
+    assert.deepEqual(round(), before);
+    assert.equal(JSON.stringify(saved.beat?.figure), figure);
+  }
+  const loud = loops.with(0, [
+    { velocity: 90, roll: { hits: 3, steps: 2, curve: 1 } },
+    null,
+    { velocity: 90, late: 0.5 },
+  ]);
+  tryIdea("by hand", loud);
+  setMuted(1, true);
+  keepIdea();
+  assert.equal(saved.beat?.marks?.[0][0].roll?.hits, 3);
+  assert.ok(kit.get().parts[1].muted);
+  assert.deepEqual(loopsNow()[0], loud[0]);
+  undo();
+  assert.deepEqual(round(), before);
+  setMuted(1, false);
 });
 
 test("a controller turns the knobs", () => {

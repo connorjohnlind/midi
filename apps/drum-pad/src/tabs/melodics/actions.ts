@@ -17,20 +17,10 @@ import { controllerName } from "../../controller.ts";
 import { controls, device, harmony } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 import { tab } from "../../tab.ts";
-import {
-  dropIdea,
-  edit,
-  keepIdea,
-  melodics,
-  melodicsPlayer,
-  melodicsTake,
-  soundsIn,
-  trying,
-  tryLines,
-} from "./melodics.ts";
+import { edit, keepIdea, melodics, melodicsPlayer, melodicsTake, soundsIn, trying } from "./melodics.ts";
 import { chords } from "../chords/chords.ts";
 import { toggleKey } from "./pools.ts";
-import { type Idea, type IdeaGroup, ideasFor } from "./ideas.ts";
+import { type IdeaLane, ideasFor } from "./ideas.ts";
 
 export type MelodicsPage = "shape" | "keys" | "ideas";
 export const LINE_NAMES = ["Line A", "Line B", "Line C", "Line D"];
@@ -44,10 +34,8 @@ const HIGHEST_PRESS = 16;
 /** How the page is set. The screen and an E16 share it. */
 export const tools = createValue({
   page: "shape" as MelodicsPage,
-  /** Which ideas are offered. */
-  group: "line" as IdeaGroup,
-  /** Which version of each idea is offered, from 0, the plainest. */
-  take: 0,
+  /** What the ideas on offer change. */
+  lane: "shape" as IdeaLane,
   line: 0 as LineId,
   /** Whether a change is for every line that plays. */
   forAll: false,
@@ -70,26 +58,11 @@ export function chosenLines(): LineId[] {
 export const change = (kind: string, make: (melody: Melody) => Melody) =>
   edit(kind && `${kind} ${chosenLines().join()}`, chosenLines(), make);
 
-/** The ideas of the group that is open, from the lines as they were before one was tried. */
-export const ideasNow = (): Idea[] =>
-  ideasFor(
-    tools.get().group,
-    trying.get()?.before ?? melodics.state.get().lines,
-    tools.get().line,
-    chosenLines(),
-    harmony.key.get(),
-    tools.get().take,
-  );
-export const tryIdea = ({ id, lines }: Idea) => tryLines(id, lines);
-/** Other versions of the ideas that are open. */
-export function moreIdeas() {
-  const { take } = tools.get();
-  // What was tried goes, since its version is no longer on the page.
-  dropIdea();
-  setTools({ take: take + 1 });
-}
+/** The ideas of the lane that is open, from the lines as they were before one was tried. */
+export const ideasNow = () =>
+  ideasFor(tools.get().lane, trying.get()?.before ?? melodics.state.get().lines, tools.get().line, chosenLines());
 /** Opens another way to work. What plays now, a tried idea too, goes along as the start. */
-export function openPage(part: { page?: MelodicsPage; group?: IdeaGroup }) {
+export function openPage(part: { page?: MelodicsPage; lane?: IdeaLane }) {
   keepIdea();
   setTools(part);
 }

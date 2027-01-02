@@ -75,10 +75,42 @@ export const WAYS: { name: string; knobs: LivingKnobs }[] = [
     name: "Dub",
     knobs: { change: 0.25, loose: 0, cut: 0, rolls: 0.05, lengths: 0.35, react: 0.5, echo: 0.8, time: 0.15 },
   },
+  {
+    name: "Drift",
+    knobs: { change: 0.1, loose: 0, cut: 0, rolls: 0, lengths: 0.9, react: 0.2, echo: 0, time: 0.25 },
+  },
+  {
+    name: "Stutter",
+    knobs: { change: 0.35, loose: 0.3, cut: 0.85, rolls: 0.8, lengths: 0, react: 0.3, echo: 0, time: 0.1 },
+  },
+  {
+    name: "Loose",
+    knobs: { change: 1, loose: 1, cut: 0.6, rolls: 0.5, lengths: 1, react: 1, echo: 0.5, time: 1 },
+  },
 ];
 
+/**
+ * What a line can do once another one has hit a number of times: hit two steps later or together with it, roll, echo it
+ * three times or hit in threes, rest for four steps or until the bar ends, play louder, softer or what it didn't, or
+ * start over, go backwards, or stick on its last steps.
+ */
+export const REACTIONS = [
+  ...(["hit", "roll", "skip", "jump"] as const),
+  ...(["join", "echo", "threes", "stop", "loud", "soft", "flip", "back", "stick"] as const),
+] as const;
 /** What a line does once another one has hit a number of times. The count goes on across bars. */
-export type Chain = { line: number; every: number; target: number; then: "roll" | "skip" | "jump" | "hit" };
+export type Chain = { line: number; every: number; target: number; then: (typeof REACTIONS)[number] };
+
+/** What a hit of the pattern has besides how loud it is. */
+export type Mark = {
+  /** How late it plays, in steps, below 1. */
+  late?: number;
+  roll?: Roll;
+  /** It plays only on one of so many times around: the first one is 0. */
+  turn?: { on: number; of: number };
+};
+/** Quick repeats: how many hits, over how many steps, above 1 when they speed up, and whether they get louder. */
+export type Roll = { hits: number; steps: number; curve: number; swells?: boolean };
 
 /** What a person sets for one line. Null leaves it as the pattern has it. All the others run from 0 to 1. */
 export type LineValues = {
@@ -125,13 +157,14 @@ export type LivingHit = {
   why: Why;
   /** How late it plays, in steps. */
   late: number;
-  /** Quick repeats: how many hits, over how many steps, and above 1 when they speed up. */
-  roll: { hits: number; steps: number; curve: number } | null;
+  roll: Roll | null;
 };
 /** One bar: the 16 steps of every line. */
 export type LivingBar = (LivingHit | null)[][];
 /** The velocities of one loop of every line, each as long as it is. */
 export type Figure = number[][];
+/** For each line, what its hits have besides their velocity, by their place. */
+export type Marks = Record<number, Mark>[];
 
 export type LivingBeat = {
   seed: number;
@@ -141,6 +174,10 @@ export type LivingBeat = {
   chains: Chain[];
   /** The pattern, before the lines got their own values. */
   figure: Figure;
+  /** What its hits have besides a velocity, by their place in the figure. */
+  marks: Marks;
+  /** The same by their place in the loop. */
+  homeMarks: Marks;
   values: LineValues[];
   /** After how many steps each line starts over. */
   lengths: number[];
@@ -239,18 +276,20 @@ const reachOf = (seed: number, line: number, salt: number) =>
 /**
  * Moves hits toward where they are as far apart as whole steps allow, in the turn that is nearest to them. A hit on
  * the first step stays there. They stay in order, and two never meet, because both the hits and their places are at least a step apart.
+ * Gives the step that each hit comes from.
  */
-function spread(hits: number[], amount: number): number[] {
+function spread(hits: number[], amount: number): (number | null)[] {
   const at = hits.flatMap((velocity, step) => (velocity ? [step] : []));
-  if (!at.length || !amount) return hits;
+  const places = hits.map((velocity, step) => (velocity ? step : null));
+  if (!at.length || !amount) return places;
   const ways = hits.map((_, turn) =>
     euclid(at.length, hits.length, turn).flatMap((isHit, step) => (isHit ? [step] : [])),
   );
   const open = hits[0] ? ways.filter(([first]) => !first) : ways;
   const far = (places: number[]) => sumOf(places.map((place, i) => (place - at[i]) ** 2));
   const best = open.reduce((near, places) => (far(places) < far(near) ? places : near));
-  const moved = hits.map(() => 0);
-  at.forEach((step, i) => (moved[Math.round(mix(step, best[i], amount))] = hits[step]));
+  const moved = hits.map((): number | null => null);
+  at.forEach((step, i) => (moved[Math.round(mix(step, best[i], amount))] = step));
   return moved;
 }
 
@@ -278,9 +317,11 @@ function withGhosts(hits: number[], amount: number, seed: number): number[] {
 function shapeOf(
   seed: number,
   figure: Figure,
+  marks: Marks,
   rules: Rules,
   values: LineValues[],
-): Pick<LivingBeat, "home" | "lengths"> {
+): Pick<LivingBeat, "home" | "homeMarks" | "lengths"> {
+  const homeMarks: Marks = [];
   const home = figure.map((drawn, line) => {
     const { length, amount, turn, even, ghosts, chaos } = values[line];
     const shorter = LENGTHS[Math.floor(random(seed, line, 97) * LENGTHS.length)];
@@ -290,21 +331,35 @@ function shapeOf(
     // A longer loop goes through the pattern again.
     const own = Array.from({ length: size }, (_, step) => drawn[step % drawn.length] ?? 0);
     const heard = amount === null ? null : new Set(orderOf(own, seed + line).slice(0, Math.round(amount * size)));
-    const loud = spread(heard ? own.map((velocity, step) => (heard.has(step) ? velocity || HIT : 0)) : own, even);
-    const hits = withGhosts(loud, ghosts, seed + line);
+    const played = heard ? own.map((velocity, step) => (heard.has(step) ? velocity || HIT : 0)) : own;
+    const from = spread(played, even);
+    const hits = withGhosts(
+      from.map((step) => (step === null ? 0 : played[step])),
+      ghosts,
+      seed + line,
+    );
+    homeMarks[line] = Object.fromEntries(
+      from.flatMap((step, place) => {
+        const mark = step === null ? undefined : marks[line]?.[step % drawn.length];
+        return mark ? [[mod(place + turn, size), mark]] : [];
+      }),
+    );
     return hits.map((_, step) => hits[mod(step - turn, size)]);
   });
-  return { home, lengths: home.map(({ length }) => length) };
+  return { home, homeMarks, lengths: home.map(({ length }) => length) };
 }
 
 /** Changes what the pattern is made of. Steps that start the same as before stay as they have become. */
 export function reshape(
   beat: LivingBeat,
   bar: number,
-  change: Partial<Pick<LivingBeat, "figure" | "rules" | "values">>,
+  change: Partial<Pick<LivingBeat, "figure" | "marks" | "rules" | "values">>,
 ): LivingBeat {
-  const next = { ...beat, ...change };
-  const shape = shapeOf(next.seed, next.figure, next.rules, next.values);
+  // A line with other hits has none of the marks of the old ones.
+  const marks =
+    change.marks ?? beat.marks.map((own, i) => ((change.figure ?? beat.figure)[i] === beat.figure[i] ? own : {}));
+  const next = { ...beat, ...change, marks };
+  const shape = shapeOf(next.seed, next.figure, next.marks, next.rules, next.values);
   const now = changedHits(beat, bar);
   const hits = shape.home.map((line, i) =>
     line.map((velocity, step) =>
@@ -318,10 +373,10 @@ export function reshape(
 export function withLine(beat: LivingBeat, bar: number, line: number[], values = LINE_START): LivingBeat {
   const from = fromNow(beat, bar);
   const add = (lines: Figure) => [...lines, line];
-  const next = { ...beat, figure: add(beat.figure), values: [...beat.values, values] };
+  const next = { ...beat, figure: add(beat.figure), marks: [...beat.marks, {}], values: [...beat.values, values] };
   return {
     ...next,
-    ...shapeOf(next.seed, next.figure, next.rules, next.values),
+    ...shapeOf(next.seed, next.figure, next.marks, next.rules, next.values),
     phases: [...beat.phases, 0],
     taps: [...beat.taps, {}],
     from: { ...from, hits: add(from.hits), before: from.before.map(add) },
@@ -335,6 +390,8 @@ export function withoutLine(beat: LivingBeat, bar: number, line: number): Living
   return {
     ...beat,
     figure: drop(beat.figure),
+    marks: drop(beat.marks),
+    homeMarks: drop(beat.homeMarks),
     values: drop(beat.values),
     lengths: drop(beat.lengths),
     home: drop(beat.home),
@@ -455,6 +512,10 @@ export function changedHits(beat: LivingBeat, bar: number): Figure {
 export const placeInLoop = ({ since, phases, lengths }: LivingBeat, line: number, bar: number, step: number) =>
   mod((bar - since) * STEPS + step + phases[line], lengths[line]);
 
+/** Which time around its loop a line is on, from 0. */
+const timeAround = ({ since, phases, lengths }: LivingBeat, line: number, bar: number, step: number) =>
+  Math.floor(((bar - since) * STEPS + step + phases[line]) / lengths[line]);
+
 /** What a line does about another one. Each listens to one above it, so there are no circles. */
 type Listening = { how: "answer" | "avoid" | "double"; to: number };
 const HOWS = ["answer", "avoid", "answer", "avoid", "double"] as const;
@@ -494,7 +555,11 @@ function wovenBar(beat: LivingBeat, bar: number): LivingBar {
     steps.map((step) => {
       const at = placeInLoop(beat, i, bar, step);
       const velocity = heardAs(line[at], values[i], step, seed, i, bar, step);
-      return velocity ? hit(velocity, line[at] === home[i][at] ? "home" : "changed") : null;
+      if (!velocity) return null;
+      if (line[at] !== home[i][at]) return hit(velocity, "changed");
+      const { turn, late = 0, roll = null } = beat.homeMarks[i][at] ?? {};
+      if (turn && mod(timeAround(beat, i, bar, step), turn.of) !== turn.on) return null;
+      return { ...hit(velocity, "home"), late, roll };
     }),
   );
   const isPulse = (i: number, step: number) => isHeld(beat, i, placeInLoop(beat, i, bar, step));
@@ -591,8 +656,37 @@ function chainedBar(beat: LivingBeat, bar: number): LivingBar {
     // What a count sets off can go on into the next bar.
     const cues = [...countedSteps(beat, chain, bar - 1).map((step) => step - STEPS), ...countedSteps(beat, chain, bar)];
     for (const cue of cues) {
+      const change = (from: number, to: number, make: (each: LivingHit | null, step: number) => LivingHit | null) => {
+        for (let step = Math.max(0, from); step < Math.min(STEPS, to); step++) own[step] = make(own[step], step);
+      };
+      const until = Math.ceil((cue + 1) / 4) * 4;
       if (then === "hit") set(cue + 2, hit(HIT, "line"));
-      else if (then === "roll") {
+      else if (then === "join") set(cue, hit(HIT, "line"));
+      else if (then === "echo") [3, 6, 9].forEach((by, i) => set(cue + by, hit(HIT * 0.7 ** i, "line")));
+      else if (then === "threes") {
+        set(cue + 1, null);
+        set(cue, { ...hit(HIT, "line"), roll: { hits: 3, steps: 4, curve: 1 } });
+        change(cue + 2, cue + 4, () => null);
+      } else if (then === "stop") {
+        // A count near the end of a bar takes the first beat of the next one.
+        change(cue + 1, cue < 0 ? (cue >= -4 ? 4 : 0) : STEPS, () => null);
+      } else if (then === "loud" || then === "soft")
+        change(cue + 1, cue + 1 + JUMPED, (each) => each && { ...each, velocity: then === "loud" ? ACCENT : GHOST });
+      else if (then === "flip")
+        change(cue + 1, Math.max(until, cue + 5), (each) => (each ? null : hit(HIT * 0.8, "line")));
+      else if (then === "back") {
+        const before = [...own];
+        change(cue + 1, cue + 1 + JUMPED, (_, step) => {
+          const from = before[2 * cue + 1 + JUMPED - step];
+          return from ? { ...from, why: "line" } : null;
+        });
+      } else if (then === "stick") {
+        const before = [...own];
+        change(cue + 3, cue + 3 + JUMPED, (_, step) => {
+          const from = before[cue + 1 + ((step - cue - 1) % 2)];
+          return from ? { ...from, why: "line" } : null;
+        });
+      } else if (then === "roll") {
         const hits = 3 + Math.floor(chance(beat.seed, chain.line, target, 99) * 4);
         set(cue + 1, { ...hit(HIT, "line"), roll: { hits, steps: 2, curve: 1 } });
         set(cue + 2, null);
@@ -651,6 +745,8 @@ const PUSHES = [
   [0.22, 0.1],
 ];
 const LATEST = 0.5;
+/** Later than this, a hit would come after the next one. */
+const LAST_MOMENT = 1.5;
 /** The leader rolls less, so that the beat keeps something to stand on. */
 const LEADER_ROLLS = 0.15;
 
@@ -710,9 +806,11 @@ export function livingBar(beat: LivingBeat, bar: number): LivingBar {
     const odds = rolled * 0.6 + rules.roll * 0.3 * chaos * (i === LEADER ? LEADER_ROLLS : 1);
     return line.map((each, step) => {
       if (!each) return null;
-      const late =
+      const pushed =
         chaos * (pull * Math.sin((Math.PI * step) / STEPS) ** 2 + rules.late * push[step % 2]) + own * LATEST;
-      if (each.roll || each.why === "echo" || each.why === "tap" || chance(seed, bar, i, step, 41) >= odds)
+      // One that waits for a place between two steps waits in this time as well.
+      const late = Math.min(LAST_MOMENT, each.late + pushed);
+      if (each.roll || each.late || each.why === "echo" || each.why === "tap" || chance(seed, bar, i, step, 41) >= odds)
         return { ...each, late };
       const isLong = step < STEPS - 1 && !line[step + 1] && chance(seed, bar, i, step, 42) < 0.6;
       const hits = (isLong ? [3, 4, 5, 6] : [2, 2, 3, 3])[Math.floor(chance(seed, bar, i, step, 43) * 4)];
@@ -730,7 +828,10 @@ export const rollHits = ({ velocity, roll }: LivingHit) =>
     ? [{ at: 0, velocity }]
     : Array.from({ length: roll.hits }, (_, i) => ({
         at: roll.steps * (i / roll.hits) ** roll.curve,
-        velocity: Math.max(1, Math.round(velocity * mix(1, 0.45, i / roll.hits))),
+        velocity: Math.max(
+          1,
+          Math.round(velocity * (roll.swells ? mix(0.35, 1, i / (roll.hits - 1)) : mix(1, 0.45, i / roll.hits))),
+        ),
       }));
 
 /** A bar as hits to start from, without its echoes. */
@@ -755,7 +856,8 @@ export const changeAt = (beat: LivingBeat, bar: number, change: Partial<LivingBe
 
 /** Makes a bar the pattern, as it was heard, and plays it from `at`. Its echoes come back by themselves. */
 export function keepBar(beat: LivingBeat, bar: number, at = bar): LivingBeat {
-  const bare = hitsOfBar(livingBar(beat, bar));
+  const played = livingBar(beat, bar);
+  const bare = hitsOfBar(played);
   // A line that was changed on the way no longer repeats within the bar, so then it lasts the whole of it.
   const lengths = bare.map((line, i) => {
     const length = beat.lengths[i];
@@ -767,6 +869,15 @@ export function keepBar(beat: LivingBeat, bar: number, at = bar): LivingBeat {
     for (let step = 0; step < lengths[i]; step++) loop[(phases[i] + step) % lengths[i]] = line[step];
     return loop;
   });
+  // Its turn has come, so a hit that waited for one is always there from now on.
+  const marks: Marks = lengths.map((length, i) =>
+    Object.fromEntries(
+      played[i].slice(0, length).flatMap((each, step) => {
+        const { late, roll } = beat.homeMarks[i][placeInLoop(beat, i, bar, step)] ?? {};
+        return each?.why === "home" && (late || roll) ? [[(phases[i] + step) % length, { late, roll }]] : [];
+      }),
+    ),
+  );
   return {
     ...beat,
     figure,
@@ -775,25 +886,34 @@ export function keepBar(beat: LivingBeat, bar: number, at = bar): LivingBeat {
     lengths,
     phases,
     home: figure,
+    marks,
+    homeMarks: marks,
     from: { bar: at, hits: figure, before: [] },
     since: at,
     taps: figure.map(() => ({})),
   };
 }
 
-type NewBeat = { seed?: number; rules?: Rules; values?: LineValues[]; chains?: Chain[] };
+type NewBeat = { seed?: number; rules?: Rules; values?: LineValues[]; chains?: Chain[]; marks?: Marks };
 /** A beat that starts from a figure, with as many lines as it has. */
 export function newLivingBeat(
   figure: Figure,
-  { seed = 1, rules = rulesOf(livingKnobsAt(0)), values = figure.map(() => LINE_START), chains = [] }: NewBeat = {},
+  {
+    seed = 1,
+    rules = rulesOf(livingKnobsAt(0)),
+    values = figure.map(() => LINE_START),
+    chains = [],
+    marks = figure.map(() => ({})),
+  }: NewBeat = {},
 ): LivingBeat {
-  const shape = shapeOf(seed, figure, rules, values);
+  const shape = shapeOf(seed, figure, marks, rules, values);
   return {
     seed,
     rules,
     stray: [1],
     chains,
     figure,
+    marks,
     values,
     ...shape,
     phases: figure.map(() => 0),

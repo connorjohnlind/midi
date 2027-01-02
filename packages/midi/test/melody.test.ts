@@ -13,16 +13,11 @@ import {
   putNote,
   withPins,
 } from "../src/engine/melody.ts";
-import { MELODY_MOVES, moveMelody } from "../src/engine/melodyMoves.ts";
+import { deepList } from "../src/engine/deep.ts";
+import { MELODY_LANES, melodyIdeas, type MelodyOver } from "../src/engine/melodyIdeas.ts";
+import { resizeMelody, shiftMelody, speedOfMelody } from "../src/engine/melodyShape.ts";
 import { newMelody, withHits, withSeed, written } from "../src/engine/melodySource.ts";
-import {
-  moveTogether,
-  resizeMelody,
-  shiftMelody,
-  slowMelody,
-  speedMelody,
-  TOGETHER_MOVES,
-} from "../src/engine/melodyTogether.ts";
+import { TOGETHER_LANES, togetherIdeas } from "../src/engine/melodyTogether.ts";
 import { KEYS_ABOVE } from "../src/engine/scale.ts";
 
 const HOME = homeChord({ root: 0, mode: "minor" });
@@ -298,43 +293,54 @@ test("Hits turned up and back finds the same hits, and a written line sounds as 
   assert.equal(withHits(line, 0).notes.length, 0);
 });
 
-test("moves change the phrase, and stay on its keys", () => {
-  const over = { chordAt, home: 0 };
-  for (const seed of SEEDS)
-    for (const move of MELODY_MOVES) {
+const OVER: MelodyOver = {
+  chordAt,
+  home: 0,
+  key: scale,
+  round: 64,
+  rhythms: [{ name: "kick", hits: [true, false, false] }],
+};
+const notesOf = ({ notes, steps, pitchLoop, density, harmony, listen, changes, leash, accents, even }: Melody) =>
+  JSON.stringify([notes, steps, pitchLoop, density, harmony, listen, changes, leash, accents, even]);
+/** Notes in order, none over the next, and on their keys. */
+function assertPlayable({ notes, steps, low }: Melody, what: string) {
+  let end = 0;
+  for (const { at, length, pitch } of notes.filter((note) => note.at < steps)) {
+    assert.ok(at >= end && length > 0, `${what} at ${at}`);
+    assert.ok(Number.isInteger(pitch) && pitch >= low && pitch <= low + KEYS_ABOVE, `${what} plays ${pitch}`);
+    end = at + length;
+  }
+}
+
+test("every lane of ideas goes on and on, keeps to the keys, and leaves notes by hand", () => {
+  for (const lane of MELODY_LANES)
+    for (const seed of SEEDS.slice(0, 6)) {
       const line = putNote(newMelody(seed, HOME, LOW), { at: 6, length: 2, pitch: 61, pinned: true });
-      const next = moveMelody(line, move, over);
-      if (!next) continue;
-      let end = 0;
-      for (const { at, length, pitch } of next.notes) {
-        assert.ok(at >= end && length > 0 && at + length <= next.steps, `${move} at ${at}`);
-        assert.ok(pitch >= LOW && pitch <= LOW + KEYS_ABOVE);
-        end = at + length;
+      const list = deepList(line, melodyIdeas(lane, OVER), notesOf);
+      list.find(200);
+      assert.equal(list.found.length, 200, lane);
+      for (const { id, made } of list.found) {
+        assertPlayable(made, id);
+        assert.ok(
+          made.notes.some(({ at, pitch }) => at === 6 && pitch === 61),
+          id,
+        );
       }
-      assert.ok(
-        next.notes.some(({ at, pitch }) => at === 6 && pitch === 61),
-        move,
-      );
     }
-  const pitches = (each: Melody | null) => each?.notes.map(({ pitch }) => pitch);
-  assert.deepEqual(pitches(moveMelody(melody(), "backwards", over)), [62, 65, 70, 67]);
-  assert.deepEqual(pitches(moveMelody(melody(), "newEnding", over)), [67, 70, 65, 62, 67, 70, 62, 60]);
-  assert.equal(moveMelody(melody({ notes: [] }), "backwards", over), null);
-  const one = moveMelody(newMelody(3, HOME, LOW), "oneNote", over)!;
-  assert.equal(
-    new Set(
-      bars({ ...one, leash: 0 }, AROUND)
-        .flat()
-        .map(({ note }) => note),
-    ).size,
-    1,
-  );
 });
 
-test("a tune by its own habits only takes steps the phrase already takes", () => {
+test("rules do what they are called, and a line without notes has none", () => {
+  const find = (lane: (typeof MELODY_LANES)[number], name: string) =>
+    melodyIdeas(lane, OVER)
+      .flat()
+      .find((rule) => rule.name === name)!;
+  const pitches = (each: Melody | null) => each?.notes.map(({ pitch }) => pitch);
+  assert.deepEqual(pitches(find("shape", "Backwards").make(melody())), [62, 65, 70, 67]);
+  for (const lane of MELODY_LANES)
+    for (const { id, make } of melodyIdeas(lane, OVER).flat()) assert.equal(make(melody({ notes: [] })), null, id);
   for (const seed of SEEDS) {
     const line = newMelody(seed, HOME, LOW);
-    const next = moveMelody(line, "ownHabits", { chordAt, home: 0 });
+    const next = find("shape", "Same habits").make(line);
     if (!next) continue;
     const pairs = (each: Melody) =>
       each.notes.map(({ pitch }, i, all) => `${pitch} ${all[(i + 1) % all.length].pitch}`);
@@ -347,32 +353,30 @@ test("a tune by its own habits only takes steps the phrase already takes", () =>
   }
 });
 
-test("moves over several lines leave the first as it is, and every line on its keys", () => {
+test("ideas for several lines leave the first as it is, and every line on its keys", () => {
   const lines = [0, 1, 2].map((i) => newMelody(i + 5, HOME, 36 + 12 * i));
-  const pinned = { at: 5, length: 1, pitch: 61, pinned: true };
-  lines[1] = putNote(lines[1], pinned);
-  const make = (move: (typeof TOGETHER_MOVES)[number]) => moveTogether(lines, 0, [1, 2], move, { chordAt, home: 0 });
-  for (const move of TOGETHER_MOVES) {
-    const made = make(move);
-    if (!made) continue;
-    assert.equal(made[0], lines[0]);
-    assert.ok(made[1].notes.some(({ at, pitch }) => at === 5 && pitch === 61));
-    for (const { notes, steps, low } of made.slice(1)) {
-      let end = 0;
-      for (const { at, length, pitch } of notes.filter((note) => note.at < steps)) {
-        assert.ok(at >= end && length > 0, move);
-        assert.ok(pitch >= low && pitch <= low + KEYS_ABOVE, move);
-        end = at + length;
+  lines[1] = putNote(lines[1], { at: 5, length: 1, pitch: 61, pinned: true });
+  for (const lane of TOGETHER_LANES) {
+    const list = deepList(
+      { melodies: lines },
+      togetherIdeas(lane, OVER),
+      ({ melodies }) => melodies.map(notesOf).join(),
+      TOGETHER_LANES.flatMap((other) => togetherIdeas(other, OVER)),
+    );
+    list.find(120);
+    assert.equal(list.found.length, 120, lane);
+    for (const { id, made, depth } of list.found) {
+      // Lengths are about where every line starts over, notes by hand included.
+      if (depth === 1 && lane !== "lengths") {
+        assert.equal(made.melodies[0], lines[0], id);
+        assert.ok(
+          made.melodies[1].notes.some(({ at, pitch }) => at === 5 && pitch === 61),
+          id,
+        );
       }
+      for (const each of made.melodies) assertPlayable(each, id);
     }
   }
-  assert.deepEqual(
-    make("slideApart")?.map(({ steps }) => steps),
-    [32, 31, 30],
-  );
-  const gaps = make("fillGaps")!;
-  const starts = gaps.flatMap(({ notes }) => notes.filter((note) => !note.pinned).map(({ at }) => at));
-  assert.equal(new Set(starts).size, starts.length);
 });
 
 test("a shorter line keeps the notes past its end, and shifting there and back changes nothing", () => {
@@ -387,5 +391,5 @@ test("a shorter line keeps the notes past its end, and shifting there and back c
     shiftMelody(line, 3).notes.map(({ at }) => at),
     [3, 6, 9, 15],
   );
-  assert.deepEqual(speedMelody(slowMelody(line)!), line);
+  assert.deepEqual(speedOfMelody(speedOfMelody(line, 1, 2)!, 2, 1), line);
 });

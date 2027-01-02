@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { homeChord, melodicsStart, newMelodySettings, sourceOf, STEPS } from "@connorjohnlind/midi";
+import {
+  homeChord,
+  MELODY_LANES,
+  melodicsStart,
+  newMelodySettings,
+  sourceOf,
+  STEPS,
+  TOGETHER_LANES,
+} from "@connorjohnlind/midi";
 import { controls, harmony } from "../src/services.ts";
 import { partsOf } from "../src/surface.ts";
 import { tab } from "../src/tab.ts";
@@ -11,7 +19,6 @@ import {
   clearLines,
   ideasNow,
   keyboardChannel,
-  moreIdeas,
   openBar,
   openPage,
   placeSound,
@@ -22,7 +29,6 @@ import {
   tapStep,
   throwDice,
   tools,
-  tryIdea,
   putAt,
 } from "../src/tabs/melodics/actions.ts";
 import {
@@ -44,15 +50,24 @@ import {
   melodics,
   soundsIn,
   trying,
+  tryLines,
   undo,
 } from "../src/tabs/melodics/melodics.ts";
-import { fillPools, poolOf, setPools } from "../src/tabs/melodics/pools.ts";
+import { FILLS, fillPools, poolOf, setPools } from "../src/tabs/melodics/pools.ts";
 import { readMelodics } from "../src/tabs/melodics/saved.ts";
 
 const BARS = Array.from({ length: 8 }, (_, bar) => bar);
 /** What a line plays in 8 bars. */
 const heard = (id = 0) =>
   BARS.flatMap((bar) => soundsIn(id, bar)).map(({ step, note, length }) => `${step} ${note} ${length}`);
+/** The first ideas of the lane that is open. */
+const ideas = (count = 60) => {
+  const list = ideasNow();
+  list.find(count);
+  return list.found;
+};
+const tryIdea = ({ id, made }: ReturnType<typeof ideas>[number]) => tryLines(id, made);
+const LANES = [...MELODY_LANES, ...TOGETHER_LANES];
 const melodyOf = (id = 0) => melodics.state.get().lines[id].melody;
 
 beforeEach(() => {
@@ -60,17 +75,16 @@ beforeEach(() => {
   melodics.state.set(melodicsStart(homeChord(harmony.key.get())));
   setTools({
     page: "shape",
-    group: "line",
+    lane: "shape",
     line: 0,
     forAll: false,
-    take: 0,
     view: null,
   });
 });
 
 test("an idea plays at once, the next one starts from the same tune, and Cancel brings it back", () => {
   const before = heard();
-  const [first, second] = ideasNow();
+  const [first, second] = ideas();
   tryIdea(first);
   const tried = heard();
   assert.notDeepEqual(tried, before);
@@ -83,7 +97,7 @@ test("an idea plays at once, the next one starts from the same tune, and Cancel 
 
 test("opening another page changes nothing that is heard, and Undo still goes back", () => {
   const before = heard();
-  tryIdea(ideasNow()[0]);
+  tryIdea(ideas()[0]);
   const tried = heard();
   for (const page of ["shape", "keys", "ideas"] as const) {
     openPage({ page });
@@ -94,18 +108,22 @@ test("opening another page changes nothing that is heard, and Undo still goes ba
   assert.deepEqual(heard(), before);
 });
 
-test("every idea offered changes what is heard, in every group", () => {
-  const read = () => melodics.state.get().lines.map(({ muted }, id) => (muted ? null : heard(id)));
+test("every lane goes on and on, and every idea changes what is heard and is unlike the others", () => {
+  const read = () => JSON.stringify(melodics.state.get().lines.map(({ muted }, id) => (muted ? null : heard(id))));
   const before = read();
-  for (const group of ["line", "lines"] as const) {
-    openPage({ group });
-    const ideas = ideasNow();
-    assert.ok(ideas.length >= 4, group);
-    for (const idea of ideas) {
+  for (const lane of LANES) {
+    openPage({ lane });
+    const found = ideas(80);
+    assert.equal(found.length, 80, lane);
+    const sounds = new Set<string>();
+    for (const idea of found) {
       tryIdea(idea);
-      if (idea.name !== "Rarely repeats") assert.notDeepEqual(read(), before, idea.name);
+      assert.notEqual(read(), before, idea.name);
+      sounds.add(read());
       dropIdea();
     }
+    // Two can differ only in how loud a note is.
+    assert.ok(sounds.size > 60, `${lane}: ${sounds.size}`);
   }
 });
 
@@ -138,16 +156,17 @@ test("a note placed by hand is heard every round, through knobs, ideas and roads
   isThere("with knobs");
   throwDice();
   isThere("in a new tune");
-  openPage({ page: "ideas", group: "line" });
-  // At another speed, every note moves.
-  for (const idea of ideasNow().filter(({ name }) => !name.startsWith("Twice"))) {
-    tryIdea(idea);
-    isThere(idea.name);
-    dropIdea();
+  for (const lane of ["shape", "scale"] as const) {
+    openPage({ page: "ideas", lane });
+    for (const idea of ideas().filter(({ depth }) => depth === 1)) {
+      tryIdea(idea);
+      isThere(idea.name);
+      dropIdea();
+    }
   }
 });
 
-test("every dial changes the tune, and Others makes the same ideas in another way", () => {
+test("every dial changes the tune", () => {
   throwDice();
   const read = () => JSON.stringify(melodyOf());
   assert.equal(shapeKnobs().length, 16);
@@ -156,17 +175,6 @@ test("every dial changes the tune, and Others makes the same ideas in another wa
     shapeKnobs()[at].turn(1);
     if (read() === before) shapeKnobs()[at].turn(-1);
     assert.notEqual(read(), before, shapeKnobs()[at].label);
-  }
-  for (const group of ["line", "lines"] as const) {
-    openPage({ group });
-    const first = ideasNow();
-    const sounds = new Set<string>();
-    const read = (ideas: typeof first) => ideas.forEach(({ lines }) => sounds.add(JSON.stringify(lines)));
-    for (let i = 0; i < 5; i++) {
-      read(ideasNow());
-      moreIdeas();
-    }
-    assert.ok(sounds.size >= 2 * first.length, `${group}: ${sounds.size} from ${first.length}`);
   }
 });
 
@@ -212,7 +220,7 @@ test("a line plays only the notes chosen over each chord, in the order the knobs
 
 test("a note moved by hand leaves the others of the pattern as they were", () => {
   openLoop(LOOP);
-  fillPools(0, [0, 1, 2], "tones");
+  fillPools(0, [0, 1, 2], "chord");
   change("", (melody) => ({ ...melody, leash: 0 }));
   const before = heard();
   const [first] = soundsIn(0, 0);
@@ -221,6 +229,21 @@ test("a note moved by hand leaves the others of the pattern as they were", () =>
   assert.ok(moved.length && moved.every((sound) => Number(sound.split(" ")[0]) % melodyOf().steps === first.step));
   setPools(0, [0, 1, 2], () => []);
   assert.equal(melodyOf().pools, undefined);
+});
+
+test("each fill has another way at every tap, and comes round to the first", () => {
+  openLoop(LOOP);
+  for (const fill of FILLS) {
+    setPools(0, [0], () => []);
+    const ways: string[] = [];
+    do {
+      fillPools(0, [0], fill);
+      ways.push(poolOf(melodyOf(), 0).join());
+    } while (ways.length < 200 && (ways.length === 1 || ways.at(-1) !== ways[0]));
+    assert.ok(ways.length < 200 && ways.every(Boolean), fill);
+    assert.equal(new Set(ways).size, ways.length - 1, fill);
+    assert.ok(fill === "all" || ways.length > 5, `${fill}: ${ways.length}`);
+  }
 });
 
 test("the chosen notes go where their chord goes", () => {
@@ -379,10 +402,10 @@ test("notes from an earlier version and its rows play as they did, on their chan
 });
 
 test("a tried idea is not lost when it is kept and another is tried", () => {
-  tryIdea(ideasNow()[0]);
+  tryIdea(ideas()[0]);
   const tried = heard();
   keepIdea();
-  tryIdea(ideasNow()[1]);
+  tryIdea(ideas()[1]);
   dropIdea();
   assert.deepEqual(heard(), tried);
 });
