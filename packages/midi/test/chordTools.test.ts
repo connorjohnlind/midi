@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { performLoop, PLAY_START } from "../src/engine/chordMotion.ts";
 import { createPulse } from "../src/engine/pulse.ts";
 import { bridge, holdBass, line } from "../src/engine/chordPath.ts";
-import { CHORD_TYPES, createChord, identify, type LoopChord, nameOf } from "../src/engine/chords.ts";
-import { basses, colors, revoice, shades, shift, spreads, turnTo } from "../src/engine/chordTools.ts";
+import { createChord, identify, type LoopChord, nameOf } from "../src/engine/chords.ts";
+import { CHORD_TYPES } from "../src/engine/chordTypes.ts";
+import { colors, revoice, shades, shift, spreads, turnTo } from "../src/engine/chordTools.ts";
 
 const chord = (notes: number[], length = 16, pins: number[] = []): LoopChord => ({
   length,
@@ -13,7 +14,7 @@ const chord = (notes: number[], length = 16, pins: number[] = []): LoopChord => 
 });
 const Cm = chord([36, 55, 60, 63, 67]);
 const E = chord([40, 56, 59, 64, 68]);
-const names = (list: number[][]) => list.map(nameOf);
+const names = (list: number[][]) => list.map((notes) => nameOf(notes));
 const everyChord = CHORD_TYPES.flatMap(({ id }) => Array.from({ length: 12 }, (_, root) => createChord(root, id)));
 const isInOrder = (notes: number[]) => notes.every((note, i) => !i || note > notes[i - 1]);
 
@@ -41,7 +42,6 @@ test("every tool keeps the notes in order and the pinned ones in place", () => {
         ...shades(pinned, 0).list,
         ...colors(pinned).list,
         ...spreads(pinned).list,
-        ...basses(pinned, Cm).map(({ notes }) => notes),
         revoice(pinned, 2),
         revoice(pinned, -2),
         shift(pinned, 1) ?? each.notes,

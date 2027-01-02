@@ -421,8 +421,10 @@ In both, tap a chord's name to select and hear it. Drag a note to move that voic
 where it should go. Press and hold a note to pin it, so every tool leaves it alone.
 
 - **Below the chords:** move the selected chord left or right, add a copy after it, delete
-  it, or undo any change. **A** and **B**, above, hold two versions of the loop, each with its own
-  Undo. B starts as a copy of A.
+  it, or undo any change.
+- **Sections:** the letters above the chords, up to eight loops. **New B** starts the next section from the
+  selected chord and leaves the others as they are. **Delete** takes the open one out. Each has its own Undo,
+  which also brings back a deleted one.
 - **Chord length:** drag the selected chord's right edge, or turn Length. It can be any
   number of 16ths up to 64.
 - **Loop length:** Bars, beside Record, in bars of 16 steps, from 1 to 8 or 16. Set it to match the box's
@@ -434,7 +436,7 @@ where it should go. Press and hold a note to pin it, so every tool leaves it alo
   add, move or delete a chord, and the loop stays on the chord it is on and carries on from
   there. A deleted chord makes way for the next one. When the song starts over, so does the
   loop, and Stop then Start puts it back in step with the song.
-- **A and B trade places in time:** the other version carries on from the same step after
+- **Sections trade places in time:** the one you open carries on from the same step after
   its top, so you compare the same moment. One that is shorter wraps around.
 - **Notes that stay,** under Channels: a note shared by two chords keeps ringing, or is struck again.
   Choose the second for sounds that fade while a key is held.
@@ -469,7 +471,7 @@ chord's name goes back.
 | Page      | What it is for |
 | --------- | -------------- |
 | **Shape** | 16 knobs for the open chord, or for **Every chord** at once |
-| **Write** | Ideas, one chord at a time. A tap plays one, and **Keep** takes it |
+| **Write** | One chord at a time, one decision at a time. A tap plays an option, and **Keep** takes the chord |
 | **Over bass** | Chords over the bass that is there, in rows by what its note is in them, or for the whole loop |
 | **Pulse** | When the chords are struck |
 
@@ -488,13 +490,31 @@ chord's name goes back.
 With **Every chord**, the same places do the same to all of them while the loop plays. **Keep** writes
 that into the loop. Going back to one chord, or to Write, keeps it too.
 
-**Write has three parts.** **This chord** puts another in its place. **Next chord** lists places to go
-from here, in rows: ambiguous, close, darker, along a line, a shape that slides, outside the key, and the
-way back. **Whole loop** changes every chord at once. **Others** draws new ones,
-**Keep** takes the one you hear, and **Cancel** goes back. Point at a card to read what it does, or see
-[the whole list](../../design/chords.md#the-ideas-of-write).
-Nothing is looked up. The page works the ideas out from the notes you have, by the rules in
-`src/tabs/chords/ideas.ts`, again after every change.
+**Write has three parts.** **This chord** changes the open one, **Next chord** makes the one after it, and
+**Whole loop** changes every chord at once. The first two have a lane for each decision:
+
+| Lane       | What you choose |
+| ---------- | --------------- |
+| **Key**    | The key from this chord on, or any of 18 modes. The card says what the chord becomes there |
+| **Root**   | Where it goes: steps of the key, chords that lead to the next one or to home, ideas from the chord before, chords borrowed from other modes, and every kind on any root |
+| **Kind**   | Minor, major, dominant, sus, fifth, diminished or augmented, or another third, fifth or seventh |
+| **Color**  | One added note or several, a triad on top, a whole scale, two chords at once, or no center at all |
+| **Bass**   | The note at the bottom: one of the chord's, the one before held, a step on the way to the next, or any other note |
+| **Top**    | The note on top, by how it moves from the top note before, or a new color |
+| **Spread** | How much air is between the voices, and which note the hand stands on |
+
+**Each lane starts simple and goes further the lower you look.** Tap a heading to go to another group.
+The same chord can be in several lanes.
+
+**The lanes stack.** Each card is the chord you are making with only that decision changed, so a bass on the
+third stays on the third when you change the root. Open the lanes in any order, and go back to any of them.
+A dim value is one you left open: the page fills it in with the shortest way from the chord before.
+A tap plays the chord before and then the new one. The list stays put while you try one card after
+another. **Keep** writes the chord and goes on from it, so you can add one color after another. On Next chord it goes on to
+the next. **Cancel** drops every decision since the last Keep. Point at a card to read what it does, or see
+[what each lane reads and each word means](../../design/chords.md#the-lanes-of-write).
+Nothing is looked up. The page works the options out from the notes you have, by the rules in
+`src/tabs/chords/lanes.ts`, `colors.ts` and `ideas.ts`, again after every change.
 
 | Knob of Pulse | What it does |
 | ------------- | ------------ |

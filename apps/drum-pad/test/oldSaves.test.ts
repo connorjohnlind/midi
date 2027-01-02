@@ -86,3 +86,20 @@ test("chords saved with Pace, Gate and even hits play as they did", () => {
   const { loop, bars, play } = chords.get();
   assert.deepEqual([loop[0].length, bars, play.ring, play.even, play.hits], [8, 0, 0.4, 1, 0.25]);
 });
+
+test("the two versions of a loop open as sections A and B", () => {
+  const notes = [36, 55, 60, 63, 67];
+  const chord = { notes, pins: notes.map(() => false), length: 16 };
+  const other = { loop: [chord, chord], bars: 2 };
+  saved.chords = { loop: [chord], bars: 1, slot: 1, other };
+  putBackLoop();
+  const { sections, slot, loop } = chords.get();
+  assert.deepEqual(
+    sections.map(({ letter, loop }) => [letter, loop.length]),
+    [
+      ["A", 2],
+      ["B", 1],
+    ],
+  );
+  assert.deepEqual([slot, loop.length], [1, 1]);
+});

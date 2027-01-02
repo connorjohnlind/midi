@@ -1,4 +1,4 @@
-import { nameOf } from "@connorjohnlind/midi";
+import { nameOf, notesOf } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useIsOn, useSongStep } from "../../hooks.ts";
 import { Places } from "../../KnobPanel.tsx";
@@ -28,7 +28,7 @@ export const Keys = () => {
       <div className="choose">
         <Toggle
           options={[
-            { value: "one", label: nameOf(loop[chord].notes) },
+            { value: "one", label: nameOf(notesOf(loop[chord]), loop[chord].built) },
             { value: "all", label: "Every chord" },
           ]}
           value={everyChord ? "all" : "one"}

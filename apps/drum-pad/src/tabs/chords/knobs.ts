@@ -8,6 +8,7 @@ import {
   LOWEST_NOTE,
   moveVoice,
   noteName,
+  notesOf,
   type PlayKnobId,
   type PlayKnobs,
   cycleOf,
@@ -121,7 +122,7 @@ export const WRITE_KNOBS: WriteKnob[] = [
     id: "color",
     label: "Color",
     read(chord) {
-      const { type } = identify(chord.notes);
+      const { type } = identify(notesOf(chord), chord.built);
       return { text: type ? (SHORT_TYPES[type.id] ?? type.id) : "–", fill: placeIn(colors(chord)).fill };
     },
     turn: (steps) => changeNotes(turnTo(colors(selectedChord()), selectedChord().notes, steps), "color"),
@@ -226,8 +227,9 @@ export const WRITE_KNOBS: WriteKnob[] = [
 const ROOT = knob({
   id: "root",
   label: "Root",
-  read({ notes }) {
-    const { root } = identify(notes);
+  read(chord) {
+    const { notes, built } = chord;
+    const { root } = identify(notesOf(chord), built);
     return { text: noteName(root + 60, notes, true).replace(/\d+$/, ""), fill: root / 11 };
   },
   turn: turnRoot,

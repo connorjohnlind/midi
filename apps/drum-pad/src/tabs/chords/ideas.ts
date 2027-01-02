@@ -1,9 +1,6 @@
 import {
-  basses,
   bassNear,
   bridge,
-  colored,
-  colors,
   createChord,
   identify,
   type Key,
@@ -12,17 +9,15 @@ import {
   MAX_CHORDS,
   nameOf,
   noteName,
+  notesOf,
   random,
-  revoice,
   scaleOf,
   scalesFor,
-  shades,
   shift,
-  spreads,
   travel,
-  turnTo,
   voice,
   VOICES,
+  withNotes,
 } from "@connorjohnlind/midi";
 
 /** One move that can be heard before it is kept. */
@@ -40,6 +35,8 @@ export type Idea = {
   at: number;
   /** The chords to hear, in order. */
   play: number[];
+  /** Whether the color of the chord was chosen along the way. */
+  hasColor?: boolean;
   /** The voice whose path is drawn, for a move through the whole loop. */
   voice?: number;
 };
@@ -57,7 +54,7 @@ const OPEN = ["sus2", "7sus4"];
 const THEMES = ["On theme", "Bends it", "Breaks it"];
 
 /** What each kind of chord sounds like. */
-const COLOR_WORDS: Record<string, string> = {
+export const COLOR_WORDS: Record<string, string> = {
   "5": "Hollow",
   sus2: "Open",
   sus4: "Waiting",
@@ -82,6 +79,16 @@ const COLOR_WORDS: Record<string, string> = {
   dim: "Tense",
   "m7♭5": "Fragile",
   dim7: "Dramatic",
+  "6/9": "Warm",
+  "m6/9": "Misty",
+  "7sus2": "Cool",
+  "9sus4": "Suspended",
+  "9": "Soulful",
+  "13": "Velvety",
+  "7♭9": "Dark pull",
+  "7♯9": "Gritty",
+  "7♯11": "Bright pull",
+  "7♯5": "Strained",
 };
 
 const isSame = (a: number[], b: number[]) => a.every((note, i) => note === b[i]);
@@ -113,13 +120,13 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
   const replaced = loop[at] ?? null;
   if (at === MAX_CHORDS) return [];
   const after = loop[at + 1]?.notes;
-  const { linger: _linger, ...copy } = replaced ?? chord;
+  const { linger: _linger, built: _built, key: _key, more: _more, ...copy } = replaced ?? chord;
   const holding = (voice?: number): LoopChord => ({ ...copy, pins: chord.pins.map((_, i) => i === voice) });
   const free = holding();
   const { notes: now } = chord;
   const [bass, ...hand] = now;
   const home = loop[0].notes;
-  const { root, type } = identify(now);
+  const { root, type } = identify(notesOf(chord), chord.built);
   const isMinor = type ? type.minor : now.some((note) => mod12(note - root) === 3);
   const theme = new Set([...scaleOf(key), ...home.map(mod12)]);
   const outside = (notes: number[]) => new Set(notes.map(mod12).filter((tone) => !theme.has(tone))).size;
@@ -127,6 +134,8 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
   /** The chords up to this one, and the one just before it. */
   const story = loop.slice(0, at).map(({ notes }) => notes);
   const before = story.at(-2) ?? null;
+  const names = loop.slice(0, at).map((each) => nameOf(notesOf(each), each.built));
+  const [last, name] = [names.at(-2) ?? "", names.at(-1)!];
   const used = new Set(story.slice(-2).map((notes) => identify(notes).type?.id));
   /** How many notes of a chord were in the one before this one. */
   const heard = (notes: number[]) => (before ? sharedBy(notes, before) : 0);
@@ -150,7 +159,7 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
   const topStays = holding(TOP);
 
   const moves: { name: string; moves: Move[] }[] = [
-    ...(before ? [{ name: `${nameOf(before)} to ${nameOf(now)}, and then`, moves: fromMove(before) }] : []),
+    ...(before ? [{ name: `${last} to ${name}, and then`, moves: fromMove(before) }] : []),
     {
       name: "Keep it ambiguous",
       moves: [
@@ -337,7 +346,6 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
   /** Ways on that come from how the last two chords moved, and mean nothing after another pair. */
   function fromMove(before: number[]): Move[] {
     const was = identify(before);
-    const [name, last] = [nameOf(now), nameOf(before)];
     const by = mod12(root - was.root);
     const [, ...wasHand] = before;
     const moved = now.map((note, voice) => note - before[voice]);
@@ -458,125 +466,16 @@ export function startIdeas(loop: LoopChord[], key: Key, seed: number): Group[] {
         ]
       : start,
   );
-  const seen = [nameOf(chord.notes)];
+  const seen = [nameOf(notesOf(chord), chord.built)];
   const ideas = drawn.flatMap(([step, color, why]): Idea[] => {
     const notes = createChord(mod12(key.root + step), color).notes;
     const name = nameOf(notes);
     if (seen.includes(name)) return [];
     seen.push(name);
-    const next = [{ ...chord, notes, pins: chord.pins.map(() => false) }];
+    const next = [{ ...withNotes(chord, notes), pins: chord.pins.map(() => false) }];
     return [{ id: `start ${notes.join()}`, word: COLOR_WORDS[color], why, name, loop: next, at: 0, play: [0] }];
   });
   return [{ name: "A chord to begin with", ideas }];
-}
-
-const MOST_OTHERS = 8;
-/** Everything the selected chord can turn into, by what changes. */
-export function chordIdeas(loop: LoopChord[], selected: number): Group[] {
-  const chord = loop[selected];
-  const { root, type } = identify(chord.notes);
-  const seen = [chord.notes];
-  const idea = (word: string, why: string, notes: number[] | null): Idea[] => {
-    if (!notes || seen.some((other) => isSame(other, notes))) return [];
-    seen.push(notes);
-    return [
-      {
-        why,
-        id: `chord ${notes.join()}`,
-        word,
-        name: nameOf(notes),
-        loop: loop.with(selected, { ...chord, notes }),
-        at: selected,
-        play: [selected],
-      },
-    ];
-  };
-  const shaded = shades(chord, root);
-  const mood = shaded.list.flatMap((notes, i) => {
-    const by = i - shaded.at;
-    const word = `${Math.abs(by) > 1 ? "Much " : ""}${by < 0 ? "darker" : "brighter"}`.replace(/^./, upper);
-    return idea(word, `The same chord, with its notes from a ${by < 0 ? "darker" : "brighter"} scale.`, notes);
-  });
-  // The plain chord the other way round, when the modes don't reach it.
-  if (type)
-    mood.push(
-      ...idea(
-        type.minor ? "Happier" : "Sadder",
-        `The third moves ${type.minor ? "up" : "down"} a half step, and the mood turns.`,
-        colored(chord, root, type.flip),
-      ),
-    );
-
-  const color = colors(chord);
-  const after = color.list.slice(color.at + 1);
-  const colorOf = (list: number[][], why: string) =>
-    list.flatMap((notes) => idea(COLOR_WORDS[identify(notes).type?.id ?? ""] ?? "Other", why, notes));
-  const full = [
-    ...colorOf(after, "The same root with a cloudier mix of notes on top."),
-    ...colorOf(
-      color.list.slice(0, Math.max(0, color.at)).reverse(),
-      "The same root with a barer mix of notes, which says less about its mood.",
-    ),
-  ];
-  const before = loop.length > 1 ? loop[(selected - 1 + loop.length) % loop.length] : null;
-  const low = basses(chord, before).flatMap(({ kind, notes }) => {
-    const isDown = notes[0] < chord.notes[0];
-    const { word, why } = {
-      Root: { word: "Grounded", why: "The root goes back to the bass, so the chord stands firmly." },
-      "In the chord": {
-        word: "Lighter bass",
-        why: "Another note of the chord takes the bass, so it wants to move on.",
-      },
-      Held: { word: "Bass stays", why: "It keeps the bass of the chord before, which adds tension." },
-      Step: {
-        word: `Bass ${isDown ? "slips down" : "slips up"}`,
-        why: "The bass leaves the chord by a half step, which makes it rub.",
-      },
-    }[kind];
-    return idea(word, why, notes);
-  });
-  /** Other roots for this place in the loop, under the same top note, by how close they are to both neighbors. */
-  const others = () => {
-    const next = loop[(selected + 1) % loop.length];
-    if (!before) return [];
-    const far = (notes: number[]) => travel(before.notes, notes) + travel(notes, next.notes);
-    const pinned = { ...chord, pins: chord.pins.map((isPinned, i) => isPinned || i === TOP) };
-    const best = range(12).flatMap((step) => {
-      const [closest] = [...DARK, ...WIDE, ...OPEN]
-        .map((id) => voice(mod12(root + step), id, chord.notes, { pinned }))
-        .filter((notes) => notes !== null && !isSame(notes, before.notes) && !isSame(notes, next.notes))
-        .sort((a, b) => far(a!) - far(b!));
-      return step && closest ? [closest] : [];
-    });
-    const why = `Another root under the same top note, on the way from ${nameOf(before.notes)} to ${nameOf(next.notes)}.`;
-    return colorOf(best.sort((a, b) => far(a) - far(b)).slice(0, MOST_OTHERS), why);
-  };
-  const wide = spreads(chord);
-  const place = [
-    ...idea(
-      "Higher on top",
-      "The lowest note of the hand jumps over the top. The chord is the same.",
-      revoice(chord, 1),
-    ),
-    ...idea(
-      "Lower on top",
-      "The highest note of the hand drops to the bottom. The chord is the same.",
-      revoice(chord, -1),
-    ),
-    ...idea("Wider", "The same notes with more air between them.", turnTo(wide, chord.notes, 1)),
-    ...idea("Closer", "The same notes packed tighter.", turnTo(wide, chord.notes, -1)),
-    ...idea("Up a half step", "The whole shape slides and ignores the key.", shift(chord, 1, true)),
-    ...idea("Down a half step", "The whole shape slides and ignores the key.", shift(chord, -1, true)),
-    ...idea("Up a whole step", "The whole shape slides and ignores the key.", shift(chord, 2, true)),
-    ...idea("Down a whole step", "The whole shape slides and ignores the key.", shift(chord, -2, true)),
-  ];
-  return [
-    { name: "Mood", ideas: mood },
-    { name: "Color", ideas: full },
-    { name: "Another chord in its place", ideas: others() },
-    { name: "Bass", ideas: low },
-    { name: "Place", ideas: place },
-  ].filter(({ ideas }) => ideas.length);
 }
 
 const WALKS = [
@@ -601,7 +500,7 @@ export function loopIdeas(loop: LoopChord[], selected: number): Group[] {
         {
           id: `loop ${voice} ${word}`,
           word: `${part} ${word}`,
-          name: found.map(({ notes }) => nameOf(notes)).join(" "),
+          name: found.map((each) => nameOf(notesOf(each), each.built)).join(" "),
           why: `The ${part.toLowerCase()} ${why}. The chords change to fit it.`,
           loop: found,
           at: selected,
@@ -618,7 +517,7 @@ export function loopIdeas(loop: LoopChord[], selected: number): Group[] {
             id: `loop ${word}`,
             word,
             why,
-            name: made.map(({ notes }) => nameOf(notes)).join(" "),
+            name: made.map((each) => nameOf(notesOf(each), each.built)).join(" "),
             loop: made,
             at: 0,
             play: range(made.length),
@@ -647,5 +546,3 @@ function filled(loop: LoopChord[]): LoopChord[] | null {
   for (let i = 0; i < loop.length && made; i++) made = bridge(made, i * 2, (i * 2 + 1) % made.length, 1);
   return made;
 }
-
-const upper = (letter: string) => letter.toUpperCase();

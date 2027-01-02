@@ -1,4 +1,4 @@
-import { chordAt, type LoopChord, nameOf } from "@connorjohnlind/midi";
+import { chordAt, type LoopChord, nameOf, notesOf } from "@connorjohnlind/midi";
 import { useValue } from "@connorjohnlind/ui";
 import { Keyboard, type KeyMark } from "../../Keyboard.tsx";
 import { KeyDots } from "../../KeyDots.tsx";
@@ -39,7 +39,7 @@ export const ChordKeys = ({ step }: { step: number | null }) => {
     <div className="chord-keys scrolls">
       {places.map(({ chord, start }, i) => {
         const { scale, tones } = chordAt(loop, start);
-        const degrees = degreesOf(chord.notes);
+        const degrees = degreesOf(notesOf(chord), chord.built);
         const isNow = due === i;
         const isOpen = Math.min(open, loop.length - 1) === i;
         const lit = poolOf(melody, i);
@@ -50,7 +50,7 @@ export const ChordKeys = ({ step }: { step: number | null }) => {
           const isHeard = isNow && note === sounding?.note;
           return [{ note, className: isHeard ? "on full" : isLit ? "on" : "tone", label: degrees[note % OCTAVE] }];
         });
-        const name = nameOf(chord.notes);
+        const name = nameOf(notesOf(chord), chord.built);
         return (
           <div key={i} className={`chord-key${isOpen ? " open" : ""}${isNow ? " now" : ""}`}>
             <button

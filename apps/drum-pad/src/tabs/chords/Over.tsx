@@ -2,6 +2,7 @@ import { type LoopChord, scaleOf } from "@connorjohnlind/midi";
 import { Toggle, useValue } from "@connorjohnlind/ui";
 import { type ReactNode, useMemo, useState } from "react";
 import { Keyboard } from "../../Keyboard.tsx";
+import { KeepButtons } from "./KeepButtons.tsx";
 import { fullName } from "../../keyLayout.ts";
 import { useIsOn } from "../../hooks.ts";
 import { harmony } from "../../services.ts";
@@ -9,7 +10,7 @@ import { bass, bassPlayer, ownGround } from "../bass/bass.ts";
 import { chords, chordsPlayer, tryLoop } from "./chords.ts";
 import { windowFor } from "./keys.ts";
 import { bassesUnder, ideasOver, ideasOverAll, type OverIdea } from "./over.ts";
-import { keepIdea, tools, tryIdea } from "./tools.ts";
+import { tools, tryIdea } from "./tools.ts";
 
 const HARMONY_LOW = 48;
 const SCOPES = [
@@ -59,14 +60,7 @@ export const Over = () => {
       <header className="one-line">
         <h2>{tried ? tried.name : scope === "chord" ? `Over ${fullName(note)}` : "Over the whole bass"}</h2>
         {tried ? (
-          <>
-            <button type="button" className="keep" onClick={keepIdea}>
-              Keep
-            </button>
-            <button type="button" className="cancel" onClick={() => tryLoop(null)}>
-              Cancel
-            </button>
-          </>
+          <KeepButtons />
         ) : (
           <button type="button" className="cancel" onClick={() => setTake(take + 1)}>
             Others

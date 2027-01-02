@@ -306,6 +306,61 @@
   gap: 8px;
 }
 
+/* A tab for each decision about the chord, in one row on every screen. */
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.lanes button {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 2px;
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: 600 12px/15px var(--font-sans);
+  cursor: pointer;
+}
+.lanes button:hover {
+  border-color: var(--border-hover);
+}
+.lanes button[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.lanes :is(small, b) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lanes small {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+}
+.lanes .left-open b {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+@media (max-width: 359px) {
+  .lanes {
+    gap: 2px;
+  }
+  .lanes button {
+    padding-inline: 0;
+    font-size: 11px;
+    letter-spacing: -0.3px;
+  }
+  .lanes small {
+    font-size: 10px;
+  }
+}
+
 /* Small cards: a name, a word, and the keys. */
 .idea-list.small section {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -315,6 +370,23 @@
 .idea-list.small h3 {
   grid-column: 1 / -1;
   padding-bottom: 2px;
+}
+/* The menu lies over the heading, which shows where the list is. At 16px, a phone doesn't zoom in on it. */
+.idea-list h3.goes::after {
+  content: "▾";
+  margin-left: 6px;
+  color: var(--accent);
+}
+.idea-list h3.goes select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.idea-list h3.goes:focus-within {
+  color: var(--text-primary);
 }
 .idea-list.small section > button {
   display: grid;
@@ -375,18 +447,6 @@
 .ideas header.one-line .keep {
   margin-right: 0;
 }
-/* A quiet button among the ideas. */
-.idea-list .plain {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: none;
-  color: var(--text-primary);
-  font: 600 12px/1 var(--font-sans);
-  cursor: pointer;
-}
-
 /* Chords over one note, a row for each thing the note can be in them. */
 .roles {
   display: grid;
@@ -553,5 +613,52 @@
 @container half (max-height: 440px) {
   .half > .groups {
     gap: 4px;
+  }
+}
+
+/* The sections get what the two views leave. */
+.half-head:has(.sections) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 36px;
+}
+/* What changes the chords, then what changes the sections: one line on a laptop, two on a phone. */
+.foot-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.foot-groups > div {
+  display: grid;
+  flex: 1 1 auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.foot-groups button {
+  display: grid !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 4px !important;
+  font-size: 12px !important;
+  place-content: center;
+  white-space: nowrap;
+}
+@media (min-width: 800px) {
+  .foot-groups {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 799.98px) {
+  .half-head:has(.sections) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 36px;
+  }
+  .half-head .sections.many {
+    grid-column: 1 / -1;
+  }
+  .half-head:has(.sections.many) {
+    grid-template-columns: minmax(0, 1fr) 36px;
+  }
+  .foot-groups > div {
+    flex-basis: 100%;
   }
 }

@@ -4,6 +4,7 @@ import {
   isThinned,
   type LoopChord,
   loopSteps,
+  notesOf,
   type Notes,
   PLAY_START,
   type Play,
@@ -60,6 +61,12 @@ export const channelOf = (voice: number, { channel, bassChannel, split }: ChordO
   !voice ? bassChannel : split ? ((channel + voice - 2) % MOST_CHANNEL) + 1 : channel;
 
 const START_VELOCITY = 100;
+/** The voice whose rhythm the inner notes of a big chord follow. They are numbered on from the voices. */
+const INNER = 2;
+const timed = (voice: number) => (voice < VOICES ? voice : INNER);
+/** Every voice of a loop, with as many inner notes as its biggest chord has. */
+const voicesOf = (loop: LoopChord[]) =>
+  Array.from({ length: VOICES + Math.max(...loop.map(({ more = [] }) => more.length)) }, (_, voice) => voice);
 
 const pulses = new WeakMap<PlayKnobs, ReturnType<typeof createPulse>>();
 const pulseOf = (knobs: PlayKnobs) => {
@@ -92,7 +99,8 @@ function lookAt(step: number, performance: Performance) {
   const { loop, knobs = PLAY_START, pulse, muted, noBass, ...output } = performance;
   const { dueAt, strike } = strikesOf(performance);
   const due = dueAt(step);
-  return Array.from({ length: VOICES }, (_, voice) => voice).flatMap((voice) => {
+  return voicesOf(loop).flatMap((place) => {
+    const voice = timed(place);
     if (muted || (noBass && !voice) || isThinned(voice, knobs)) return [];
     // A voice that waits for its own rhythm rings past the end of its chord.
     const isWaiting = waits(voice, knobs);
@@ -104,18 +112,20 @@ function lookAt(step: number, performance: Performance) {
     for (const last = isWaiting ? step + REACH : due.end; next < last && !strike(next, voice);) next++;
     const { index, start } = dueAt(since);
     const before = loop[(index - 1 + loop.length) % loop.length];
-    const { notes, linger = [], length } = loop[index];
-    const late = before.notes[voice] === notes[voice] ? 0 : Math.min(linger[voice] ?? 0, length - 1);
+    const { notes, more = [], linger = [], length } = loop[index];
+    const note = place < VOICES ? notes[place] : more[place - VOICES];
+    if (note === undefined) return [];
+    const late = place >= VOICES || before.notes[voice] === note ? 0 : Math.min(linger[voice] ?? 0, length - 1);
     const isLate = step < start + late;
     const isHeld = knobs.ring === 1;
     return [
       {
-        voice,
-        note: isLate ? before.notes[voice] : notes[voice],
-        channel: channelOf(voice, output),
+        voice: place,
+        note: isLate ? before.notes[voice] : note,
+        channel: channelOf(place, output),
         isLate,
         arrives: late > 0 && step === start + late,
-        delay: voice * knobs.strum * STRUM_STEPS,
+        delay: notesOf(loop[index]).indexOf(note) * knobs.strum * STRUM_STEPS,
         velocity,
         /** The velocity of the last strike, or 0 if it is silent so far. */
         struck,
