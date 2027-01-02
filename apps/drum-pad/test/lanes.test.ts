@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createChord, type Key, keysOf, type LoopChord, MAX_CHORDS, nameOf } from "@connorjohnlind/midi";
+import {
+  createChord,
+  type Key,
+  keysOf,
+  type LoopChord,
+  MAX_CHORDS,
+  nameOf,
+  notesOf,
+  typeOf,
+} from "@connorjohnlind/midi";
 import {
   type Lane,
   laneIdeas,
@@ -31,7 +40,7 @@ function decide(
   return place;
 }
 const named = (name: string) => (idea: LaneIdea) => idea.name === name;
-const nameNow = ({ chord }: Place) => nameOf(chord.notes, chord.built);
+const nameNow = ({ chord }: Place) => nameOf(notesOf(chord), chord.built);
 
 test("every lane has options everywhere, which change only their own chord and can be played", () => {
   for (const part of ["change", "next"] as const) {
@@ -78,7 +87,7 @@ test("a top note and a spread stay when another lane changes", () => {
   assert.ok(span >= 13 && span <= 19, String(span));
   const colored = decide(place, 1, "change", ["bass", () => true]);
   assert.equal(colored.chord.notes[4], top);
-  assert.equal(readLanes(colored).spread.text, "open");
+  assert.equal(readLanes(colored).spread.text, "Open");
 });
 
 test("a new chord leaves open what the one before it decided", () => {
@@ -117,7 +126,10 @@ test("Root offers chords that lead to the next one and to the key's home", () =>
 test("another key keeps the chord's place in it, and holds until a chord has its own", () => {
   const into = laneIdeas("key", open("change", 1));
   const options = into.flatMap(({ ideas }) => ideas);
-  assert.equal(options.length, 23);
+  const usual = options.slice(0, 23).map(({ name }) => name);
+  assert.ok(
+    usual.every((name) => /(major|minor)$/.test(name)) && options.some(({ name }) => name === "C lydian dominant"),
+  );
   const moved = options.find(({ name }) => name === "G minor")!;
   assert.equal(moved.word, "E♭maj7");
   assert.deepEqual(
@@ -153,4 +165,50 @@ test("notes without a name, pins and a full loop are all handled", () => {
   for (const lane of LANES)
     for (const { loop: made } of ideasIn(lane, place)) assert.equal(made[1].notes[4], pinned.notes[4], lane);
   assert.equal(placeFor("next", Array(MAX_CHORDS).fill(loop[0]), MAX_CHORDS - 1, key, null), null);
+});
+
+test("colors stack one after another, and go on to another root and kind", () => {
+  const stacked = decide(
+    open("change", 3),
+    3,
+    "change",
+    ["color", named("G7♭9")],
+    ["color", named("G7(♭9,♯9)")],
+    ["color", named("G7(♭9,♯9,♭13)")],
+  );
+  assert.equal(nameNow(stacked), "G7(♭9,♯9,♭13)");
+  const moved = decide(stacked, 3, "change", ["root", named("D7(♭9,♯9,♭13)")]);
+  assert.equal(nameNow(moved), "D7(♭9,♯9,♭13)");
+  assert.ok(ideasIn("kind", stacked).some(({ name }) => name === "Gm9(13)"));
+  const less = decide(stacked, 3, "change", ["color", ({ word }) => word === "− 5"]);
+  assert.equal(nameNow(less), "G7♯5(♭9,♯9)");
+});
+
+test("every color, however far, sounds every note of its name but the fifth and a root the bass has", () => {
+  for (const selected of [0, 1, 2, 3]) {
+    for (const { loop: made, name, word } of ideasIn("color", open("change", selected))) {
+      const { built } = made[selected];
+      const heard = notesOf(made[selected]).map((note) => (note - built!.root + 120) % 12);
+      const silent = typeOf(built!.type).tones.filter((tone) => !heard.includes(tone));
+      assert.ok(
+        silent.every((tone) => tone === 7),
+        name,
+      );
+      assert.ok([name, word].includes(nameOf(notesOf(made[selected]), built)), name);
+    }
+  }
+});
+
+test("each lane goes on past its first group", () => {
+  const counts = { key: 50, root: 150, kind: 15, color: 90, bass: 15, top: 20, spread: 40 };
+  const place = open("change", 3);
+  for (const lane of LANES) assert.ok(ideasIn(lane, place).length >= counts[lane], lane);
+});
+
+test("a note the chord doesn't have can be its top note, and joins its color", () => {
+  const added = laneIdeas("top", open("change", 3)).find(({ name }) => name === "A new color on top")!;
+  for (const { loop: made, word } of added.ideas) {
+    const { notes, built } = made[3];
+    assert.ok(typeOf(built!.type).tones.includes((notes[4] - 7) % 12), word);
+  }
 });

@@ -1,4 +1,4 @@
-import { fitLoop, MAX_CHORDS, nameOf, performLoop } from "@connorjohnlind/midi";
+import { fitLoop, MAX_CHORDS, nameOf, notesOf, performLoop } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
 import { useEffect } from "react";
 import { Icon, MuteButton } from "../../components.tsx";
@@ -184,7 +184,7 @@ const SectionButtons = () => {
 const ChordButtons = () => {
   const { loop, selected } = useValue(chords);
   useValue(undoable);
-  const name = `chord ${selected + 1}, ${nameOf(loop[selected].notes, loop[selected].built)}`;
+  const name = `chord ${selected + 1}, ${nameOf(notesOf(loop[selected]), loop[selected].built)}`;
   const buttons = [
     { label: `Move ${name}, left`, path: "M10 3 5 8l5 5", off: selected === 0, run: () => moveChord(-1) },
     { label: `Move ${name}, right`, path: "m6 3 5 5-5 5", off: selected === loop.length - 1, run: () => moveChord(1) },

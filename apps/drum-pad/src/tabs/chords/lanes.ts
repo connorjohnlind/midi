@@ -13,6 +13,8 @@ import {
   cook,
   degreesOf,
   identify,
+  isDark,
+  isDropped,
   type Key,
   keysOf,
   type Kind,
@@ -21,18 +23,35 @@ import {
   KINDS,
   type LoopChord,
   LOWEST_NOTE,
+  type Made,
   MAX_CHORDS,
+  type Mode,
+  MODES,
   nameOf,
   nearKeys,
   noteName,
   NOTE_NAMES,
+  notesOf,
   type Placed,
   readRecipe,
   type Recipe,
   scaleOf,
   type Spread,
+  typeOf,
   VOICES,
 } from "@connorjohnlind/midi";
+import {
+  bentColors,
+  chordsAround,
+  type Color,
+  colorsWith,
+  colorsWithout,
+  otherShells,
+  mixes,
+  scaleColors,
+  triadsOver,
+  uncentered,
+} from "./colors.ts";
 import { COLOR_WORDS, type Idea, nextIdeas, startIdeas } from "./ideas.ts";
 
 /** In the order one decision leads to the next. */
@@ -71,8 +90,26 @@ const SPREADS: { spread: Spread | null; word: string; why: string }[] = [
   { spread: "tight", word: "Tight", why: "All four notes within a fifth or so." },
   { spread: "close", word: "Close", why: "All four notes within an octave." },
   { spread: "open", word: "Open", why: "One note drops out of the hand and leaves air in the middle." },
-  { spread: "fourths", word: "Fourths", why: "Notes stacked four or five steps apart, which hides the kind of chord." },
   { spread: "wide", word: "Wide", why: "The notes spread over two octaves." },
+  { spread: "fourths", word: "Fourths", why: "Notes stacked four or five steps apart, which hides the kind of chord." },
+  { spread: "fifths", word: "Fifths", why: "Notes stacked about a fifth apart, like open strings." },
+  { spread: "cluster", word: "Cluster", why: "Neighbors side by side, so the notes rub and blur." },
+  {
+    spread: "drop2",
+    word: "Drop 2",
+    why: "A close hand with its second note from the top an octave down. The guitar's own.",
+  },
+  {
+    spread: "drop3",
+    word: "Drop 3",
+    why: "A close hand with its third note from the top an octave down, far under the rest.",
+  },
+  { spread: "drop24", word: "Drop 2 and 4", why: "A close hand with every other note an octave down." },
+  {
+    spread: "crown",
+    word: "Crown",
+    why: "The third and the seventh lie low, and everything else stands over them.",
+  },
 ];
 const LEAD_WORDS: Record<(typeof CHORD_LEADS)[number]["name"], [word: string, why: string]> = {
   fifth: ["Pulls", "The root falls a fifth from here, the clearest pull there is."],
@@ -120,8 +157,8 @@ export function placeFor(
   const base = trying?.loop ?? written;
   // A new chord starts as the one it follows, with its bass, top and spread left open.
   const isNew = at === base.length;
-  const { linger: _linger, key: _key, built: _built, ...copy } = written[selected];
-  const loop = isNew ? [...base, { ...copy, pins: copy.pins.map(() => false) }] : base;
+  const { linger: _linger, key: _key, built: _built, more, ...copy } = written[selected];
+  const loop = isNew ? [...base, { ...copy, ...(more && { more }), pins: copy.pins.map(() => false) }] : base;
   const chord = loop[at];
   const beforeAt = (at - 1 + loop.length) % loop.length;
   const afterAt = (at + 1) % loop.length;
@@ -129,7 +166,7 @@ export function placeFor(
   const recipe = readRecipe(isNew ? written[selected] : chord);
   return {
     ...{ loop, at, chord, beforeAt },
-    recipe: recipe && isNew ? { ...recipe, bass: null, top: null, spread: null } : recipe,
+    recipe: recipe && isNew ? { ...recipe, bass: null, top: null, low: null, spread: null } : recipe,
     before: loop.length > 1 ? loop[beforeAt] : null,
     after: loop.length > 2 || (loop.length > 1 && at === 0) ? loop[afterAt] : null,
     key: keys[at] ?? home,
@@ -142,10 +179,12 @@ export function placeFor(
 export function readLanes({ recipe, key, chord, keyBefore }: Place): Record<Lane, { text: string; isOpen?: boolean }> {
   const { notes } = chord;
   const isNewKey = key.root !== keyBefore.root || key.mode !== keyBefore.mode;
-  const keyText = { text: `${NOTE_NAMES[key.root]} ${key.mode === "minor" ? "min" : "maj"}`, isOpen: !isNewKey };
+  const keyText = { text: `${NOTE_NAMES[key.root]} ${key.mode.slice(0, 3)}`, isOpen: !isNewKey };
   const name = (voice: number) => spell(notes[voice], chord);
   const places = { bass: { text: name(0), isOpen: !recipe?.bass }, top: { text: name(TOP), isOpen: !recipe?.top } };
-  const spread = { text: recipe?.spread ?? "auto", isOpen: !recipe?.spread };
+  const spacing = SPREADS.find(({ spread }) => spread === recipe?.spread)!;
+  const isOpen = !recipe?.spread && !recipe?.low;
+  const spread = { text: isOpen ? "auto" : recipe?.spread ? spacing.word : `on ${name(1)}`, isOpen };
   if (!recipe) {
     return { key: keyText, root: { text: "–" }, kind: { text: "–" }, color: { text: "–" }, ...places, spread };
   }
@@ -160,12 +199,17 @@ export function readLanes({ recipe, key, chord, keyBefore }: Place): Record<Lane
 }
 
 /** A note as the chord's own name spells it. */
-const spell = (note: number, { notes, built }: LoopChord) => noteName(note, notes, false, built);
+const spell = (note: number, chord: LoopChord) => noteName(note, notesOf(chord), false, chord.built);
 
 /** What a chord type adds to its kind. */
 function colorText(type: string) {
-  const text = type.replace(/^m(?!aj)/, "").replace(/[()]/g, "");
-  return ["", "5", "dim", "aug"].includes(text) ? "plain" : text;
+  const [first = "", ...others] = type
+    .replace(/^m(?!aj)/, "")
+    .split(/[(),]+/)
+    .filter(Boolean);
+  const text = [first, ...others].join(" ");
+  if (["", "5", "dim", "aug"].includes(text)) return "plain";
+  return text.length > 7 && others.length ? `${first.replace("maj", "M")}+${others.length}` : text;
 }
 
 type Option = {
@@ -173,9 +217,11 @@ type Option = {
   why: string;
   recipe: Recipe;
   /** Its notes, when they are more than the shortest way. */
-  notes?: number[] | null;
+  made?: Made | null;
   key?: Key | null;
   hasColor?: boolean;
+  /** Whether its word says more than the name of its chord. */
+  isWordFirst?: boolean;
   /** Whether it stays with the key and the first chord. */
   theme?: string;
 };
@@ -189,26 +235,29 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
   const from = before?.notes ?? chord.notes;
   const scale = scaleOf(key);
   const around = { before: from, after: after?.notes, pinned: chord };
-  const name = before && nameOf(before.notes, before.built);
+  const name = before && nameOf(notesOf(before), before.built);
 
   const keepsPins = (notes: number[]) => notes.every((note, i) => !chord.pins[i] || note === chord.notes[i]);
   const made = (title: string, options: Option[]): LaneGroup => {
     const seen: string[] = [];
-    const ideas = options.flatMap(({ word, why, recipe: next, notes: own, key: into, hasColor, theme }): LaneIdea[] => {
-      const notes = own && keepsPins(own) ? own : build(next, around);
-      if (!notes || notes.some((note, i) => i > 0 && note <= notes[i - 1])) return [];
-      const { key: _key, ...rest } = cook(next, chord, notes);
+    const ideas = options.flatMap((option): LaneIdea[] => {
+      const { word, why, recipe: next, made: own, key: into, hasColor, isWordFirst, theme } = option;
+      const hand = own && keepsPins(own.notes) ? own : build(next, around);
+      if (!hand || hand.notes.some((note, i) => i > 0 && note <= hand.notes[i - 1])) return [];
+      const { notes } = hand;
+      if (next.spread && lane === "spread" && !isDropped([...notes.slice(1), ...hand.more], next.spread)) return [];
+      const { key: _key, ...rest } = cook(next, chord, hand);
       const keyed = into === undefined ? chord.key : into;
       const cooked: LoopChord = { ...rest, ...(keyed && { key: keyed }) };
-      const id = `${lane} ${title} ${word} ${notes.join()} ${next.type} ${next.root}${into ? keyName(into) : ""}`;
-      const called = nameOf(notes, cooked.built);
-      const told = lane === "root" || lane === "kind" || lane === "color" ? called : `${word} ${notes.join()}`;
+      const id = `${lane} ${title} ${word} ${notes.join()} ${hand.more.join()} ${next.type} ${next.root}${into ? keyName(into) : ""}`;
+      const called = nameOf(notesOf(cooked), cooked.built);
+      const told = ["root", "kind", "color"].includes(lane) ? `${called} ${next.spread}` : `${word} ${notes.join()}`;
       if (seen.includes(told)) return [];
       seen.push(told);
       return [
         {
           ...{ id, why, theme, at },
-          ...faceOf(word, called, notes[TOP], cooked),
+          ...(isWordFirst ? { name: word, word: called } : faceOf(word, called, notes[TOP], cooked)),
           loop: loop.with(at, cooked),
           play: before ? [beforeAt, at] : [at],
           hasColor: hasColor ?? place.hasColor,
@@ -259,8 +308,17 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
       const why = `${shared} of the 7 notes of ${keyName(keyBefore)} stay.`;
       return { out, option: option(into, keyName(into), why) };
     });
+    const byMode = (root: number) =>
+      MODES.map((mode) => {
+        const into = { root, mode };
+        const [bright, usual] = [scaleOf(into), scaleOf({ root, mode: isDark(mode) ? "minor" : "major" })];
+        const new_ = bright.filter((tone) => !usual.includes(tone)).map((tone) => NOTE_NAMES[tone]);
+        const why = new_.length ? `It differs from the plain scale by ${new_.join(" and ")}.` : "The plain scale.";
+        return option(into, keyName(into), why);
+      });
+    const centers = [...new Set([keyBefore.root, recipe.root, ...(after ? [mod12(after.notes[0])] : [])])];
     const isMoved = key.root !== keyBefore.root || key.mode !== keyBefore.mode;
-    const own = name ?? nameOf(chord.notes, chord.built);
+    const own = name ?? nameOf(notesOf(chord), chord.built);
     return [
       ...(isMoved
         ? [made("Back to the key before", [option(keyBefore, keyName(keyBefore), "No change of key here.")])]
@@ -271,6 +329,7 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
           options.filter(({ out }) => Math.min(out, 2) === far).map(({ option }) => option),
         ),
       ),
+      ...centers.map((root) => made(`Every light on ${NOTE_NAMES[root]}`, byMode(root))),
     ];
   }
 
@@ -295,7 +354,7 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
           recipe: { ...recipe, root, type: isCarried ? carryColor(recipe.type, kindOf(type)) : pulling },
         };
       });
-    const target = after && identify(after.notes, after.built);
+    const target = after && identify(notesOf(after), after.built);
     const isHomeNext = target?.root === key.root;
     // The first chord comes after the last, and has nowhere to come back to.
     const ways = at ? nextIdeas(loop, at - 1, key) : before ? nextIdeas(loop.slice(1), loop.length - 2, key) : [];
@@ -318,20 +377,51 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
     const any = made(
       `${KIND_WORDS[kindOf(recipe.type)]} on any root`,
       range(12).map((by) => ({
-        word: by ? `${by > 6 ? "−" : "+"}${Math.min(by, 12 - by)}` : "Same",
+        word: intervalWord(by),
         why: "The same kind and color on another root, whatever the key says.",
         recipe: { ...recipe, root: mod12(recipe.root + by) },
       })),
     );
+    // Each other step of the key has chords that lead to it, so a chord can prepare one that isn't there yet.
+    const steps = scale
+      .filter((root) => root !== key.root && root !== target?.root)
+      .map((root) => {
+        const type = chordInScale(root, recipe.type, scale);
+        return made(
+          `Leads to ${NOTE_NAMES[root]}${isMinor(typeOf(type)) ? "m" : ""}`,
+          leads(root, isMinor(typeOf(type))),
+        );
+      });
+    const borrowed = MODES.filter((mode) => mode !== key.mode).flatMap((mode: Mode) => {
+      const other = scaleOf({ root: key.root, mode });
+      return other.flatMap((root) => {
+        const type = chordInScale(root, recipe.type, other);
+        const isOwn = typeOf(type).tones.every((tone) => scale.includes(mod12(root + tone)));
+        const why = `It belongs to ${keyName({ root: key.root, mode })}, with the same home.`;
+        return isOwn ? [] : [{ word: mode, why, recipe: { ...recipe, root, type } }];
+      });
+    });
     return [
       ...starts,
       made(`In ${keyName(key)}`, own),
       ...(after && target
-        ? [made(`Leads to ${nameOf(after.notes, after.built)}`, leads(target.root, isMinor(target.type)))]
+        ? [made(`Leads to ${nameOf(notesOf(after), after.built)}`, leads(target.root, isMinor(target.type)))]
         : []),
       ...(before && !isHomeNext ? [made(`Leads to ${keyName(key)}`, leads(key.root, key.mode === "minor"))] : []),
       ...moves,
+      ...steps,
+      made(`From other lights on ${NOTE_NAMES[key.root]}`, borrowed),
       any,
+      ...KIND_IDS.filter((kind) => kind !== kindOf(recipe.type)).map((kind) =>
+        made(
+          `${KIND_WORDS[kind]} on any root`,
+          range(12).map((by) => ({
+            word: intervalWord(by),
+            why: "Another kind on any root, with the same color bent to fit it.",
+            recipe: { ...recipe, root: mod12(recipe.root + by), type: carryColor(recipe.type, kind) },
+          })),
+        ),
+      ),
     ];
   }
   /** An idea with the bass, top, spread and color that are decided already. */
@@ -341,14 +431,14 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
     if (!read) return [];
     const type = isCarried ? carryColor(recipe.type, kindOf(read.type)) : read.type;
     const bass = read.bass ?? recipe.bass;
-    const isOwn = type === read.type && !recipe.top && !recipe.spread && (read.bass || !recipe.bass);
+    const isOwn = type === read.type && !recipe.top && !recipe.low && !recipe.spread && (read.bass || !recipe.bass);
     return [
       {
         word,
         why,
         theme,
-        recipe: { ...read, type, bass, top: recipe.top, spread: recipe.spread },
-        notes: isOwn ? notes : null,
+        recipe: { ...read, type, bass, top: recipe.top, low: recipe.low, spread: recipe.spread },
+        made: isOwn ? { notes, more: [] } : null,
       },
     ];
   }
@@ -358,20 +448,23 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
   }
 
   function kinds() {
-    return byKey(
-      KIND_IDS.map((kind) => ({
-        word: KIND_WORDS[kind],
-        why: KIND_WHYS[kind],
-        recipe: { ...recipe, type: carryColor(recipe.type, kind) },
-      })),
-    );
+    return [
+      ...byKey(
+        KIND_IDS.map((kind) => ({
+          word: KIND_WORDS[kind],
+          why: KIND_WHYS[kind],
+          recipe: { ...recipe, type: carryColor(recipe.type, kind) },
+        })),
+      ),
+      ...otherShells(recipe.type).map(({ name: title, colors }) => made(title, colors.map(asOption))),
+    ];
   }
 
   function colors() {
     const old = from.map(mod12);
     const plain = KINDS[kindOf(recipe.type)][0];
     const has = [...degreesOf(plain).values()];
-    return byKey(
+    const usual = byKey(
       KINDS[kindOf(recipe.type)].map((type) => {
         const added = [...degreesOf(type).values()]
           .filter((tone) => !has.includes(tone))
@@ -385,6 +478,38 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
         return { word: COLOR_WORDS[type], why, recipe: { ...recipe, type }, hasColor: true };
       }),
     );
+    const called = nameOf(notesOf(chord), chord.built);
+    const { type } = recipe;
+    const tonesOutside = (id: string) =>
+      typeOf(id).tones.filter((tone) => !scale.includes(mod12(recipe.root + tone))).length;
+    /** The ones that stay in the key first. */
+    const near = (list: Color[]) => list.toSorted((a, b) => tonesOutside(a.type) - tonesOutside(b.type));
+    const group = (title: string, list: Color[]) => made(title, near(list).map(asOption));
+    return [
+      ...usual,
+      group(`Add to ${called}`, colorsWith(type)),
+      group("Bend a note", bentColors(type)),
+      group("Take one out", colorsWithout(type)),
+      ...mixes(type).map(({ name: title, colors: list }) => group(title, list)),
+      ...triadsOver(type, recipe.root).map(({ name: title, colors: list }) => group(title, list)),
+      group("All of a scale", scaleColors(type)),
+      ...uncentered(type, recipe.root).map(({ name: title, colors: list }) => made(title, list.map(asOption))),
+      ...(before
+        ? [
+            made(
+              `Mixed with ${name}`,
+              chordsAround(
+                type,
+                from.map((note) => mod12(note - recipe.root)),
+              ).map(asOption),
+            ),
+          ]
+        : []),
+    ];
+  }
+  function asOption({ word, why, type, isCrowned, isWordFirst }: Color): Option {
+    const spread = isCrowned ? "crown" : recipe.spread;
+    return { word, why, recipe: { ...recipe, type, spread }, hasColor: true, isWordFirst };
   }
 
   /** How a voice gets to a note from where it was. */
@@ -406,7 +531,7 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
         word: before ? motion(at.note, was) : isRoot ? "Root" : `${ordinal(at.degree)}`,
         why,
         recipe: { ...recipe, bass: at },
-        notes: keeps ? [at.note, ...hand] : null,
+        made: keeps ? { notes: [at.note, ...hand], more: chord.more ?? [] } : null,
       };
     };
     const own = [...degreesOf(recipe.type)].map(([degree, tone]) => {
@@ -442,12 +567,29 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
         held.map((note) => option({ degree: null, note }, "The bass stays while the chord over it changes.")),
       ),
       made(
-        after ? `On the way to ${nameOf(after.notes, after.built)}` : "Beside the chord",
+        after ? `On the way to ${nameOf(notesOf(after), after.built)}` : "Beside the chord",
         walks
           .filter((note) => !held.includes(note))
           .map((note) =>
             option({ degree: null, note }, "A note outside the chord, one step from where the bass goes next."),
           ),
+      ),
+      made(
+        "Any other note",
+        range(12)
+          .filter((tone) => !tones.includes(tone))
+          .map((tone) => ({ degree: null, note: bassNear(tone, was, hand[0]) }))
+          .filter(({ note }) => note !== undefined)
+          .sort(byDistance(was))
+          .map((each) => option(each, "A note from outside under the whole chord, so it is heard as another one.")),
+      ),
+      made(
+        "Another octave",
+        own.flatMap(({ degree, note }) =>
+          [note - 12, note + 12]
+            .filter((each) => each >= LOWEST_NOTE && each <= BASS_HIGHEST)
+            .map((each) => option({ degree, note: each }, "The same part of the chord, an octave away.")),
+        ),
       ),
     ];
   }
@@ -457,26 +599,48 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
     const notes = [...degreesOf(recipe.type)]
       .flatMap(([degree, tone]) => {
         const up = was + mod12(recipe.root + tone - was);
-        return [up, up - 12].map((note) => ({ degree, note }));
+        return [up, up - 12, up + 12, up - 24].map((note) => ({ degree, note }));
       })
-      .filter(({ note }) => Math.abs(note - was) <= 9)
+      .filter(({ note }) => Math.abs(note - was) <= 14)
       .sort(byDistance(was));
     const option = ({ degree, note }: { degree: number; note: number }): Option => ({
       word: before ? motion(note, was) : ordinal(degree),
       why: `Its ${ordinal(degree)} is on top.`,
       recipe: { ...recipe, top: { degree, note } },
     });
+    /** A note the chord doesn't have joins its color, so any melody can be harmonized from here. */
+    const added = colorsWith(recipe.type).flatMap(({ type, tone, word, why }) => {
+      const up = was + mod12(recipe.root + tone! - was);
+      const degree = [...degreesOf(type)].find(([, each]) => each === tone)![0];
+      return [up, up - 12]
+        .filter((note) => Math.abs(note - was) <= 12)
+        .map((note) => ({
+          note,
+          option: { word, why, recipe: { ...recipe, type, top: { degree, note } }, hasColor: true } as Option,
+        }));
+    });
+    const newTops = made(
+      "A new color on top",
+      added.sort(byDistance(was)).map(({ option }) => option),
+    );
     const isClose = ({ note }: { note: number }) => Math.abs(note - was) <= 2;
     const open = made("The shortest way", [
       { word: "Smoothest", why: "The top note goes where the hand moves least.", recipe: { ...recipe, top: null } },
     ]);
-    if (!before) return [open, made("On top", notes.map(option))];
+    if (!before) return [open, made("On top", notes.map(option)), newTops];
     const line = `${spell(was, before)} of ${name}`;
     return [
       open,
       made(`A line from the ${line}`, notes.filter(isClose).map(option)),
       made(`A leap from the ${line}`, notes.filter((each) => !isClose(each)).map(option)),
+      newTops,
     ];
+  }
+
+  /** A note of the chord near where the hand was lowest. */
+  function lowNear(tone: number) {
+    const up = mod12(recipe.root + tone - from[1]);
+    return from[1] + (up > 6 ? up - 12 : up);
   }
 
   function spreads() {
@@ -485,14 +649,36 @@ export function laneIdeas(lane: Lane, place: Place, seed = 0): LaneGroup[] {
         before ? `From ${name}` : "The hand",
         SPREADS.map(({ spread, word, why }) => ({ word, why, recipe: { ...recipe, spread } })),
       ),
+      made("The hand stands on", [
+        ...(recipe.low
+          ? [{ word: "Any note", why: "The lowest note is wherever the hand lands.", recipe: { ...recipe, low: null } }]
+          : []),
+        ...[...degreesOf(recipe.type)].map(([degree, tone]) => ({
+          word: `Its ${ordinal(degree)}`,
+          why: "The same notes turned over, so another one is lowest. The bass stays.",
+          recipe: { ...recipe, low: { degree, note: lowNear(tone) } },
+        })),
+      ]),
+      ...[...degreesOf(recipe.type)].map(([degree, tone]) =>
+        made(
+          `On its ${ordinal(degree)}, and`,
+          SPREADS.filter(({ spread }) => spread).map(({ spread, word, why }) => ({
+            word,
+            why,
+            recipe: { ...recipe, spread, low: { degree, note: lowNear(tone) } },
+          })),
+        ),
+      ),
     ];
   }
 }
 
 const byDistance = (was: number) => (a: { note: number }, b: { note: number }) =>
   Math.abs(a.note - was) - Math.abs(b.note - was);
+const intervalWord = (by: number) => (by ? `${by > 6 ? "−" : "+"}${Math.min(by, 12 - by)}` : "Same");
 const isMinor = (type: ChordType | null) => type?.minor ?? false;
 function ordinal(degree: number | null) {
   if (degree === null) return "Outside";
-  return degree === 1 ? "root" : degree === 3 ? "3rd" : `${degree}th`;
+  const whole = Math.floor(degree);
+  return degree === 1 ? "root" : degree === 3 ? "3rd" : `${whole < degree ? "higher " : ""}${whole}th`;
 }

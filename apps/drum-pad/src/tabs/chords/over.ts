@@ -10,6 +10,7 @@ import {
   OVER_WAYS,
   type OverWay,
   VOICES,
+  withNotes,
   withBass,
 } from "@connorjohnlind/midi";
 import type { Idea } from "./ideas.ts";
@@ -63,7 +64,7 @@ export function ideasOver(loop: LoopChord[], at: number, bass: number, scale: nu
         name,
         why: sharedText(before, over),
         isStrange: strange > 0,
-        loop: loop.with(at, { ...loop[at], notes: withBass(bass, over) }),
+        loop: loop.with(at, withNotes(loop[at], withBass(bass, over))),
         ...{ at, play: [at] },
       };
     }),

@@ -1,12 +1,14 @@
 import {
   barsFor,
   bridge,
+  CHORD_TYPES,
   createValue,
   doors,
   identify,
   line,
   MAX_CHORDS,
   mod,
+  notesOf,
   scalesFor,
   shades,
   shift,
@@ -121,7 +123,7 @@ export function keepIdea() {
 }
 
 /** The note Shade counts from. */
-export const shadeHome = () => identify(selectedChord().notes, selectedChord().built).root;
+export const shadeHome = () => identify(notesOf(selectedChord()), selectedChord().built).root;
 
 export function turnShade(by: number) {
   const chord = selectedChord();
@@ -174,9 +176,10 @@ export function turnChord(by: number) {
 
 /** Puts the same kind of chord on another root, with every voice going to the nearest note. */
 export function turnRoot(by: number) {
-  const { notes, built } = selectedChord();
-  const { root, type } = identify(notes, built);
-  if (!type) return turnShift(by);
+  const { built } = selectedChord();
+  const { root, type } = identify(notesOf(selectedChord()), built);
+  // A chord with a color of its own keeps its shape.
+  if (!type || !CHORD_TYPES.includes(type)) return turnShift(by);
   setChord(mod(root + by, 12), type.id, "root");
 }
 

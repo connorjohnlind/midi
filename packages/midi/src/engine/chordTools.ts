@@ -8,6 +8,7 @@ import {
   type LoopChord,
   LOWEST_NOTE,
   mod,
+  notesOf,
   pitchClass,
   pitchClasses,
   sum,
@@ -15,6 +16,7 @@ import {
   voice,
   voicings,
 } from "./chords.ts";
+import { kindOf, KINDS } from "./chordTypes.ts";
 
 /** The seven modes from dark to bright, as semitones above their first note. */
 const SHADES = [
@@ -83,9 +85,10 @@ export function shades(chord: LoopChord, home: number): Choices {
 
 /** The chord types on the same root, from bare to clouded. A bare chord counts as major. */
 export function colors(chord: LoopChord): Choices {
-  const { root, type } = identify(chord.notes, chord.built);
+  const { root, type } = identify(notesOf(chord), chord.built);
   const id = type?.id ?? "";
-  const family = COLORS.find((ids) => ids.includes(id)) ?? COLORS[0];
+  // A color that was stacked by hand goes on from the usual ones of its kind.
+  const family = COLORS.find((ids) => ids.includes(id)) ?? COLORS.find((ids) => ids.includes(KINDS[kindOf(id)][0]))!;
   return choices(
     chord,
     family.map((each) => (each === type?.id ? chord.notes : colored(chord, root, each))),
@@ -94,7 +97,7 @@ export function colors(chord: LoopChord): Choices {
 
 /** The chord as another type on a root, with its bass kept if it wasn't the root. */
 export function colored(chord: LoopChord, root: number, id: string): number[] | null {
-  const now = identify(chord.notes, chord.built);
+  const now = identify(notesOf(chord), chord.built);
   const notes = voice(root, id, chord.notes, { pinned: chord });
   if (!notes || now.bass === now.root || now.root !== root || chord.notes[0] >= notes[1]) return notes;
   return [chord.notes[0], ...notes.slice(1)];

@@ -9,6 +9,7 @@ import {
   MAX_CHORDS,
   nameOf,
   noteName,
+  notesOf,
   random,
   scaleOf,
   scalesFor,
@@ -16,6 +17,7 @@ import {
   travel,
   voice,
   VOICES,
+  withNotes,
 } from "@connorjohnlind/midi";
 
 /** One move that can be heard before it is kept. */
@@ -118,13 +120,13 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
   const replaced = loop[at] ?? null;
   if (at === MAX_CHORDS) return [];
   const after = loop[at + 1]?.notes;
-  const { linger: _linger, built: _built, key: _key, ...copy } = replaced ?? chord;
+  const { linger: _linger, built: _built, key: _key, more: _more, ...copy } = replaced ?? chord;
   const holding = (voice?: number): LoopChord => ({ ...copy, pins: chord.pins.map((_, i) => i === voice) });
   const free = holding();
   const { notes: now } = chord;
   const [bass, ...hand] = now;
   const home = loop[0].notes;
-  const { root, type } = identify(now, chord.built);
+  const { root, type } = identify(notesOf(chord), chord.built);
   const isMinor = type ? type.minor : now.some((note) => mod12(note - root) === 3);
   const theme = new Set([...scaleOf(key), ...home.map(mod12)]);
   const outside = (notes: number[]) => new Set(notes.map(mod12).filter((tone) => !theme.has(tone))).size;
@@ -132,7 +134,7 @@ export function nextIdeas(loop: LoopChord[], selected: number, key: Key): Group[
   /** The chords up to this one, and the one just before it. */
   const story = loop.slice(0, at).map(({ notes }) => notes);
   const before = story.at(-2) ?? null;
-  const names = loop.slice(0, at).map(({ notes, built }) => nameOf(notes, built));
+  const names = loop.slice(0, at).map((each) => nameOf(notesOf(each), each.built));
   const [last, name] = [names.at(-2) ?? "", names.at(-1)!];
   const used = new Set(story.slice(-2).map((notes) => identify(notes).type?.id));
   /** How many notes of a chord were in the one before this one. */
@@ -464,13 +466,13 @@ export function startIdeas(loop: LoopChord[], key: Key, seed: number): Group[] {
         ]
       : start,
   );
-  const seen = [nameOf(chord.notes)];
+  const seen = [nameOf(notesOf(chord), chord.built)];
   const ideas = drawn.flatMap(([step, color, why]): Idea[] => {
     const notes = createChord(mod12(key.root + step), color).notes;
     const name = nameOf(notes);
     if (seen.includes(name)) return [];
     seen.push(name);
-    const next = [{ ...chord, notes, pins: chord.pins.map(() => false) }];
+    const next = [{ ...withNotes(chord, notes), pins: chord.pins.map(() => false) }];
     return [{ id: `start ${notes.join()}`, word: COLOR_WORDS[color], why, name, loop: next, at: 0, play: [0] }];
   });
   return [{ name: "A chord to begin with", ideas }];
@@ -498,7 +500,7 @@ export function loopIdeas(loop: LoopChord[], selected: number): Group[] {
         {
           id: `loop ${voice} ${word}`,
           word: `${part} ${word}`,
-          name: found.map(({ notes }) => nameOf(notes)).join(" "),
+          name: found.map((each) => nameOf(notesOf(each), each.built)).join(" "),
           why: `The ${part.toLowerCase()} ${why}. The chords change to fit it.`,
           loop: found,
           at: selected,
@@ -515,7 +517,7 @@ export function loopIdeas(loop: LoopChord[], selected: number): Group[] {
             id: `loop ${word}`,
             word,
             why,
-            name: made.map(({ notes }) => nameOf(notes)).join(" "),
+            name: made.map((each) => nameOf(notesOf(each), each.built)).join(" "),
             loop: made,
             at: 0,
             play: range(made.length),

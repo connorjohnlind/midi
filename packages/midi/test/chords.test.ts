@@ -14,9 +14,9 @@ import {
   nameOf,
   noteName,
   scalesFor,
-  CHORD_TYPES,
   voice,
 } from "../src/engine/chords.ts";
+import { CHORD_TYPES } from "../src/engine/chordTypes.ts";
 
 const pc = (note: number) => note % 12;
 const chord = (notes: number[], length = 16, pins: number[] = []): LoopChord => ({

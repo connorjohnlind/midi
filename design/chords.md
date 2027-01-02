@@ -78,19 +78,43 @@ A chord is several decisions on top of each other, and none of them rules out an
 | **Key** | Where home is, from this chord until another one has its own | Whether the chord before is in both keys, has one note outside, or makes it a jump |
 | **Root** | Where the chord goes | The step of the key, chords that lead to the next chord or to home, and the ideas below, which all start from the chord before |
 | **Kind** | Minor, major, dominant, sus, fifth, diminished or augmented | Which kinds stay in the key |
-| **Color** | What is added: sixths, sevenths, ninths and up. Each kind has its own, so only a dominant offers ♭9 or 13 | Which colors stay in the key, and which added notes the chord before already had |
+| **Color** | Every other note: one, several, a second chord on top, or all the way out of the key | Which colors stay in the key, and which added notes the chord before already had |
 | **Bass** | Which note is at the bottom | How far it moves from the bass before, whether that bass can be held, and steps on the way to the next bass |
 | **Top** | Which note is on top | Whether it stays, creeps, steps or leaps from the top note before |
 | **Spread** | How much air is between the voices | The hand before, which Smoothest moves as little as it can |
 
+- **Every lane starts simple and doesn't end there.** The usual options come first, and each group after them goes further out. Tap a heading to go to another group.
+- **The same chord can be in several places.** A voicing found under Color can also be a root, a kind or a key. Nothing is taken out for being somewhere else.
 - **The order is a suggestion.** Each lane is where the one before it leads, but any lane can be opened first or changed last.
 - **A bright value was decided. A dim one is left to the app,** which fills it in with the least movement from the chord before and toward the one after.
 - **A note keeps its part, not its pitch.** A bass on the third goes to the new third when the root or the kind changes. A bass held from the chord before, or one outside the chord, keeps its pitch.
 - **A color goes as far in the new kind.** m9 turns to maj9, 9 or 9sus4.
 - **Key keeps the chord's step.** The sixth chord of C minor becomes the sixth of G minor. The Bass and Melody tabs follow the new key's scale.
 - **It is a loop,** so the chord before the first one is the last.
-- **A tap plays the chord before, then the option.** The lanes stack on what is being tried, and only Keep writes it. On Next chord, Keep goes on to the one after.
+- **A tap plays the chord before, then the option.** The lanes stack on what is being tried, and only Keep writes it. The options of the open lane stay as they are while you try them; Keep, or another lane, goes on from your choice, so colors can be piled up one by one. On Next chord, Keep goes on to the one after.
 - **Devices aren't a lane of their own.** Each one is a choice in the lane it decides: a secondary dominant is a root, a pedal is a bass, a common tone is a top note. So a device can be changed afterwards like any chord.
+
+How far each lane goes, after its usual options:
+
+| Lane | Group | What it has |
+| --- | --- | --- |
+| Key | Every light on C | The 18 modes on the root before, on this chord's and on the next one's |
+| Root | Leads to each step | The six ways below, into every chord of the key |
+| | From other lights on C | Chords borrowed from every mode of the key's own root |
+| | Pulls, Dark, Bright… on any root | Each kind on all twelve roots |
+| Kind | Another third, fifth or seventh | One part changed or left out. Two thirds or two sevenths at once are allowed |
+| Color | Add to, Bend a note, Take one out | One note more, moved or gone |
+| | Two, three and four colors | Every mix in which no color hides another |
+| | A triad on top | All twelve roots, major, minor, augmented and diminished, over the third and the seventh |
+| | A triad that fights it | The same, when it has a note that rubs against the chord |
+| | All of a scale | Every mode that holds the chord, without the notes that hide its third or fifth |
+| | No center | One distance stacked up, from half steps to fifths, so no note is home |
+| | In the mirror | Each distance above the root measured downward from another note |
+| | Two at once | The plain chord and a copy of it on another root |
+| | Mixed with the chord before | What rang before rings on |
+| Bass | Any other note, Another octave | All twelve notes, and the same ones higher or lower |
+| Top | A leap, A new color on top | Any note of the chord, or one it doesn't have yet, which joins its color |
+| Spread | The hand stands on | The lowest note of the hand, alone or with each spacing: tight to wide, fourths, fifths, cluster, drop 2, 3, and 2 and 4, and the crown, with every color over the third and the seventh |
 
 Chords that lead to the next chord, or to home:
 
@@ -174,7 +198,8 @@ After two chords, one group goes on from the move between them:
   notes: [36, 55, 60, 63, 67], // MIDI notes, low to high: the bass, then voices 1 to 4
   pins: [false, false, false, false, true],
   linger: [0, 0, 0, 0, 0],    // 16ths each note stays on the chord before, or left out
-  built: { root: 0, type: "m", bass, top, spread }, // what was decided, or left out
+  more: [62, 65],             // notes between voices 1 and 4, for a chord that four can't hold, or left out
+  built: { root: 0, type: "m", bass, top, low, spread }, // what was decided, or left out
   key: { root: 7, mode: "minor" }, // the key from here on, or left out
 }
 ```
@@ -191,8 +216,8 @@ so a voice moved by hand never leaves a wrong name behind.
 
 ### Parts
 
-1. **Chord names.** 34 chord types on 12 roots: fifth, triads, sus, 6ths, 7ths, 9ths, 11ths, 13th, ♭9, ♯9, ♯11, ♯5, minor-major 7th. Anything else shows its notes. The bass goes after a slash.
-2. **Voicing search.** Lists every way to place a chord in four voices and picks the one with the least movement from the chord before and to the chord after, keeping pins fixed. It adds a cost for close notes low down and for [wide gaps at the top with tight ones below](https://arxiv.org/abs/2603.29710). A rub you made by hand is never tidied away.
+1. **Chord names.** A chord type is any set of notes over a root (`chordTypes.ts`). The usual ones have a name of their own, and the rest add to the nearest one in brackets, as a chart does: G7(♭9,♯9,♭13), C9(♯11,13), Dm7(no5). Each of the 2,048 sets has one name, and the name can be read back. Notes that nobody made into a chord get a usual name or are shown as notes. The bass goes after a slash.
+2. **Voicing search.** Lists every way to place a chord in four voices and picks the one with the least movement from the chord before and to the chord after, keeping pins fixed. A chord with more colors than that leaves out its fifth, then its root, which the bass has, and then adds up to three notes between the outer voices. They move with their neighbors and follow the timing of voice 2. The search adds a cost for close notes low down and for [wide gaps at the top with tight ones below](https://arxiv.org/abs/2603.29710). A rub you made by hand is never tidied away.
 3. **Doors.** Names the relation between two chords: shared notes, distance between roots, same or changed quality. Doors act on the triad inside the chord, then Color is put back.
 4. **Path solver.** Finds the smoothest route through all the slots at once, given any fixed notes. Line and Bridge are the same solver with different notes fixed. It looks at every known chord near where each voice should be, squares the distance so a long way is shared out, and avoids a chord the path has already been through.
 5. **Player.** Sends chords with strum, late voices and drift.
@@ -232,7 +257,7 @@ One pure function, `chordAt(step)`, with `step` in 16ths from the song start. It
 }
 ```
 
-- **`scale` changes with the chord.** In a key set in Write it is that key's scale, when the chord fits. Otherwise it is the major, melodic minor or harmonic minor scale that holds the chord and shares the most notes with the scale before it. Every chord type above fits at least one. Notes run upward from the key's root.
+- **`scale` changes with the chord.** In a key set in Write it is that key's scale, when the chord fits. Otherwise it is the major, melodic minor or harmonic minor scale that holds the chord and shares the most notes with the scale before it. When none holds it, the nearest one is bent to hold as much of it as seven notes can. Notes run upward from the key's root.
 - **Don't assume a home chord.** Use `root` and `scale`, not the key.
 - While the loop isn't playing, it returns the key's home chord.
 - Late voices and hits don't delay `changesAt`. Push does move it.

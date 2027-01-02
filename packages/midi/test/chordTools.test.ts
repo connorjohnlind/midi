@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { performLoop, PLAY_START } from "../src/engine/chordMotion.ts";
 import { createPulse } from "../src/engine/pulse.ts";
 import { bridge, holdBass, line } from "../src/engine/chordPath.ts";
-import { CHORD_TYPES, createChord, identify, type LoopChord, nameOf } from "../src/engine/chords.ts";
+import { createChord, identify, type LoopChord, nameOf } from "../src/engine/chords.ts";
+import { CHORD_TYPES } from "../src/engine/chordTypes.ts";
 import { colors, revoice, shades, shift, spreads, turnTo } from "../src/engine/chordTools.ts";
 
 const chord = (notes: number[], length = 16, pins: number[] = []): LoopChord => ({

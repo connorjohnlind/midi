@@ -22,7 +22,6 @@ export * from "./value.ts";
 export * from "./weave.ts";
 export {
   BASS_HIGHEST,
-  CHORD_TYPES,
   HIGHEST_NOTE,
   LONGEST_CHORD,
   LOWEST_NOTE,
@@ -42,17 +41,33 @@ export {
   nameOf,
   nameParts,
   noteName,
+  notesOf,
   scalesFor,
   travel,
   voice,
+  withNotes,
   type Built,
   type ChordIdentity,
-  type ChordType,
   type Door,
   type LoopChord,
   type Placed,
   type Spread,
 } from "./chords.ts";
+export {
+  CHORD_TYPES,
+  carryColor,
+  chordInScale,
+  degreesOf,
+  findType,
+  KIND_IDS,
+  kindOf,
+  KINDS,
+  shellOf,
+  typeOf,
+  typeWith,
+  type ChordType,
+  type Kind,
+} from "./chordTypes.ts";
 export * from "./chordTools.ts";
 export * from "./chordPath.ts";
 export * from "./recipe.ts";

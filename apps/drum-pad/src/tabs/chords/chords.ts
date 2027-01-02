@@ -25,6 +25,7 @@ import {
   voice,
   STEPS,
   VOICES,
+  withNotes,
 } from "@connorjohnlind/midi";
 import { device, harmony, transportOf } from "../../services.ts";
 import { latest, save, saved } from "../../settings.ts";
@@ -296,7 +297,8 @@ export function hear([index, ...rest]: number[]) {
   if (chordsPlayer.on || chordsTake.isOn()) return;
   silence();
   const state = chords.get();
-  shownLoop(state)[index].notes.forEach((note, voice) =>
+  const { notes, more = [] } = shownLoop(state)[index];
+  [...notes, ...more].forEach((note, voice) =>
     heard.start({ channel: channelOf(voice, state), note, velocity: 100, time: performance.now() }),
   );
   hearing.set(index);
@@ -468,11 +470,32 @@ const edit = (part: Partial<LoopChord>) => {
   change({ loop: loop.map((chord, i) => (i === selected ? { ...chord, ...part } : chord)), trying: null });
 };
 
+/** Moves the voices of the selected chord. */
+function place(notes: number[]) {
+  const { loop, selected } = chords.get();
+  change({ loop: loop.with(selected, withNotes(loop[selected], notes)), trying: null });
+}
+
+/** Makes an inner note one of the four voices, in place of the one beside it, so that it can be moved and pinned. */
+export function takeVoice(note: number) {
+  const { loop, selected } = chords.get();
+  const { notes, more = [], pins } = loop[selected];
+  const above = notes.findIndex((each) => each > note);
+  const voice = [above - 1, above].find((each) => each > 1 && each < VOICES - 1 && !pins[each]);
+  if (voice === undefined || !more.includes(note)) return;
+  const left = [...more.filter((each) => each !== note), notes[voice]];
+  const linger = loop[selected].linger?.with(voice, 0);
+  change({
+    loop: loop.with(selected, { ...loop[selected], notes: notes.with(voice, note), more: left, linger }),
+    voice,
+  });
+}
+
 /** Changes the selected chord's notes and plays it, without remembering each step of a drag. */
 export function setNotes(notes: number[]) {
   const { loop, selected } = chords.get();
   if (notes.every((note, i) => note === loop[selected].notes[i])) return;
-  edit({ notes });
+  place(notes);
   hear([selected]);
 }
 
@@ -506,7 +529,7 @@ export function setChord(root: number, typeId: string, by?: string): boolean {
   const notes = voice(root, typeId, loop[selected].notes, { pinned: loop[selected] });
   if (!notes) return false;
   remember(by);
-  edit({ notes });
+  place(notes);
   hear([selected]);
   return true;
 }
@@ -579,7 +602,7 @@ export function moveChord(by: 1 | -1) {
 /** Hears the move through a door without changing the loop, or goes back when it is null. */
 export function tryDoor(notes: number[] | null) {
   const { loop, selected } = chords.get();
-  change({ trying: notes && loop.with(selected, { ...loop[selected], notes }) });
+  change({ trying: notes && loop.with(selected, withNotes(loop[selected], notes)) });
   if (notes) hearMove();
   else silence();
 }
@@ -642,7 +665,10 @@ function restore(value: unknown): Partial<Saved> {
   const { loop, bars, sections, slot, other, play, ...rest } = (value ?? {}) as Partial<Saved> & OldVersions;
   const isLength = (length?: number) => Number.isInteger(length) && length! >= 1 && length! <= LONGEST_CHORD;
   const isChord = (chord: LoopChord) =>
-    isLength(chord?.length) && chord.notes?.length === VOICES && chord.pins?.length === VOICES;
+    isLength(chord?.length) &&
+    chord.notes?.length === VOICES &&
+    chord.pins?.length === VOICES &&
+    (chord.more === undefined || (Array.isArray(chord.more) && chord.more.every(Number.isInteger)));
   // Earlier versions could fit the length to the chords, and saved a word for it.
   const written = (loop?: LoopChord[], bars?: number): Written | null =>
     Array.isArray(loop) && loop.length > 0 && loop.length <= MAX_CHORDS && loop.every(isChord)

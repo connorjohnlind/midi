@@ -18,16 +18,36 @@ export type Chord = {
   /** The key the loop is in here, when it has left the project's. */
   key?: Key;
 };
-export type Mode = "minor" | "major";
+/** The seven notes of each mode. The first two can be the project's, and every one can be a chord's. */
+const SCALE_OF = {
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  major: [0, 2, 4, 5, 7, 9, 11],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  phrygian: [0, 1, 3, 5, 7, 8, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10],
+  locrian: [0, 1, 3, 5, 6, 8, 10],
+  "harmonic minor": [0, 2, 3, 5, 7, 8, 11],
+  "melodic minor": [0, 2, 3, 5, 7, 9, 11],
+  "harmonic major": [0, 2, 4, 5, 7, 8, 11],
+  "phrygian dominant": [0, 1, 4, 5, 7, 8, 10],
+  "lydian dominant": [0, 2, 4, 6, 7, 9, 10],
+  "mixolydian ♭6": [0, 2, 4, 5, 7, 8, 10],
+  "lydian augmented": [0, 2, 4, 6, 8, 9, 11],
+  altered: [0, 1, 3, 4, 6, 8, 10],
+  "double harmonic": [0, 1, 4, 5, 7, 8, 11],
+  "hungarian minor": [0, 2, 3, 6, 7, 8, 11],
+  "dorian ♯4": [0, 2, 3, 6, 7, 9, 10],
+};
+export type Mode = keyof typeof SCALE_OF;
+export const MODES = Object.keys(SCALE_OF) as Mode[];
 export type Key = { root: number; mode: Mode };
 
-const MODES: Record<Mode, { suffix: string; tones: number[]; scale: number[] }> = {
-  minor: { suffix: "m7", tones: [0, 3, 7, 10], scale: [0, 2, 3, 5, 7, 8, 10] },
-  major: { suffix: "maj7", tones: [0, 4, 7, 11], scale: [0, 2, 4, 5, 7, 9, 11] },
-};
+/** Whether the chord of its first note is dark. */
+export const isDark = (mode: Mode) => !SCALE_OF[mode].includes(4);
 
 /** The notes of a key, from 0 for C to 11 for B. */
-export const scaleOf = ({ root, mode }: Key) => MODES[mode].scale.map((step) => (root + step) % 12);
+export const scaleOf = ({ root, mode }: Key) => SCALE_OF[mode].map((step) => (root + step) % 12);
 
 export type Harmony = {
   /** Shared by every instrument. */
@@ -64,7 +84,10 @@ export function createHarmony(first: Key = { root: 0, mode: "minor" }): Harmony 
 
 /** The chord of the key itself, which every instrument plays over when there are no others. */
 export function homeChord({ root, mode }: Key): Chord {
-  const { tones, scale, suffix } = MODES[mode];
-  const from = (intervals: number[]) => intervals.map((interval) => (root + interval) % 12);
-  return { root, tones: from(tones), bass: root, scale: from(scale), changesAt: null, name: NOTE_NAMES[root] + suffix };
+  const [tones, suffix] = isDark(mode) ? [[0, 3, 7, 10], "m7"] : [[0, 4, 7, 11], "maj7"];
+  return {
+    ...{ root, bass: root, changesAt: null, name: NOTE_NAMES[root] + suffix },
+    tones: tones.map((tone) => (root + tone) % 12),
+    scale: scaleOf({ root, mode }),
+  };
 }

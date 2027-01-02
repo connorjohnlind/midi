@@ -1,4 +1,4 @@
-import { moveVoice, VOICES } from "@connorjohnlind/midi";
+import { moveVoice, notesOf, VOICES } from "@connorjohnlind/midi";
 import { Button, useValue } from "@connorjohnlind/ui";
 import { useRef, useState } from "react";
 import { useIsOn, useIsWide, useSongStep } from "../../hooks.ts";
@@ -6,7 +6,17 @@ import { Keyboard, type KeyMark } from "../../Keyboard.tsx";
 import { KeyDots } from "../../KeyDots.tsx";
 import { fullName } from "../../keyLayout.ts";
 import { soundingAt as melodyAt, melodics, melodicsPlayer } from "../melodics/melodics.ts";
-import { chords, holdVoice, moving, remember, selectVoice, setNotes, togglePin, writeHeard } from "./chords.ts";
+import {
+  chords,
+  holdVoice,
+  moving,
+  remember,
+  selectVoice,
+  setNotes,
+  takeVoice,
+  togglePin,
+  writeHeard,
+} from "./chords.ts";
 import { degreesOf } from "./degrees.ts";
 import { isShown, shiftWindow, windowFor } from "./keys.ts";
 import { type DrawingProps, moveTo } from "./views.tsx";
@@ -113,7 +123,8 @@ const Melody = ({ isOpen, onOpen }: { isOpen: boolean; onOpen: () => void }) => 
       if (sound) lit.add(sound.note);
     });
   }
-  const { notes, built } = loop[selected];
+  const { built } = loop[selected];
+  const notes = notesOf(loop[selected]);
   const tones = notes.map((note) => note % 12);
   const degrees = degreesOf(notes, built);
   const marks: KeyMark[] = Array.from({ length: KEYS }, (_, i) => low + i).flatMap((note) => {
@@ -146,7 +157,8 @@ type ChordPianoProps = DrawingProps & { part: Part; isOpen: boolean; onOpen: () 
 /** The voices of one part, with an arrow for each one that moves there from the chord before. It stays on the open chord while the loop plays. */
 const ChordPiano = ({ part, isOpen, onOpen, loop, selected, canEdit }: ChordPianoProps) => {
   const { name, usual, voices } = part;
-  const { notes, pins, built } = loop[selected];
+  const { notes, more = [], pins, built } = loop[selected];
+  const inner = part === HARMONY ? more : [];
   const before = loop[(selected - 1 + loop.length) % loop.length].notes;
 
   const drag = useRef<{ voice: number; notes: number[]; from: number; moved: boolean } | null>(null);
@@ -162,13 +174,17 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, canEdit }: ChordPian
 
   const shown = useValue(moving);
   const here = voices.map((each) => ({ voice: each, note: notes[each] }));
-  const degrees = degreesOf(notes, built);
-  const marks: KeyMark[] = here.map(({ voice: each, note }) => ({
+  const degrees = degreesOf(notesOf(loop[selected]), built);
+  const own: KeyMark[] = here.map(({ voice: each, note }) => ({
     note,
     className: `on${each === shown ? " chosen" : ""}`,
     label: isOpen ? degrees[note % 12] : undefined,
     isPinned: pins[each] && isOpen,
   }));
+  const marks = [
+    ...own,
+    ...inner.map((note): KeyMark => ({ note, className: "on", label: isOpen ? degrees[note % 12] : undefined })),
+  ];
   const names = (test: (note: number) => boolean) =>
     here
       .filter(({ note }) => test(note))
@@ -178,7 +194,8 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, canEdit }: ChordPian
   const voiceAt = (note: number) => here.find((each) => each.note === note)?.voice;
   const editing = canEdit && {
     onPress(note: number) {
-      const pressed = voiceAt(note);
+      if (inner.includes(note)) takeVoice(note);
+      const pressed = inner.includes(note) ? chords.get().voice : voiceAt(note);
       if (pressed !== undefined) selectVoice(pressed);
       else if (!moveTo(note, voices)) return;
       const now = chords.get();
@@ -224,7 +241,7 @@ const ChordPiano = ({ part, isOpen, onOpen, loop, selected, canEdit }: ChordPian
       above={
         <KeyDots
           low={low}
-          notes={here.map(({ note }) => note)}
+          notes={[...here.map(({ note }) => note), ...inner]}
           moves={loop.length > 1 ? voices.map((v) => [before[v], notes[v]]) : []}
         />
       }

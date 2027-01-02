@@ -6,6 +6,7 @@ import {
   moveVoice,
   nameOf,
   noteName,
+  notesOf,
   withBass,
 } from "@connorjohnlind/midi";
 import { ChordRow, ChordRowPlayhead, splitChordName, useValue } from "@connorjohnlind/ui";
@@ -176,14 +177,17 @@ const Names = ({ loop, played, selected, columns, children }: NamesProps) => {
       selected={selected}
       onSelect={selectChord}
       isTight={isSmall && isTight(columns)}
-      items={loop.map(({ notes, built }, i) => {
+      items={loop.map((chord, i) => {
+        const { notes, more = [], built } = chord;
         const heard =
-          own && played[i] ? withBass(own[groundIndexAt(own, Math.ceil(start)).index].note, notes.slice(1)) : notes;
+          own && played[i]
+            ? [...withBass(own[groundIndexAt(own, Math.ceil(start)).index].note, notes.slice(1)), ...more]
+            : notesOf(chord);
         start += played[i]?.length ?? 0;
         const name = nameOf(heard, built);
         const isDimmed = i >= played.length;
         return {
-          ...splitChordName(name),
+          ...partsOf(name),
           label: `Chord ${i + 1}, ${name}${isDimmed ? ", past the end of the loop" : ""}`,
           ...{ share: columns[i].share, isDimmed },
         };
@@ -193,6 +197,12 @@ const Names = ({ loop, played, selected, columns, children }: NamesProps) => {
     </ChordRow>
   );
 };
+
+/** The two lines of a cell, with room between the colors of a long name. */
+function partsOf(called: string) {
+  const { name, detail } = splitChordName(called.replace(/[(,]/g, "·"));
+  return { name, detail: detail.replace(/·+/g, "\u00a0").trim() };
+}
 
 /** The notes of the Bass tab where they meet the chords. A tap opens one there. */
 const BassLane = ({ columns }: { columns: Column[] }) => {
@@ -391,7 +401,7 @@ const Roll = ({ loop, played, selected, canEdit, columns }: DrawingProps) => {
   const height = bass.top + (bass.high - bass.low + 1) * bass.row;
   const inner = width - KEYS;
   const spans = columns.map(({ from, share }) => ({ x: KEYS + from * inner, width: share * inner }));
-  const sounding = loop[selected].notes;
+  const sounding = notesOf(loop[selected]);
 
   return (
     <div ref={box} className="roll-room">
@@ -467,6 +477,19 @@ const Roll = ({ loop, played, selected, canEdit, columns }: DrawingProps) => {
                 />
               )}
             </Bar>
+          )),
+        )}
+        {loop.flatMap(({ more = [] }, i) =>
+          more.map((note) => (
+            <rect
+              key={`${i} ${note}`}
+              className={`bar${i === selected ? " selected" : ""}`}
+              x={spans[i].x + 1.5}
+              width={Math.max(0, spans[i].width - 3)}
+              y={yOf(regions[1], note) + 0.5}
+              height={regions[1].row - 1}
+              rx={3}
+            />
           )),
         )}
         {played.length < loop.length && (

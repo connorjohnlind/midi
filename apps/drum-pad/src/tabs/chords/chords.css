@@ -371,6 +371,23 @@
   grid-column: 1 / -1;
   padding-bottom: 2px;
 }
+/* The menu lies over the heading, which shows where the list is. At 16px, a phone doesn't zoom in on it. */
+.idea-list h3.goes::after {
+  content: "▾";
+  margin-left: 6px;
+  color: var(--accent);
+}
+.idea-list h3.goes select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+.idea-list h3.goes:focus-within {
+  color: var(--text-primary);
+}
 .idea-list.small section > button {
   display: grid;
   gap: 4px;

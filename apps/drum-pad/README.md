@@ -489,22 +489,26 @@ that into the loop. Going back to one chord, or to Write, keeps it too.
 
 | Lane       | What you choose |
 | ---------- | --------------- |
-| **Key**    | The key from this chord on. The card says what the chord becomes there |
-| **Root**   | Where it goes: steps of the key, chords that lead to the next one or to home, and ideas from the chord before |
-| **Kind**   | Minor, major, dominant, sus, fifth, diminished or augmented |
-| **Color**  | What is added to that kind |
-| **Bass**   | The note at the bottom: one of the chord's, the one before held, or a step on the way to the next |
-| **Top**    | The note on top, by how it moves from the top note before |
-| **Spread** | How much air is between the voices |
+| **Key**    | The key from this chord on, or any of 18 modes. The card says what the chord becomes there |
+| **Root**   | Where it goes: steps of the key, chords that lead to the next one or to home, ideas from the chord before, chords borrowed from other modes, and every kind on any root |
+| **Kind**   | Minor, major, dominant, sus, fifth, diminished or augmented, or another third, fifth or seventh |
+| **Color**  | One added note or several, a triad on top, a whole scale, two chords at once, or no center at all |
+| **Bass**   | The note at the bottom: one of the chord's, the one before held, a step on the way to the next, or any other note |
+| **Top**    | The note on top, by how it moves from the top note before, or a new color |
+| **Spread** | How much air is between the voices, and which note the hand stands on |
+
+**Each lane starts simple and goes further the lower you look.** Tap a heading to go to another group.
+The same chord can be in several lanes.
 
 **The lanes stack.** Each card is the chord you are making with only that decision changed, so a bass on the
 third stays on the third when you change the root. Open the lanes in any order, and go back to any of them.
 A dim value is one you left open: the page fills it in with the shortest way from the chord before.
-A tap plays the chord before and then the new one. **Keep** writes the chord, and on Next chord goes on to
+A tap plays the chord before and then the new one. The list stays put while you try one card after
+another. **Keep** writes the chord and goes on from it, so you can add one color after another. On Next chord it goes on to
 the next. **Cancel** drops every decision since the last Keep. Point at a card to read what it does, or see
 [what each lane reads and each word means](../../design/chords.md#the-lanes-of-write).
 Nothing is looked up. The page works the options out from the notes you have, by the rules in
-`src/tabs/chords/lanes.ts` and `ideas.ts`, again after every change.
+`src/tabs/chords/lanes.ts`, `colors.ts` and `ideas.ts`, again after every change.
 
 | Knob of Pulse | What it does |
 | ------------- | ------------ |

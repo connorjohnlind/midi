@@ -3,7 +3,6 @@
  * or not belong to it at all, and each gives the same note another meaning.
  */
 import {
-  type ChordType,
   identify,
   LOWEST_NOTE,
   nameOf,
@@ -12,9 +11,9 @@ import {
   pitchClasses,
   tonesOf,
   travel,
-  typeOf,
   voicings,
 } from "./chords.ts";
+import { type ChordType, typeOf } from "./chordTypes.ts";
 import type { GroundNote } from "./bass.ts";
 
 /** What the bass note is in the chord above it. */

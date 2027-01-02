@@ -7,6 +7,7 @@ import {
   type LoopChord,
   moveVoice,
   nameOf,
+  notesOf,
   PLAY_START,
   type PlayKnobs,
   Transport,
@@ -46,6 +47,7 @@ import {
   setLength,
   scaleLoop,
   strikesNow,
+  takeVoice,
   tapStrike,
   setPlayKnob,
   stepLinger,
@@ -302,6 +304,26 @@ test("Hits strike again inside a chord, and Ring shortens every strike", () => {
   run(16);
   const ends = sent.slice(before).filter(({ on, step }) => !on && step > 21);
   assert.deepEqual([...new Set(ends.map(({ step }) => Math.round(step)))], [22, 26, 30]);
+});
+
+test("the inner notes of a big chord sound with it, and end when a smaller one comes", () => {
+  const big: LoopChord = { ...Cm, more: [62, 65] };
+  const { run, sent, hanging } = setup({ loop: [big, E] });
+  run(1);
+  assert.deepEqual(
+    sent.filter(({ on }) => on).map(({ note }) => note),
+    [...Cm.notes, 62, 65],
+  );
+  run(4);
+  assert.equal(hanging(), 5);
+});
+
+test("an inner note can take the place of the voice beside it", () => {
+  openLoop([{ ...Cm, more: [62] }]);
+  takeVoice(62);
+  const { loop, voice } = chords.get();
+  assert.equal(loop[0].notes[voice], 62);
+  assert.deepEqual(notesOf(loop[0]), notesOf({ ...Cm, more: [62] }));
 });
 
 test("Strum starts each voice after the one below", () => {
