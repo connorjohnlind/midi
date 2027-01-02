@@ -13,7 +13,8 @@ const LONGEST_PATTERN = 128;
 export const ConnectionNotice = () => {
   const { state, message } = useValue(connection);
   const { outputs } = useValue(device.state);
-  const isAlone = state === "open" && device.isOnSound(useValue(tab)) && !outputs.some(({ name }) => isBoxName(name));
+  const isOnSound = device.isOnSound(useValue(tab));
+  const isAlone = state === "open" && isOnSound && !outputs.some(({ name }) => isBoxName(name));
   const text = message || (isAlone ? "No box is connected, so the page plays its own sounds." : "");
   return text && <Line>{text}</Line>;
 };
