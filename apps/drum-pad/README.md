@@ -32,6 +32,10 @@ In Settings > MIDI Config (menu names can vary by OS version):
   4. If the page plays but the box is silent, check in CME's
      HxMIDI Tools that Bluetooth is routed to the box's port.
 
+**Connect MIDI** asks the browser for permission. After that the page connects by itself when it opens, and the button
+becomes **Look for a box again** until a box is connected. Chrome finds a new box at once. Firefox only finds it when the
+page opens, which is what the button does.
+
 Tap Start on a tab and it waits for play on the box, then starts and stops with it. When
 the box sends no clock, the page plays at its own tempo, set at the bottom. A line under
 Start says what to do when the two can't play together.
