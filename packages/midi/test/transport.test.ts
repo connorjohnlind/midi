@@ -207,3 +207,21 @@ test("says so when a box sends play without a clock, or goes quiet", () => {
   player.start();
   assert.equal(transport.sync, "own");
 });
+
+test("shows the box's tempo while it plays or is stopped, and none while the page sets its own", () => {
+  const { transport, player, start, stop, run, wait } = setup();
+  assert.equal(transport.boxBpm, null, "one tick is no tempo");
+  run(24);
+  assert.equal(transport.boxBpm, 120);
+  start();
+  assert.equal(transport.boxBpm, 120, "stays while the tempo is measured again");
+  run(30);
+  stop();
+  run(4);
+  assert.equal(transport.boxBpm, 120);
+  wait(1000);
+  assert.equal(transport.boxBpm, null);
+  player.start();
+  wait(1000);
+  assert.equal(transport.boxBpm, null);
+});

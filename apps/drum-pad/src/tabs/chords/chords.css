@@ -266,8 +266,11 @@
     height: auto;
   }
   /* The drawing takes the height that the rest leaves. */
-  .half-body:has(> .loop-view) {
+  .half-body:has(> .loop-view, > .no-chords) {
     flex: 1 1 0 !important;
+  }
+  .half-body > .no-chords {
+    flex: 1 1 0;
   }
   .half-body > .loop-view {
     display: flex;
@@ -661,4 +664,11 @@
   .foot-groups > div {
     flex-basis: 100%;
   }
+}
+.no-chords {
+  display: grid;
+  min-height: 160px;
+  color: var(--text-secondary);
+  text-align: center;
+  place-content: center;
 }

@@ -9,10 +9,13 @@ import {
   type MelodyLane,
   type MelodyOver,
   scaleOf,
+  sourceOf,
   TOGETHER_LANES,
   type Together,
   togetherIdeas,
   type TogetherLane,
+  withHits,
+  withSeed,
 } from "@connorjohnlind/midi";
 import { harmony } from "../../services.ts";
 import { chords } from "../chords/chords.ts";
@@ -67,20 +70,30 @@ const onAll = (families: Family<Together>[], ids: LineId[]): Family<Line[]>[] =>
     })),
   );
 
+const FIRST_HITS = 5;
+/** A melody drawn again with the settings it has. One without notes gets a few. */
+export const drawn = (melody: Melody, seed: number) =>
+  withSeed(melody.notes.length ? melody : withHits(melody, FIRST_HITS), seed, harmony.chordAt(0));
+
 /** The lines that go with one: every other one that plays, or the next one while none does. */
 const othersOf = (lines: Line[], id: LineId) => {
-  const playing = lines.flatMap(({ muted }, i) => (i === id || muted ? [] : [i]));
+  const playing = lines.flatMap(({ muted, melody }, i) => (i === id || muted || !melody.notes.length ? [] : [i]));
   return playing.length ? playing : [(id + 1) % lines.length];
 };
 
-/** What can come of the lines in one lane, for the open line or for all the chosen ones. */
-export function ideasFor(lane: IdeaLane, lines: Line[], id: LineId, chosen: LineId[]) {
+/** What can come of the lines in one lane, for the open line or for all the chosen ones. An empty one starts from a drawn tune. */
+export function ideasFor(lane: IdeaLane, now: Line[], id: LineId, chosen: LineId[]) {
   const key = harmony.key.get();
   const over: MelodyOver = {
     ...{ chordAt: harmony.chordAt, home: key.root, key: scaleOf(key), rhythms: rhythmsNow() },
     round: chords.get().loop.reduce((sum, { length }) => sum + length, 0),
   };
-  const ids = isTogether(lane) ? [id, ...othersOf(lines, id)] : chosen;
+  const ids = isTogether(lane) ? [id, ...othersOf(now, id)] : chosen;
+  const lines = now.map((line, each) =>
+    ids.includes(each) && !line.melody.notes.length
+      ? { ...line, melody: drawn(line.melody, sourceOf(line.melody).seed) }
+      : line,
+  );
   const families = (each: IdeaLane) =>
     isTogether(each) ? onAll(togetherIdeas(each, over), ids) : onEach(melodyIdeas(each, over), ids);
   const others = [...(isTogether(lane) ? TOGETHER_LANES : []), ...MELODY_LANES].filter((each) => each !== lane);

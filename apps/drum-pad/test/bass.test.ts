@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { BASS_LANES, scaleOf } from "@connorjohnlind/midi";
+import { BASS_LANES, FIGURE_START, scaleOf } from "@connorjohnlind/midi";
 import { harmony } from "../src/services.ts";
 import {
   bass,
@@ -13,11 +13,14 @@ import {
   setBass,
   setFollows,
   setGroundNote,
+  soundsIn,
   takeBasses,
   tryIdea,
   trying,
   undo,
 } from "../src/tabs/bass/bass.ts";
+import { throwDice } from "../src/tabs/bass/controls.ts";
+import { tapStep } from "../src/tabs/bass/hand.ts";
 import { ideasFor } from "../src/tabs/bass/ideas.ts";
 import { chords, changeLoop } from "../src/tabs/chords/chords.ts";
 import { bassesUnder, ideasOver, ideasOverAll } from "../src/tabs/chords/over.ts";
@@ -30,10 +33,27 @@ const LOOP = [
 ];
 const ground = (...notes: number[]) => notes.map((note) => ({ note, length: 16 }));
 
+test("starts without notes, until one is put in or the dice are thrown", () => {
+  setBass({ figure: { ...FIGURE_START, hits: 0 }, isWritten: false });
+  const count = () => [0, 1].flatMap((bar) => soundsIn(bar)).length;
+  assert.equal(count(), 0);
+  for (const lane of BASS_LANES.filter((each) => each !== "kick")) {
+    const { list } = ideasFor(bass.get(), lane);
+    list.find(6);
+    assert.equal(list.found.length, 6, `${lane} has ideas to start from`);
+  }
+  tapStep(4);
+  assert.equal(count(), 2, "only the one put in, in every bar");
+  undo();
+  assert.equal(count(), 0);
+  throwDice();
+  assert.ok(count() > 4);
+});
+
 beforeEach(() => {
   harmony.key.set({ ...harmony.key.get(), root: 0, mode: "minor" });
   changeLoop(LOOP);
-  setBass({ ground: ground(36, 36), follows: false, selected: 0 });
+  setBass({ ground: ground(36, 36), follows: false, selected: 0, isWritten: true });
 });
 
 test("a bass note is an inversion when its chord has it, and a stray when it doesn’t", () => {

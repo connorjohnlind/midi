@@ -30,7 +30,7 @@ import {
 import { device, harmony, transportOf } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 import { createTakeBars, fromTheTop } from "../../takeBars.ts";
-import { bassElsewhere, chordsPlayer, isLoopWritten, performanceAt } from "../chords/chords.ts";
+import { bassElsewhere, isLoopWritten, performanceAt } from "../chords/chords.ts";
 import { aheadOf } from "../chords/player.ts";
 import { kit, ROUND_BARS } from "../drums/state.ts";
 
@@ -51,12 +51,12 @@ export type Written = {
   draw: GroundSettings;
   /** Whether it rests on the basses of the chords in place of its own notes. */
   follows: boolean;
+  /** Whether anything was written. Until then nothing plays. */
+  isWritten: boolean;
 };
 export type SavedBass = Written & {
   channel: number;
   muted: boolean;
-  /** Whether anything was written here, so that the chords show the bass under them. */
-  isWritten: boolean;
 };
 type BassState = SavedBass & {
   /** The open note of the ground. */
@@ -70,7 +70,7 @@ const keyNow = () => ({ root: harmony.key.get().root, scale: scaleOf(harmony.key
 const drawn = (draw: GroundSettings, low: number, before: GroundNote[] = []): GroundNote[] =>
   drawGround(draw, keyNow(), low).map((note, i) => ({ note, length: before[i]?.length ?? STEPS }));
 const first = (): SavedBass => ({
-  figure: FIGURE_START,
+  figure: { ...FIGURE_START, hits: 0 },
   draw: FIRST_DRAW,
   ground: drawn(FIRST_DRAW, FIGURE_START.low),
   follows: false,
@@ -79,9 +79,14 @@ const first = (): SavedBass => ({
   isWritten: false,
 });
 
-export const bass = createValue<BassState>({ ...first(), ...saved.bass, selected: 0 });
+/** What was saved. Earlier versions began with a bass, which isn't yours unless something was changed. */
+function restore(own: SavedBass | undefined): SavedBass {
+  if (own?.isWritten === false) return { ...first(), channel: own.channel, muted: own.muted };
+  return { ...first(), ...own };
+}
+export const bass = createValue<BassState>({ ...restore(saved.bass), selected: 0 });
 /** An idea that is heard in place of what is written, by its id, and what Cancel goes back to. */
-export const trying = createValue<{ id: string; before: Written & { isWritten: boolean } } | null>(null);
+export const trying = createValue<{ id: string; before: Written } | null>(null);
 bass.onChange(({ selected: _selected, ...rest }) => save("bass", { ...rest, ...trying.get()?.before }));
 export const setBass = (part: Partial<BassState>) => bass.set({ ...bass.get(), ...part });
 
@@ -92,10 +97,10 @@ let last = { kind: "", time: -Infinity };
 /** Changes what is written. Changes of one `kind` close together are undone as one, and "" is never joined. */
 export function edit(kind: string, part: Partial<BassState>) {
   keepIdea();
-  const { figure, ground, draw, follows } = bass.get();
+  const { figure, ground, draw, follows, isWritten } = bass.get();
   const now = performance.now();
   if (!kind || kind !== last.kind || now - last.time > SAME_CHANGE_MS)
-    past.set([...past.get(), { figure, ground, draw, follows }].slice(-MOST_PAST));
+    past.set([...past.get(), { figure, ground, draw, follows, isWritten }].slice(-MOST_PAST));
   last = { kind, time: now };
   const length = (part.ground ?? ground).length;
   setBass({ isWritten: true, ...part, selected: Math.min(part.selected ?? bass.get().selected, length - 1) });
@@ -121,8 +126,7 @@ export function tryIdea(id: string, part: Partial<Written>) {
 export function keepIdea() {
   const { before } = trying.get() ?? {};
   if (!before) return;
-  const { isWritten: _isWritten, ...written } = before;
-  past.set([...past.get(), written].slice(-MOST_PAST));
+  past.set([...past.get(), before].slice(-MOST_PAST));
   last = { kind: "", time: -Infinity };
   trying.set(null);
   setBass({});
@@ -134,13 +138,18 @@ export function dropIdea() {
   setBass({ ...before, selected: Math.min(bass.get().selected, before.ground.length - 1) });
 }
 
+/** The figure to change. Before anything is written it gets hits, so that the change can be heard. */
+export const startedFigure = (): BassFigure => {
+  const { figure, isWritten } = bass.get();
+  return isWritten ? figure : { ...figure, hits: FIGURE_START.hits };
+};
 export const editFigure = (kind: string, part: Partial<BassFigure>) =>
-  edit(kind, { figure: { ...bass.get().figure, ...part } });
+  edit(kind, { figure: { ...startedFigure(), ...part } });
 /**
  * Draws the ground again with other settings. A drawn note goes to the chord that is there, unless its way leaves the
  * key. A length stays.
  */
-export function redraw(part: Partial<GroundSettings>, figure = bass.get().figure) {
+export function redraw(part: Partial<GroundSettings>, figure = startedFigure()) {
   const draw = { ...bass.get().draw, ...part };
   const ground = drawn(draw, figure.low, bass.get().ground);
   const isFree = draw.reach < HELD_REACH || isOutside(draw.way);
@@ -150,9 +159,9 @@ export function redraw(part: Partial<GroundSettings>, figure = bass.get().figure
 // What the bass rests on, and the chords over it
 
 /** What decides the notes of a bass: the one that is written, or an idea for it. */
-export type Line = Pick<Written, "figure" | "ground" | "follows">;
-/** Whether there are chords to go with: written ones, or any that play. */
-export const hasChords = () => chordsPlayer.on || isLoopWritten();
+export type Line = Pick<Written, "figure" | "ground" | "follows"> & { isWritten?: boolean };
+/** Whether there are chords to go with. */
+export const hasChords = isLoopWritten;
 /** The basses of the chords, as a ground. */
 const chordBasses = (): GroundNote[] =>
   performanceAt(0).loop.map(({ notes, length }) => ({ note: onKeys(notes[0], bass.get().figure.low), length }));
@@ -245,7 +254,7 @@ export function kickAt(step: number): boolean {
 
 /** Everything the bass starts in a bar of the song. */
 export const soundsIn = (bar: number, now: Line = bass.get()): BassSound[] =>
-  bar < 0 ? [] : bassBar(now.figure, bar, aroundOf(now));
+  bar < 0 || now.isWritten === false ? [] : bassBar(now.figure, bar, aroundOf(now));
 /** What a bass listens to. `over` can remember the chords, for many lines at once. */
 export const aroundOf = (now: Line, over = chordOver) => ({
   groundAt: (step: number) => groundAt(now, step, over),
@@ -283,11 +292,13 @@ export const bassTake = createTake(transportOf("bass"), {
 export const bassPlayer = transportOf("bass").add(createBassPlay(() => bass.get().muted));
 
 /** One bass at a time: while this one plays, the chords leave theirs out. */
-const settle = () => bassElsewhere.set(bassPlayer.on && !bass.get().muted);
-export const setMuted = (muted: boolean) => {
-  setBass({ muted });
-  settle();
+const settle = () => {
+  const { muted, isWritten } = bass.get();
+  const isOn = bassPlayer.on && !muted && isWritten;
+  if (isOn !== bassElsewhere.get()) bassElsewhere.set(isOn);
 };
+bass.onChange(settle);
+export const setMuted = (muted: boolean) => setBass({ muted });
 bassPlayer.onChange(() => {
   if (bassPlayer.on) bassTake.cancel();
   settle();
@@ -296,7 +307,7 @@ bassPlayer.onChange(() => {
 /** The bass's own notes, for the chords to show under them, or null while it follows them or has no part in the song. */
 export const ownGround = () => {
   const { follows, ground, isWritten } = bass.get();
-  return !follows && (isWritten || bassPlayer.on) ? ground : null;
+  return !follows && isWritten ? ground : null;
 };
 
 // Hearing by hand
@@ -316,7 +327,7 @@ export function hear(note: number) {
 // The ground by hand. A change while it follows the chords starts from their basses, and makes them its own.
 
 const changeGround = (kind: string, ground: GroundNote[], part: Partial<BassState> = {}) =>
-  edit(kind, { ground, follows: false, ...part });
+  edit(kind, { figure: startedFigure(), ground, follows: false, ...part });
 export function select(index: number) {
   setBass({ selected: index });
   hear(groundNow()[index].note);
@@ -340,7 +351,7 @@ export function removeGroundNote() {
   const at = Math.min(bass.get().selected, ground.length - 1);
   if (ground.length > 1) changeGround("", ground.toSpliced(at, 1), { selected: Math.max(0, at - 1) });
 }
-export const setFollows = (follows: boolean) => edit("", { follows });
+export const setFollows = (follows: boolean) => edit("", { figure: startedFigure(), follows });
 /** Writes the basses of the chords in place of the bass's own notes, to go on from there. */
 export const takeBasses = () => changeGround("", chordBasses());
 /** Moves a note to the nearest one in the chord over it. */

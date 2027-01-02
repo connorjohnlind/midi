@@ -7,7 +7,12 @@ type Hand = Record<number, HandNote | null>;
 const placeOf = (step: number) => mod(step, bass.get().figure.steps);
 const byOf = (step: number, note: number) =>
   note - onKeys(groundNow()[placeAt(step).index].note, bass.get().figure.low);
-const change = (kind: string, part: Hand) => editFigure(kind, { hand: { ...bass.get().figure.hand, ...part } });
+const change = (kind: string, part: Hand) => {
+  const { figure, isWritten } = bass.get();
+  // The first note put in is the only one: no hits, and not the ground's own note at the top.
+  if (!isWritten) return editFigure(kind, { hits: 0, hand: { 0: null, ...part } });
+  editFigure(kind, { hand: { ...figure.hand, ...part } });
+};
 
 export const putAt = (step: number, note: number, length: number) =>
   change("", { [placeOf(step)]: { by: byOf(step, note), length } });

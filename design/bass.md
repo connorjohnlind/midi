@@ -13,6 +13,7 @@ The rules are in [`packages/midi/src/engine/`](../packages/midi/src/engine/): `b
 
 - **The figure moves with the ground.** A note placed by hand is kept as a distance from the ground, so it goes along to the next one. A melody keeps its pitch instead.
 - **Each note of the ground is heard as it arrives,** whatever the knobs do. Only with Kick at 0 it can wait until just after a kick. That is how the ear knows where the harmony is. Taking that hit out by hand is the one way to silence it.
+- **It starts empty.** A first note put in by hand is the only one. Any other first change writes a plain bass with that change in it.
 - **One note at a time.** A slide holds a note until just after the next one starts, which is what makes a synth in mono or legato glide.
 
 ## Who leads

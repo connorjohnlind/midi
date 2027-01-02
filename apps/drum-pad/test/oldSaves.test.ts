@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { putBackLoop, chords } from "../src/tabs/chords/chords.ts";
+import { chords, isEmpty, putBackLoop } from "../src/tabs/chords/chords.ts";
 import { saved } from "../src/settings.ts";
 import { putBackDrums } from "../src/tabs/drums/drums.ts";
 import { kit } from "../src/tabs/drums/state.ts";
-import { livingBar } from "@connorjohnlind/midi";
+import { createChord, homeChord, type Key, livingBar, melodicsStart } from "@connorjohnlind/midi";
+import { readMelodics } from "../src/tabs/melodics/saved.ts";
 
 /** What an earlier version saved, and the first bar its third line played. */
 const SEEDS = [
@@ -102,4 +103,29 @@ test("the two versions of a loop open as sections A and B", () => {
     ],
   );
   assert.deepEqual([slot, loop.length], [1, 1]);
+});
+
+test("the chord and the lines earlier versions began with are gone, and anything changed stays", () => {
+  const first = createChord(0, "m9");
+  const open = (loop: (typeof first)[]) => {
+    saved.chords = { loop, bars: 4, slot: 0, sections: [{ id: 0, letter: "A", loop, bars: 4 }], muted: false };
+    putBackLoop();
+    return isEmpty(chords.get());
+  };
+  assert.equal(open([first]), true);
+  assert.equal(open([{ ...first, length: 8 }]), false);
+  assert.equal(open([first, first]), false);
+
+  const key: Key = { root: 3, mode: "major" };
+  const { lines } = melodicsStart(homeChord(key));
+  const changed = { ...lines[1], melody: { ...lines[1].melody, notes: lines[1].melody.notes.slice(1) } };
+  // Settings are saved as JSON, and the key can change after the lines were drawn.
+  const before = JSON.parse(JSON.stringify({ lines: [{ ...lines[0], channel: 7 }, changed, lines[2], lines[3]] }));
+  const now = readMelodics(before, { root: 0, mode: "minor" }).lines;
+  assert.deepEqual(
+    now.map(({ melody }) => melody.notes.length),
+    [0, changed.melody.notes.length, 0, 0],
+  );
+  assert.equal(now[0].channel, 7);
+  assert.deepEqual(now[1], before.lines[1]);
 });

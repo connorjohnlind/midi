@@ -29,8 +29,14 @@ export class Clock {
     time: number,
   ): "tick" | "start" | "stop" | null {
     if (status === 0xf8) return this.#receiveTick(source, time);
-    // The first port to send a clock is followed until it goes quiet, so one box seen on two ports isn't counted twice.
-    if (![0xf2, 0xfa, 0xfb, 0xfc].includes(status) || this.#isOtherSource(source, time)) return null;
+    if (![0xf2, 0xfa, 0xfb, 0xfc].includes(status)) return null;
+    // The port that plays is followed until it stops or goes quiet, so one box seen on two ports isn't counted twice.
+    if (this.#isOtherSource(source, time)) {
+      // A box that is stopped still sends its clock, so another one that plays takes over from it.
+      if (this.running || status === 0xfc) return null;
+      this.#period = null;
+      this.#restart();
+    }
     this.#source = source;
     this.#heard = time;
     if (status === 0xf2) {

@@ -59,3 +59,17 @@ test("follows one port at a time, and another once the first goes quiet", () => 
   assert.equal(clock.tick, 23);
   assert.equal(clock.receive("b", [0xf8], 5000), "tick");
 });
+
+test("a box that plays takes over from one that is stopped and still sends its clock", () => {
+  const clock = new Clock();
+  for (let i = 0; i < 48; i++) clock.receive("idle", [0xf8], i * TICK);
+  const from = 48 * TICK;
+  assert.equal(clock.receive("box", [0xfa], from), "start");
+  for (let i = 0; i < 48; i++) {
+    clock.receive("idle", [0xf8], from + i * TICK);
+    clock.receive("box", [0xf8], from + i * TICK * 1.5);
+  }
+  assert.equal(clock.tick, 47);
+  assert.ok(Math.abs(clock.bpm! - 80) < 0.01);
+  assert.equal(clock.receive("idle", [0xfa], from + 47 * TICK * 1.5), null, "and is followed until it stops");
+});

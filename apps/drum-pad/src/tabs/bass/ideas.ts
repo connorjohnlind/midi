@@ -10,7 +10,7 @@ import {
   STEPS,
 } from "@connorjohnlind/midi";
 import { rhythmsNow } from "../drums/rhythms.ts";
-import { aroundOf, chordOver, groundNow, type Line } from "./bass.ts";
+import { aroundOf, chordOver, groundNow, type Line, startedFigure } from "./bass.ts";
 
 const LONGEST = 8;
 
@@ -30,7 +30,8 @@ function remembered<A, B>(make: (from: A) => B, idOf: (from: A) => unknown = (fr
 /** What can come of a bass in one lane, and how each would sound here. */
 export function ideasFor(line: Line, lane: BassLane) {
   const ground = groundNow(line);
-  const from: BassLine = { figure: line.figure, ground };
+  // Without a note yet, they start from a plain bass.
+  const from: BassLine = { figure: line.isWritten === false ? startedFigure() : line.figure, ground };
   // Only one that moves the ground stops it from following the chords.
   const lineOf = (made: BassLine): Line => ({ ...made, follows: line.follows && made.ground === ground });
   // The chords stay while the list grows, so each step is looked up once for every ground.

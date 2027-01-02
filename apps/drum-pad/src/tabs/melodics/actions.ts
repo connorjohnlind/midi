@@ -9,18 +9,16 @@ import {
   removeNote,
   sourceOf,
   STEPS,
-  withHits,
-  withSeed,
   written,
 } from "@connorjohnlind/midi";
 import { controllerName } from "../../controller.ts";
-import { controls, device, harmony } from "../../services.ts";
+import { controls, device } from "../../services.ts";
 import { save, saved } from "../../settings.ts";
 import { tab } from "../../tab.ts";
 import { edit, keepIdea, melodics, melodicsPlayer, melodicsTake, soundsIn, trying } from "./melodics.ts";
 import { chords } from "../chords/chords.ts";
 import { toggleKey } from "./pools.ts";
-import { type IdeaLane, ideasFor } from "./ideas.ts";
+import { drawn, type IdeaLane, ideasFor } from "./ideas.ts";
 
 export type MelodicsPage = "shape" | "keys" | "ideas";
 export const LINE_NAMES = ["Line A", "Line B", "Line C", "Line D"];
@@ -129,14 +127,7 @@ export const togglePin = (id: LineId, sound: MelodySound) => {
 
 /** Draws other pitches and hits for each chosen line, with the settings it has. A line without any gets a few. */
 export const throwDice = (by = 1) =>
-  change("dice", (melody) =>
-    withSeed(
-      melody.notes.length ? melody : withHits(melody, FIRST_HITS),
-      mod(sourceOf(melody).seed + by, MOST_SEED),
-      harmony.chordAt(0),
-    ),
-  );
-const FIRST_HITS = 5;
+  change("dice", (melody) => drawn(melody, mod(sourceOf(melody).seed + by, MOST_SEED)));
 export const clearLines = () => change("", (melody) => ({ ...melody, notes: [] }));
 
 /** Plays a note once, unless the line is playing already. */

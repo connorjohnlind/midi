@@ -50,6 +50,16 @@ export const useSync = (): Sync =>
     () => transport.sync,
   );
 
+/** The tempo of a box that sends a clock, or null. */
+export const useBoxBpm = (): number | null =>
+  useSyncExternalStore(
+    (onChange) => {
+      const timer = setInterval(onChange, SYNC_CHECK_MS);
+      return () => clearInterval(timer);
+    },
+    () => transport.boxBpm,
+  );
+
 /** Whether a tab shows what a link brought. */
 export const useIsFromLink = (part: Part) => {
   const link = useValue(opened);

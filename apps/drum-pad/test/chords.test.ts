@@ -22,6 +22,7 @@ import {
   chordsPlayer,
   chordsTake,
   dueAt,
+  isEmpty,
   isKeepable,
   keepPlay,
   keepTrying,
@@ -159,6 +160,28 @@ test("in the background each chord is struck once and never left hanging", () =>
   assert.equal(hanging(), 0);
 });
 
+test("starts without chords: nothing plays until the first is written, and Undo takes it back", () => {
+  assert.ok(isEmpty(chords.get()));
+  assert.ok(performanceAt(0).muted);
+  setPlayKnob("strum", 0.5);
+  setPlayKnob("strum", PLAY_START.strum);
+  assert.ok(isEmpty(chords.get()), "how chords play writes none");
+  addChord();
+  assert.equal(isEmpty(chords.get()), false);
+  assert.equal(chords.get().loop.length, 1);
+  assert.equal(performanceAt(0).muted, false);
+  undo();
+  assert.ok(isEmpty(chords.get()));
+  setChord(5, "m");
+  removeChord();
+  assert.ok(isEmpty(chords.get()), "the last chord can be deleted");
+  undo();
+  assert.equal(chords.get().loop[0].notes[0] % 12, 5);
+  undo();
+  assert.ok(isEmpty(chords.get()));
+  addChord();
+});
+
 test("edits a loop, and undoes every change", () => {
   const first = chords.get().loop;
   addChord();
@@ -185,8 +208,8 @@ test("edits a loop, and undoes every change", () => {
   removeChord();
   assert.equal(chords.get().loop.length, 1);
   removeChord();
-  assert.equal(chords.get().loop.length, 1);
-  for (let i = 0; i < 7; i++) undo();
+  assert.ok(isEmpty(chords.get()));
+  for (let i = 0; i < 8; i++) undo();
   assert.deepEqual(chords.get().loop, first);
   undo();
   assert.deepEqual(chords.get().loop, first);

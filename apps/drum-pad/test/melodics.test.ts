@@ -429,3 +429,16 @@ test("a note held for several bars is shown in each of them", () => {
     [0, 1, 1, 0],
   );
 });
+
+test("empty lines have ideas to start from, and trying one writes only the chosen line", () => {
+  const { lines } = melodics.state.get();
+  melodics.state.set({
+    lines: lines.map((line) => ({ ...line, melody: { ...line.melody, notes: [] }, muted: false })),
+  });
+  for (const lane of MELODY_LANES) {
+    setTools({ lane });
+    const found = ideas(6);
+    assert.equal(found.length, 6, lane);
+    assert.ok(found.every(({ made }) => made[0].melody.notes.length && !made[1].melody.notes.length));
+  }
+});

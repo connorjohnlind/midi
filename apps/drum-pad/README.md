@@ -37,8 +37,11 @@ becomes **Look for a box again** until a box is connected. Chrome finds a new bo
 page opens, which is what the button does.
 
 Tap Start on a tab and it waits for play on the box, then starts and stops with it. When
-the box sends no clock, the page plays at its own tempo, set at the bottom. A line under
-Start says what to do when the two can't play together.
+the box sends no clock, the page plays at its own tempo, set at the bottom. While a box sends one, that field shows
+the box's tempo. A line under Start says what to do when the two can't play together.
+
+**With more than one box connected,** the page follows the one that plays, until it stops. If the tempo it shows is
+double the box's, two boxes send their clocks through the same port, such as an H4MIDI's: turn off Clock Send on one.
 
 ## Play it without a box
 
@@ -88,6 +91,10 @@ every track.
 
 **Each tab has its own device,** so drums can go to a Digitakt II and the rest to a Digitone II. Two boxes behind one
 port, such as a Bluetooth adapter, both hear everything: give their tracks different channels.
+
+**Bass, Chords and Melody start empty,** and nothing plays there until you write something: tap in a note, turn a knob,
+throw the dice or try an idea. Drums starts with a beat. The page opens on the tab you used last, or on Drums if that
+one is still empty.
 
 **With,** under Start, plays the other tabs along, so you can hear a part where it belongs.
 

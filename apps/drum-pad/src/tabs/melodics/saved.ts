@@ -27,14 +27,28 @@ type OldLine = OldRow & {
 };
 export type SavedMelodics = MelodicsState | { lines: OldLine[]; linked?: boolean };
 
+/** Four lines without a note. */
+const emptyLines = (lines: Line[]): Line[] =>
+  lines.map((line) => ({ ...line, muted: false, melody: { ...line.melody, notes: [] } }));
+const KEYS: Key[] = Array.from({ length: 2 * OCTAVE }, (_, i) => ({
+  root: i % OCTAVE,
+  mode: i < OCTAVE ? "minor" : "major",
+}));
+/** The melodies earlier versions began with, in every key. They aren't yours unless something was changed. */
+const firstMelodies = (id: number) => KEYS.map((key) => JSON.stringify(melodicsStart(homeChord(key)).lines[id].melody));
+
 /** The saved lines. An earlier version's notes and rows play as they did over the key's home chord. */
 export function readMelodics(saved: SavedMelodics | undefined, key: Key): MelodicsState {
-  const { lines: fresh } = melodicsStart(homeChord(key));
+  const fresh = emptyLines(melodicsStart(homeChord(key)).lines);
   if (!saved) return { lines: fresh };
   return {
     lines: fresh.map((line, i) => {
       const old = saved.lines[i];
-      if (!old || "melody" in old) return old ?? line;
+      if (!old) return line;
+      if ("melody" in old) {
+        const isFirst = old.melody.notes.length > 0 && firstMelodies(i).includes(JSON.stringify(old.melody));
+        return isFirst ? { ...line, channel: old.channel } : old;
+      }
       // Line B could read line A's row with its own knobs.
       const { row } = "linked" in saved && saved.linked ? (saved.lines[0] as OldLine) : old;
       return fromOld({ ...old, row }, line, key);

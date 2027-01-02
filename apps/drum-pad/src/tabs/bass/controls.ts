@@ -30,6 +30,7 @@ import {
   redraw,
   setBass,
   setMuted,
+  startedFigure,
   undo,
 } from "./bass.ts";
 
@@ -115,7 +116,7 @@ const choice = <T extends string>(
 /** Draws the ground and the figure again with the same settings. Turning back finds what was there before. */
 export function throwDice(by = 1) {
   const next = (seed: number) => mod(seed + by, MOST_SEED);
-  const drawn = { ...figure(), seed: next(figure().seed), hand: {}, places: undefined, shape: undefined };
+  const drawn = { ...startedFigure(), seed: next(figure().seed), hand: {}, places: undefined, shape: undefined };
   if (isLed()) edit("ground", { figure: drawn });
   else redraw({ seed: next(draw().seed) } satisfies Partial<GroundSettings>, drawn);
 }
@@ -174,7 +175,7 @@ export const shapeKnobs = (): SurfaceKnob[] => [
       const by = LOWS[at] - figure().low;
       if (!by) return;
       const ground = bass.get().ground.map((each) => ({ ...each, note: each.note + by }));
-      edit("octave", { figure: { ...figure(), low: LOWS[at] }, ground });
+      edit("octave", { figure: { ...startedFigure(), low: LOWS[at] }, ground });
     },
     text: (at) => String(at + 1),
   }),
