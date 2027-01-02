@@ -41,8 +41,9 @@ export const Half = ({ label, className = "", children }: HalfProps) => {
   const open = () => {
     if (!isClosed) return;
     setIsOpen(true);
+    // Its top stays there when another page of it is higher or lower.
     const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    card.current!.scrollIntoView({ block: "nearest", behavior: isStill ? "auto" : "smooth" });
+    card.current!.scrollIntoView({ block: "start", behavior: isStill ? "auto" : "smooth" });
   };
   return (
     <section

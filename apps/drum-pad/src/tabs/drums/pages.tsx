@@ -9,7 +9,7 @@ import {
   WAYS,
 } from "@connorjohnlind/midi";
 import { Button, Toggle, useValue } from "@connorjohnlind/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Half } from "../../Half.tsx";
 import { Places } from "../../KnobPanel.tsx";
 import { knobsChanged } from "../../surface.ts";
@@ -153,43 +153,51 @@ const PatternsPage = () => {
   const patterns = patternsOf(GENRES[genre], kind);
   const picked = picks[kind]?.genre === genre ? picks[kind].at : null;
   const own = PATTERN_KINDS[kind].parts;
+  const page = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The page scrolls on a phone, and the list on a laptop.
+    for (const each of [page.current, list.current]) each?.scrollTo(0, 0);
+  }, [genre, kind]);
   return (
-    <div className="page">
-      <Chips
-        label="Genre"
-        columns={4}
-        options={GENRES.map(({ name }, value) => ({ value, label: name }))}
-        value={genre}
-        onChoose={(next) => shelf.set({ genre: next, kind: patternsOf(GENRES[next], kind).length ? kind : 0 })}
-      />
-      <Chips
-        label="What to paint"
-        columns={4}
-        options={PATTERN_KINDS.map(({ name }, value) => ({
-          value,
-          label: name,
-          isOff: !patternsOf(GENRES[genre], value).length,
-        }))}
-        value={kind}
-        onChoose={(next) => shelf.set({ genre, kind: next })}
-      />
-      {own.length === 1 ? (
-        <p className="page-note">On {labelOf(parts[chosen])}</p>
-      ) : (
-        <div className="sends">
-          {own.map((part) => (
-            <Chips
-              key={part}
-              label={PATTERN_PARTS[part]}
-              showsLabel
-              options={lines}
-              value={goes[part]}
-              onChoose={(line) => sendPart(part, line)}
-            />
-          ))}
-        </div>
-      )}
-      <div className="pattern-list scrolls">
+    <div className="page" ref={page}>
+      <div className="pattern-choices">
+        <Chips
+          label="Genre"
+          columns={4}
+          options={GENRES.map(({ name }, value) => ({ value, label: name }))}
+          value={genre}
+          onChoose={(next) => shelf.set({ genre: next, kind: patternsOf(GENRES[next], kind).length ? kind : 0 })}
+        />
+        <Chips
+          label="What to paint"
+          columns={4}
+          options={PATTERN_KINDS.map(({ name }, value) => ({
+            value,
+            label: name,
+            isOff: !patternsOf(GENRES[genre], value).length,
+          }))}
+          value={kind}
+          onChoose={(next) => shelf.set({ genre, kind: next })}
+        />
+        {own.length === 1 ? (
+          <p className="page-note">On {labelOf(parts[chosen])}</p>
+        ) : (
+          <div className="sends">
+            {own.map((part) => (
+              <Chips
+                key={part}
+                label={PATTERN_PARTS[part]}
+                showsLabel
+                options={lines}
+                value={goes[part]}
+                onChoose={(line) => sendPart(part, line)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="pattern-list scrolls" ref={list}>
         {patterns.map((rows, at) => (
           <button
             key={at}
