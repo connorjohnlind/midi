@@ -183,6 +183,11 @@
   display: grid;
   gap: 8px;
 }
+/* They stay while the patterns scroll under them. */
+.pattern-choices {
+  display: grid;
+  gap: 12px;
+}
 .pattern-list button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-bg);
@@ -248,6 +253,35 @@
     font-size: 11px;
   }
 }
+@media (max-width: 799.98px) {
+  .pattern-choices {
+    position: sticky;
+    z-index: 1;
+    top: -4px;
+    gap: 8px;
+    /* Covers what passes under it, up to the edge. */
+    margin: -4px -4px -8px;
+    padding: 4px 4px 8px;
+    background: var(--surface);
+  }
+}
+/* A short phone keeps more room for the patterns, and one on its side needs it all. */
+@media (max-width: 799.98px) and (max-height: 620px) {
+  .pattern-choices {
+    gap: 6px;
+  }
+  .pattern-choices .chips button {
+    height: 28px;
+  }
+  .pattern-choices .sends {
+    gap: 4px;
+  }
+}
+@media (max-width: 799.98px) and (max-height: 440px) {
+  .pattern-choices {
+    position: static;
+  }
+}
 /* On a phone they follow the name, over the steps, which keep the whole width. */
 @media (max-width: 799.98px) {
   .drum-lines .lane {
@@ -298,6 +332,9 @@
   }
 }
 @media (min-width: 800px) {
+  .pattern-choices {
+    gap: 8px;
+  }
   .pattern-list {
     grid-template-columns: repeat(2, calc(50cqw - 2px));
   }

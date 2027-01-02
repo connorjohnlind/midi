@@ -60,9 +60,10 @@ the second is under the first. The halves are as high as the window, so a page f
 without scrolling, and only long lists scroll, inside their half. Opening **Channels** adds
 them under the page and scrolls to them, and the halves keep their height.
 
-**On a phone, tap a half to use it.** Until then a finger on it scrolls the page and changes nothing. The one in use has a
+**On a phone, tap a half to use it.** Until then a finger on it scrolls the page and changes nothing. The one in use goes to the top of the screen and has a
 bright border, and a finger moves its knobs and notes or scrolls what is inside. Tap beside it or scroll the page to let it
-go. Each half fits the screen with the browser's bars in view, and its first and last rows stay while the rest scrolls.
+go. Each half fits the screen with the browser's bars in view, and its first and last rows stay while the rest scrolls. So do the
+choices on Patterns, over the patterns.
 
 - **Left: what the tab plays.** It stays the same on every page, and you can always change it by hand.
 - **Right: pages of ways to work on it.** Going from one to another changes nothing you hear.

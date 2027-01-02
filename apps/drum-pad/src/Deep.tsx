@@ -57,7 +57,8 @@ export function Ideas<T, L extends string>(props: IdeasProps<T, L>) {
   const { most, end } = useBatches(ideas);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    box.current!.scrollTop = 0;
+    // The list scrolls on a laptop, and what is around it on a phone.
+    for (const each of [box.current!, box.current!.parentElement!]) each.scrollTop = 0;
   }, [ideas]);
   const isLooking = !ideas.isDone && ideas.found.length < most;
   useEffect(() => {

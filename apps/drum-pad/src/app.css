@@ -540,14 +540,18 @@ button.lane-name {
     min-height: 42px;
   }
 }
-/* On a phone a card is never higher than what the browser's own bars leave, with some of the page above and below to
+/* On a phone a card is never higher than what the browser's own bars leave, with some of the page beside it to
    hold on to. What is between its first and last rows scrolls. */
 @media (max-width: 799.98px) {
+  /* Under the last card there is room for it to reach the top of a tall screen: 630px is the least it and the settings take. */
+  main {
+    padding-bottom: max(16px, var(--safe-bottom), 100lvh - 642px);
+  }
   .half {
     display: flex;
     flex-direction: column;
     max-height: calc(100svh - 80px);
-    scroll-margin-block: 40px;
+    scroll-margin-top: calc(12px + var(--safe-top));
     -webkit-tap-highlight-color: transparent;
   }
   .half > * {

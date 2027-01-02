@@ -63,3 +63,14 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+/* On a phone the whole page scrolls, and Keep and Cancel stay over the ideas. */
+@media (max-width: 799.98px) and (min-height: 440.02px) {
+  .ideas:has(> .deep) > header {
+    position: sticky;
+    z-index: 1;
+    top: -4px;
+    margin: -4px -4px 0;
+    padding: 4px;
+    background: var(--surface);
+  }
+}
