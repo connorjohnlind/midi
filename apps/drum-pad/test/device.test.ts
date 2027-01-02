@@ -111,3 +111,12 @@ test("the page's own sounds play while no box is connected, and a box takes over
   onPortsChanged();
   assert.ok(again.isOnSound("drums"), "the box is gone");
 });
+
+test("the synth that Windows always lists is not a box, but you can choose it", () => {
+  const windows = "Microsoft GS Wavetable Synth";
+  assert.ok(open({}, windows, "OXI E16").isOnSound("drums"));
+  assert.equal(open({}, windows, "H4MIDI-WC").state.get().picks.drums.name, "H4MIDI-WC");
+  const device = open({}, windows);
+  device.choose("drums", windows);
+  assert.equal(device.isOnSound("drums"), false);
+});
